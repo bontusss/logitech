@@ -107,6 +107,8 @@ const capabilities = [
       </div>
     </section>
 
+    <PricingSection audience="provider" />
+
     <section class="bg-canvas px-5 py-14 sm:px-8">
       <div class="mx-auto flex max-w-[960px] flex-col gap-5 rounded-2xl border border-ink-900/10 bg-gradient-to-r from-accent-50/70 via-surface to-brand-50 p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div class="flex items-start gap-3">

@@ -59,18 +59,25 @@ export function useAuth() {
     return user.value
   }
 
-  async function login(email: string, password: string) {
+  // Turnstile tokens travel in a header so request bodies stay unchanged.
+  function humanHeaders(turnstileToken?: string) {
+    return turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}
+  }
+
+  async function login(email: string, password: string, turnstileToken = '') {
     const session = await api<LoginResponse>('/auth/login', {
       method: 'POST',
+      headers: humanHeaders(turnstileToken),
       body: { email, password },
     })
     applySession(session)
     return session
   }
 
-  async function registerCustomer(payload: CustomerRegistrationPayload) {
+  async function registerCustomer(payload: CustomerRegistrationPayload, turnstileToken = '') {
     const session = await api<SessionResponse>('/auth/register', {
       method: 'POST',
+      headers: humanHeaders(turnstileToken),
       body: payload,
     })
     applySession(session)
@@ -78,9 +85,10 @@ export function useAuth() {
     return session
   }
 
-  async function registerCompany(payload: CompanyRegistrationPayload) {
+  async function registerCompany(payload: CompanyRegistrationPayload, turnstileToken = '') {
     const session = await api<SessionResponse>('/companies', {
       method: 'POST',
+      headers: humanHeaders(turnstileToken),
       body: payload,
     })
     applySession(session)

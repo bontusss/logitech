@@ -94,6 +94,8 @@ const formOpen = ref(false)
 const error = ref('')
 const searchQuery = ref('')
 const copiedTrackingId = ref('')
+const paymentSavingId = ref('')
+const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer'>>({})
 const currency = computed(() => detail.value?.settings.currency || 'NGN')
 
 const form = reactive({
@@ -250,10 +252,36 @@ async function fetchDeliveries() {
   loading.value = true
   try {
     deliveries.value = (await api<{ deliveries: Delivery[] }>('/companies/me/deliveries')).deliveries
+    for (const delivery of deliveries.value) {
+      if (!(delivery.id in paymentDrafts)) {
+        paymentDrafts[delivery.id] = delivery.payment_method ?? ''
+      }
+    }
   } catch (err) {
     error.value = apiErrorMessage(err, 'Could not load deliveries.')
   } finally {
     loading.value = false
+  }
+}
+
+async function recordPayment(delivery: Delivery, isPaid: boolean) {
+  const method = isPaid ? (paymentDrafts[delivery.id] ?? '') : ''
+  if (isPaid && !method) {
+    error.value = 'Choose cash, POS or bank transfer before recording this payment.'
+    return
+  }
+  error.value = ''
+  paymentSavingId.value = delivery.id
+  try {
+    await api(`/companies/me/deliveries/${delivery.id}/payment`, {
+      method: 'PATCH',
+      body: { is_paid: isPaid, payment_method: method },
+    })
+    await fetchDeliveries()
+  } catch (err) {
+    error.value = apiErrorMessage(err, 'Could not update this payment.')
+  } finally {
+    paymentSavingId.value = ''
   }
 }
 
@@ -595,7 +623,63 @@ function paymentLabel(delivery: Delivery) {
             <span class="capitalize">{{ delivery.package_category || delivery.item_description }}<template v-if="delivery.weight_kg"> · {{ delivery.weight_kg }} kg</template><template v-if="delivery.distance_km"> · {{ delivery.distance_km }} km</template></span>
             <span v-if="delivery.delivery_speed" class="rounded-full bg-brand-50 px-2 py-0.5 font-semibold capitalize text-brand-700">{{ delivery.delivery_speed.replace('_', ' ') }}</span>
             <span v-if="delivery.booking_source === 'booking_page'" class="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700">Online request</span>
-            <span>{{ paymentLabel(delivery) }}</span>
+            <span class="inline-flex flex-wrap items-center gap-1.5">
+              {{ paymentLabel(delivery) }}
+              <template v-if="can('shipments.update')">
+                <template v-if="!delivery.is_paid">
+                  <select
+                    v-model="paymentDrafts[delivery.id]"
+                    class="rounded-md border border-ink-900/10 bg-white px-1.5 py-1 text-[10px] dark:bg-white/5"
+                    aria-label="Payment method"
+                  >
+                    <option value="" disabled>Method</option>
+                    <option value="cash">Cash</option>
+                    <option value="pos">POS</option>
+                    <option value="bank_transfer">Bank transfer</option>
+                  </select>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-md border border-success-200 bg-success-50 px-2 py-1 text-[10px] font-semibold text-success-700 disabled:opacity-50"
+                    :disabled="paymentSavingId === delivery.id"
+                    @click="recordPayment(delivery, true)"
+                  >
+                    <Loader2 v-if="paymentSavingId === delivery.id" :size="10" class="animate-spin" />
+                    <Check v-else :size="10" />
+                    Record payment
+                  </button>
+                </template>
+                <template v-else>
+                  <select
+                    v-model="paymentDrafts[delivery.id]"
+                    class="rounded-md border border-ink-900/10 bg-white px-1.5 py-1 text-[10px] dark:bg-white/5"
+                    aria-label="Payment method"
+                  >
+                    <option value="" disabled>Method</option>
+                    <option value="cash">Cash</option>
+                    <option value="pos">POS</option>
+                    <option value="bank_transfer">Bank transfer</option>
+                  </select>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-md border border-brand-200 px-2 py-1 text-[10px] font-semibold text-brand-700 disabled:opacity-50"
+                    :disabled="paymentSavingId === delivery.id"
+                    @click="recordPayment(delivery, true)"
+                  >
+                    <Loader2 v-if="paymentSavingId === delivery.id" :size="10" class="animate-spin" />
+                    <Check v-else :size="10" />
+                    Update method
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md border border-ink-900/10 px-2 py-1 text-[10px] font-semibold text-ink-900/55 disabled:opacity-50"
+                    :disabled="paymentSavingId === delivery.id"
+                    @click="recordPayment(delivery, false)"
+                  >
+                    Mark unpaid
+                  </button>
+                </template>
+              </template>
+            </span>
             <span class="inline-flex items-center gap-1">
               <UserRound :size="12" />
               {{ delivery.assigned_driver_name ?? 'No driver assigned' }}

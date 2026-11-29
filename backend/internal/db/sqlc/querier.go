@@ -37,7 +37,6 @@ type Querier interface {
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) (AuditLog, error)
 	CreateBranch(ctx context.Context, arg CreateBranchParams) (Branch, error)
 	CreateCompany(ctx context.Context, arg CreateCompanyParams) (Company, error)
-	CreateCompanyBookingRoute(ctx context.Context, arg CreateCompanyBookingRouteParams) (CompanyBookingRoute, error)
 	CreateCompanyBranding(ctx context.Context, companyID uuid.UUID) (CompanyBranding, error)
 	CreateCompanyMember(ctx context.Context, arg CreateCompanyMemberParams) (CompanyMember, error)
 	CreateCompanyReview(ctx context.Context, arg CreateCompanyReviewParams) (CreateCompanyReviewRow, error)
@@ -54,29 +53,21 @@ type Querier interface {
 	CreateGeoAreaZone(ctx context.Context, arg CreateGeoAreaZoneParams) (GeoZone, error)
 	CreateGoogleUser(ctx context.Context, arg CreateGoogleUserParams) (User, error)
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (CompanyInvitation, error)
-	CreateLastMileArea(ctx context.Context, arg CreateLastMileAreaParams) (LastMileServiceArea, error)
 	CreateMarketplaceSearchLog(ctx context.Context, arg CreateMarketplaceSearchLogParams) (MarketplaceSearchLog, error)
 	CreatePasswordReset(ctx context.Context, arg CreatePasswordResetParams) (PasswordReset, error)
-	CreatePricingZoneRate(ctx context.Context, arg CreatePricingZoneRateParams) (PricingZoneRate, error)
 	CreatePublicBookingDelivery(ctx context.Context, arg CreatePublicBookingDeliveryParams) (Delivery, error)
 	CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) (RefreshToken, error)
-	CreateServiceZone(ctx context.Context, arg CreateServiceZoneParams) (ServiceZone, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeclineBookingRequest(ctx context.Context, arg DeclineBookingRequestParams) (Delivery, error)
 	DeleteBranchMembers(ctx context.Context, branchID uuid.UUID) error
-	DeleteCompanyBookingRoute(ctx context.Context, arg DeleteCompanyBookingRouteParams) error
 	DeleteCompanyRole(ctx context.Context, arg DeleteCompanyRoleParams) error
 	DeleteCompanyServiceZone(ctx context.Context, arg DeleteCompanyServiceZoneParams) error
 	DeleteCompanyZoneRoute(ctx context.Context, arg DeleteCompanyZoneRouteParams) error
 	DeleteCustomerAddress(ctx context.Context, arg DeleteCustomerAddressParams) (int64, error)
 	DeleteCustomerRecurringShipment(ctx context.Context, arg DeleteCustomerRecurringShipmentParams) (int64, error)
-	DeleteLastMileArea(ctx context.Context, arg DeleteLastMileAreaParams) error
 	DeleteMemberBranches(ctx context.Context, memberID uuid.UUID) error
 	DeleteMemberRoles(ctx context.Context, memberID uuid.UUID) error
-	DeletePricingZoneRate(ctx context.Context, arg DeletePricingZoneRateParams) error
 	DeleteRolePermissions(ctx context.Context, roleID uuid.UUID) error
-	DeleteServiceZone(ctx context.Context, arg DeleteServiceZoneParams) error
-	DuplicateCompanyBookingRoute(ctx context.Context, arg DuplicateCompanyBookingRouteParams) (CompanyBookingRoute, error)
 	ExpireMarketplaceQuotes(ctx context.Context) error
 	GetActiveCompanyMember(ctx context.Context, arg GetActiveCompanyMemberParams) (CompanyMember, error)
 	GetAnyCompanyMember(ctx context.Context, arg GetAnyCompanyMemberParams) (CompanyMember, error)
@@ -109,12 +100,10 @@ type Querier interface {
 	GetInvitationByToken(ctx context.Context, tokenHash string) (CompanyInvitation, error)
 	GetInvitationDetails(ctx context.Context, tokenHash string) (GetInvitationDetailsRow, error)
 	GetItemCategoryPolicy(ctx context.Context, id uuid.UUID) (GetItemCategoryPolicyRow, error)
-	GetLastMileArea(ctx context.Context, arg GetLastMileAreaParams) (LastMileServiceArea, error)
 	GetMarketplaceProviderBySlug(ctx context.Context, slug string) (GetMarketplaceProviderBySlugRow, error)
 	GetMarketplaceQuoteByReference(ctx context.Context, quoteReference string) (MarketplaceQuote, error)
 	GetMarketplaceSettings(ctx context.Context, companyID uuid.UUID) (MarketplaceSetting, error)
 	GetPasswordResetByHash(ctx context.Context, tokenHash string) (PasswordReset, error)
-	GetPricingZoneRate(ctx context.Context, arg GetPricingZoneRateParams) (PricingZoneRate, error)
 	GetPublicBookingPage(ctx context.Context, slug string) (GetPublicBookingPageRow, error)
 	GetPublicBookingRoute(ctx context.Context, arg GetPublicBookingRouteParams) (GetPublicBookingRouteRow, error)
 	GetPublicBookingZoneRoute(ctx context.Context, arg GetPublicBookingZoneRouteParams) (GetPublicBookingZoneRouteRow, error)
@@ -123,7 +112,6 @@ type Querier interface {
 	GetRoleByCompanyAndKey(ctx context.Context, arg GetRoleByCompanyAndKeyParams) (Role, error)
 	GetSavedQuoteForCustomer(ctx context.Context, arg GetSavedQuoteForCustomerParams) (CustomerSavedQuote, error)
 	GetSavedQuoteForGuest(ctx context.Context, arg GetSavedQuoteForGuestParams) (CustomerSavedQuote, error)
-	GetServiceZone(ctx context.Context, arg GetServiceZoneParams) (ServiceZone, error)
 	GetSubdomainByCompany(ctx context.Context, companyID uuid.UUID) (CompanySubdomain, error)
 	GetSystemRoleByKey(ctx context.Context, key string) (Role, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
@@ -136,7 +124,6 @@ type Querier interface {
 	ListBranches(ctx context.Context, arg ListBranchesParams) ([]Branch, error)
 	ListBranchesForMember(ctx context.Context, arg ListBranchesForMemberParams) ([]Branch, error)
 	ListCompanyActiveBranches(ctx context.Context, companyID uuid.UUID) ([]ListCompanyActiveBranchesRow, error)
-	ListCompanyBookingRoutes(ctx context.Context, companyID uuid.UUID) ([]CompanyBookingRoute, error)
 	ListCompanyCustomerDeliveries(ctx context.Context, arg ListCompanyCustomerDeliveriesParams) ([]ListCompanyCustomerDeliveriesRow, error)
 	ListCompanyCustomers(ctx context.Context, companyID uuid.UUID) ([]ListCompanyCustomersRow, error)
 	ListCompanyDeliveries(ctx context.Context, companyID uuid.UUID) ([]ListCompanyDeliveriesRow, error)
@@ -162,8 +149,6 @@ type Querier interface {
 	ListGeoStates(ctx context.Context) ([]string, error)
 	ListGeoZones(ctx context.Context, arg ListGeoZonesParams) ([]GeoZone, error)
 	ListInvitationBranchIDs(ctx context.Context, invitationID uuid.UUID) ([]uuid.UUID, error)
-	ListLastMileAreas(ctx context.Context, companyID uuid.UUID) ([]LastMileServiceArea, error)
-	ListMarketplaceLastMileAreas(ctx context.Context, arg ListMarketplaceLastMileAreasParams) ([]ListMarketplaceLastMileAreasRow, error)
 	ListMarketplaceLocations(ctx context.Context) ([]ListMarketplaceLocationsRow, error)
 	ListMarketplaceProviderRoutes(ctx context.Context, companyID uuid.UUID) ([]ListMarketplaceProviderRoutesRow, error)
 	ListMarketplaceProviders(ctx context.Context, arg ListMarketplaceProvidersParams) ([]ListMarketplaceProvidersRow, error)
@@ -175,23 +160,19 @@ type Querier interface {
 	ListPermissions(ctx context.Context) ([]ListPermissionsRow, error)
 	ListPlatformAdmins(ctx context.Context) ([]ListPlatformAdminsRow, error)
 	ListProviderCompanies(ctx context.Context) ([]ListProviderCompaniesRow, error)
-	ListPublicBookingRoutes(ctx context.Context, companyID uuid.UUID) ([]ListPublicBookingRoutesRow, error)
 	ListPublicBookingZoneRoutes(ctx context.Context, companyID uuid.UUID) ([]ListPublicBookingZoneRoutesRow, error)
 	ListPublicCompanyBranches(ctx context.Context, companyID uuid.UUID) ([]ListPublicCompanyBranchesRow, error)
 	ListReachableDestinationZones(ctx context.Context, arg ListReachableDestinationZonesParams) ([]ListReachableDestinationZonesRow, error)
 	ListRolePermissionKeys(ctx context.Context, roleID uuid.UUID) ([]string, error)
 	ListRolesForCompany(ctx context.Context, companyID *uuid.UUID) ([]ListRolesForCompanyRow, error)
-	ListServiceZones(ctx context.Context, arg ListServiceZonesParams) ([]ServiceZone, error)
 	ListUserMemberships(ctx context.Context, userID uuid.UUID) ([]ListUserMembershipsRow, error)
 	ListUserPermissions(ctx context.Context, arg ListUserPermissionsParams) ([]string, error)
-	ListZoneRates(ctx context.Context, arg ListZoneRatesParams) ([]PricingZoneRate, error)
 	MarkEmailVerified(ctx context.Context, id uuid.UUID) error
 	MarkInvitationAccepted(ctx context.Context, arg MarkInvitationAcceptedParams) error
 	MarkMarketplaceQuoteSelected(ctx context.Context, id uuid.UUID) error
 	MemberHasBranchAccess(ctx context.Context, arg MemberHasBranchAccessParams) (bool, error)
 	ReactivateCompanyMember(ctx context.Context, id uuid.UUID) (CompanyMember, error)
 	RemoveCustomerFavourite(ctx context.Context, arg RemoveCustomerFavouriteParams) (int64, error)
-	ReplacePricingZoneRates(ctx context.Context, arg ReplacePricingZoneRatesParams) error
 	RevokeInvitation(ctx context.Context, arg RevokeInvitationParams) error
 	RevokePendingInvitations(ctx context.Context, arg RevokePendingInvitationsParams) error
 	RevokeRefreshToken(ctx context.Context, id uuid.UUID) error
@@ -199,7 +180,6 @@ type Querier interface {
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	RotateRefreshToken(ctx context.Context, arg RotateRefreshTokenParams) error
 	SetBranchStatus(ctx context.Context, arg SetBranchStatusParams) (Branch, error)
-	SetCompanyBookingRouteStatus(ctx context.Context, arg SetCompanyBookingRouteStatusParams) (CompanyBookingRoute, error)
 	SetCompanyZoneRouteStatus(ctx context.Context, arg SetCompanyZoneRouteStatusParams) (PricingZoneRate, error)
 	SetDriverPortalTokenHash(ctx context.Context, arg SetDriverPortalTokenHashParams) error
 	SetDriverProfileStatus(ctx context.Context, arg SetDriverProfileStatusParams) (SetDriverProfileStatusRow, error)
@@ -209,10 +189,10 @@ type Querier interface {
 	TouchLastLogin(ctx context.Context, id uuid.UUID) error
 	UpdateBranch(ctx context.Context, arg UpdateBranchParams) (Branch, error)
 	UpdateCompany(ctx context.Context, arg UpdateCompanyParams) (Company, error)
-	UpdateCompanyBookingRoute(ctx context.Context, arg UpdateCompanyBookingRouteParams) (CompanyBookingRoute, error)
 	UpdateCompanyBranding(ctx context.Context, arg UpdateCompanyBrandingParams) (CompanyBranding, error)
 	UpdateCompanyCACName(ctx context.Context, arg UpdateCompanyCACNameParams) (Company, error)
 	UpdateCompanyDelivery(ctx context.Context, arg UpdateCompanyDeliveryParams) (Delivery, error)
+	UpdateCompanyDeliveryPayment(ctx context.Context, arg UpdateCompanyDeliveryPaymentParams) (Delivery, error)
 	UpdateCompanyDeliveryStatus(ctx context.Context, arg UpdateCompanyDeliveryStatusParams) (Delivery, error)
 	UpdateCompanyRole(ctx context.Context, arg UpdateCompanyRoleParams) (Role, error)
 	UpdateCompanyServiceZone(ctx context.Context, arg UpdateCompanyServiceZoneParams) (ServiceZone, error)
@@ -223,11 +203,8 @@ type Querier interface {
 	UpdateDriverProfile(ctx context.Context, arg UpdateDriverProfileParams) (UpdateDriverProfileRow, error)
 	UpdateInvitationToken(ctx context.Context, arg UpdateInvitationTokenParams) (CompanyInvitation, error)
 	UpdateItemCategoryPolicy(ctx context.Context, arg UpdateItemCategoryPolicyParams) (UpdateItemCategoryPolicyRow, error)
-	UpdateLastMileArea(ctx context.Context, arg UpdateLastMileAreaParams) (LastMileServiceArea, error)
 	UpdateMemberProfile(ctx context.Context, arg UpdateMemberProfileParams) (CompanyMember, error)
 	UpdateMemberStatus(ctx context.Context, arg UpdateMemberStatusParams) error
-	UpdatePricingZoneRate(ctx context.Context, arg UpdatePricingZoneRateParams) (PricingZoneRate, error)
-	UpdateServiceZone(ctx context.Context, arg UpdateServiceZoneParams) (ServiceZone, error)
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 	UpsertBookingPage(ctx context.Context, arg UpsertBookingPageParams) (BookingPage, error)

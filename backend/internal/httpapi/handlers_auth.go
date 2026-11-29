@@ -7,6 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/bol-platform/backend/internal/service"
+	"github.com/bol-platform/backend/internal/turnstile"
 )
 
 type registerRequest struct {
@@ -40,6 +41,9 @@ func (a *API) registerCustomer(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_input", "Check the name, email and password you entered.")
 		return
 	}
+	if !a.requireHuman(c, turnstile.ActionRegisterCustomer) {
+		return
+	}
 
 	session, err := a.svc.RegisterCustomer(
 		c.Request.Context(), req.FullName, req.Email, req.Password, req.Phone,
@@ -58,6 +62,9 @@ func (a *API) login(c *gin.Context) {
 	var req loginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_input", "Enter your email and password.")
+		return
+	}
+	if !a.requireHuman(c, turnstile.ActionLogin) {
 		return
 	}
 
@@ -126,6 +133,9 @@ func (a *API) forgotPassword(c *gin.Context) {
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_input", "Enter a valid email address.")
+		return
+	}
+	if !a.requireHuman(c, turnstile.ActionForgotPassword) {
 		return
 	}
 

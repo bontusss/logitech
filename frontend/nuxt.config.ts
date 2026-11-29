@@ -63,6 +63,9 @@ export default defineNuxtConfig({
       apiBase: process.env.NUXT_PUBLIC_API_BASE ?? '/api/v1',
       // Base domain used to resolve company branding from the left-most host label.
       appDomain: process.env.NUXT_PUBLIC_APP_DOMAIN ?? 'localhost',
+      // Cloudflare Turnstile site key (public); verification is enforced by the API.
+      turnstileSiteKey:
+        process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGYCL3DXxHq0brw6',
     },
   },
   routeRules: {

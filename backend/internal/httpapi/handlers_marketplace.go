@@ -22,7 +22,6 @@ import (
 
 const (
 	marketplaceGuestCookie = "bol_marketplace_guest"
-	marketplaceWorkers     = 8
 	marketplaceTimeout     = 4 * time.Second
 )
 
@@ -425,15 +424,6 @@ func countProviders(quotes []service.MarketplaceQuote) int {
 	return len(seen)
 }
 
-type providerQuoteJob struct {
-	provider service.ProviderRate
-}
-
-type providerQuoteResult struct {
-	quotes  []service.MarketplaceQuote
-	failure *marketplaceProviderFailure
-}
-
 func (a *API) runMarketplaceSearch(ctx context.Context, req service.MarketplaceRouteRequest, customerID *uuid.UUID) (marketplaceSearchResult, error) {
 	destinationID, err := uuid.Parse(req.DestinationZoneID)
 	if err != nil {
@@ -595,131 +585,6 @@ func zoneRouteProvider(
 	}
 }
 
-func (a *API) runLastMileMarketplaceSearch(ctx context.Context, req service.MarketplaceRouteRequest, customerID *uuid.UUID) (marketplaceSearchResult, error) {
-	rows, err := a.svc.Q.ListMarketplaceLastMileAreas(ctx, db.ListMarketplaceLastMileAreasParams{
-		City:  req.DestinationCity,
-		State: req.DestinationState,
-	})
-	if err != nil {
-		return marketplaceSearchResult{}, err
-	}
-
-	expiresAt := time.Now().Add(service.MarketplaceQuoteExpiry)
-	quotes := make([]service.MarketplaceQuote, 0, len(rows))
-	quoteIndex := make(map[string]int, len(rows))
-	failures := make([]marketplaceProviderFailure, 0)
-	failedProviders := make(map[string]bool)
-	considered := make(map[string]bool, len(rows))
-
-	for _, row := range rows {
-		provider := lastMileProviderRateFromRow(row, req.DistanceKm)
-		considered[provider.CompanyID] = true
-		quote, quoteErr := service.BuildLastMileQuote(provider, req, expiresAt)
-		if quoteErr != nil {
-			a.log.Warn("last-mile provider quote failed", "company_id", provider.CompanyID, "area_id", provider.AreaID, "error", quoteErr)
-			if !failedProviders[provider.CompanyID] {
-				failedProviders[provider.CompanyID] = true
-				failures = append(failures, marketplaceProviderFailure{Provider: provider.CompanyName, Code: quoteFailureCode(quoteErr)})
-			}
-			continue
-		}
-		if index, exists := quoteIndex[provider.CompanyID]; exists {
-			if quote.TotalPriceMinor < quotes[index].TotalPriceMinor {
-				quotes[index] = quote
-			}
-			continue
-		}
-		quoteIndex[provider.CompanyID] = len(quotes)
-		quotes = append(quotes, quote)
-	}
-
-	metadata, _ := json.Marshal(map[string]any{
-		"service_type":      "last_mile",
-		"package":           req.Package,
-		"pickup_address":    req.PickupAddress,
-		"dropoff_address":   req.DropoffAddress,
-		"distance_km":       req.DistanceKm,
-		"pickup_required":   req.PickupRequired,
-		"delivery_required": req.DeliveryRequired,
-	})
-	logRow, err := a.svc.Q.CreateMarketplaceSearchLog(ctx, db.CreateMarketplaceSearchLogParams{
-		CustomerID:       customerID,
-		OriginState:      req.OriginState,
-		OriginCity:       req.OriginCity,
-		DestinationState: req.DestinationState,
-		DestinationCity:  req.DestinationCity,
-		SearchMetadata:   metadata,
-		ResultCount:      int32(len(quotes)),
-		FailureCount:     int32(len(failures)),
-	})
-	if err != nil {
-		return marketplaceSearchResult{}, err
-	}
-
-	persisted := make([]service.MarketplaceQuote, 0, len(quotes))
-	for _, quote := range quotes {
-		saved, persistErr := a.persistMarketplaceQuote(ctx, logRow.ID, quote, req)
-		if persistErr != nil {
-			a.log.Error("last-mile quote persistence failed", "reference", quote.QuoteReference, "error", persistErr)
-			failures = append(failures, marketplaceProviderFailure{Provider: quote.ProviderName, Code: "quote_failed"})
-			continue
-		}
-		persisted = append(persisted, saved)
-	}
-
-	return marketplaceSearchResult{
-		quotes:     persisted,
-		searchID:   logRow.ID,
-		considered: len(considered),
-		failures:   failures,
-	}, nil
-}
-
-func lastMileProviderRateFromRow(row db.ListMarketplaceLastMileAreasRow, distanceKm float64) service.LastMileProviderRate {
-	publicDescription := ""
-	if row.PublicDescription != nil {
-		publicDescription = strings.TrimSpace(*row.PublicDescription)
-	}
-	state, city := "", ""
-	if row.State != nil {
-		state = *row.State
-	}
-	if row.City != nil {
-		city = *row.City
-	}
-	return service.LastMileProviderRate{
-		CompanyID:            row.CompanyID.String(),
-		CompanyName:          row.CompanyName,
-		CompanySlug:          row.CompanySlug,
-		BookingSlug:          row.BookingSlug,
-		LogoURL:              row.LogoUrl,
-		PublicDescription:    publicDescription,
-		AreaID:               row.AreaID.String(),
-		AreaName:             row.AreaName,
-		State:                state,
-		City:                 city,
-		PricingModel:         row.PricingModel,
-		FlatPriceMinor:       int8Pointer(row.FlatPriceMinor),
-		BaseDeliveryFeeMinor: int8Pointer(row.BaseDeliveryFeeMinor),
-		PricePerKmMinor:      int8Pointer(row.PricePerKmMinor),
-		MinimumFeeMinor:      int8Pointer(row.MinimumFeeMinor),
-		MaximumDistanceKm:    numericPointer(row.MaximumDistanceKm),
-		MaximumFeeMinor:      int8Pointer(row.MaximumFeeMinor),
-		VolumetricDivisor:    numericToFloat64(row.VolumetricDivisor),
-		PriceIsEstimate:      row.PriceIsEstimate,
-		MaxWeightKg:          numericPointer(row.MaxWeightKg),
-		MaxLengthCM:          numericPointer(row.MaxLengthCm),
-		MaxWidthCM:           numericPointer(row.MaxWidthCm),
-		MaxHeightCM:          numericPointer(row.MaxHeightCm),
-		ExpressAvailable:     row.ExpressAvailable,
-		PickupAvailable:      row.PickupAvailable,
-		DeliveryAvailable:    row.DeliveryAvailable,
-		DistanceKm:           distanceKm,
-		AcceptedCategories:   row.AcceptedItemCategories,
-		ProhibitedCategories: row.ProhibitedItemCategories,
-	}
-}
-
 func quoteFailureCode(err error) string {
 	switch {
 	case errors.Is(err, service.ErrWeightExceeded), errors.Is(err, service.ErrParcelTooLarge):
@@ -732,39 +597,6 @@ func quoteFailureCode(err error) string {
 		return "no_matching_rate"
 	default:
 		return "quote_failed"
-	}
-}
-
-func providerRateFromRow(row db.ListMarketplaceRoutesForLaneRow) service.ProviderRate {
-	return service.ProviderRate{
-		CompanyID:            row.CompanyID.String(),
-		CompanyName:          row.CompanyName,
-		CompanySlug:          row.CompanySlug,
-		BookingSlug:          row.BookingSlug,
-		LogoURL:              row.LogoUrl,
-		PublicDescription:    row.PublicDescription,
-		RouteID:              row.RouteID.String(),
-		OriginState:          row.OriginState,
-		OriginCity:           row.OriginCity,
-		DestinationState:     row.DestinationState,
-		DestinationCity:      row.DestinationCity,
-		DistanceKm:           numericToFloat64(row.DistanceKm),
-		StandardPerKmMinor:   int8Pointer(row.StandardPricePerKmMinor),
-		ExpressPerKmMinor:    int8Pointer(row.ExpressPricePerKmMinor),
-		SameDayPerKmMinor:    int8Pointer(row.SameDayPricePerKmMinor),
-		MinimumChargeMinor:   row.MinimumChargeMinor,
-		EstimatedTransitTime: row.EstimatedTransitTime,
-		DepartureSchedule:    row.DepartureSchedule,
-		PickupAvailable:      row.PickupAvailable,
-		DeliveryAvailable:    row.DeliveryAvailable,
-		Description:          row.Description,
-		MaxWeightKg:          numericPointer(row.MaxWeightKg),
-		MaxLengthCM:          numericPointer(row.MaxLengthCm),
-		MaxWidthCM:           numericPointer(row.MaxWidthCm),
-		MaxHeightCM:          numericPointer(row.MaxHeightCm),
-		PriceIsEstimate:      row.PriceIsEstimate,
-		AcceptedCategories:   row.AcceptedItemCategories,
-		ProhibitedCategories: row.ProhibitedItemCategories,
 	}
 }
 

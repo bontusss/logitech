@@ -86,10 +86,6 @@ export function formatBookingMoney(minor: number, currency = 'NGN') {
   }).format(minor / 100)
 }
 
-export function bookingStatusLabel(status: DeliveryStatus) {
-  return status.replaceAll('_', ' ')
-}
-
 export function useCustomerDashboard() {
   const { api } = useApi()
   const bookings = ref<CustomerBooking[]>([])

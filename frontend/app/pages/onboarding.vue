@@ -43,7 +43,9 @@ const steps = [
   { label: 'Location', icon: MapPin },
   { label: 'Branding', icon: Palette },
   { label: 'CAC', icon: ShieldCheck },
-]
+] as const
+
+const currentStep = computed(() => steps[step.value] ?? steps[0])
 
 const form = reactive({
   name: '',
@@ -350,10 +352,10 @@ const whatsappVerified = computed(() =>
         <div class="dash-panel mt-3 rounded-2xl border p-5 sm:p-6">
           <div class="flex items-center gap-2.5">
             <span class="flex size-9 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
-              <component :is="steps[step].icon" :size="16" />
+              <component :is="currentStep.icon" :size="16" />
             </span>
             <div>
-              <h2 class="text-[15px] font-semibold">{{ steps[step].label }} details</h2>
+              <h2 class="text-[15px] font-semibold">{{ currentStep.label }} details</h2>
               <p class="text-[11.5px] font-medium text-ink-900/60">Step {{ step + 1 }} of {{ steps.length }}</p>
             </div>
           </div>

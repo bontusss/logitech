@@ -292,16 +292,16 @@ func (a *API) respondPublicCompany(c *gin.Context, subdomain string) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"company": gin.H{
-			"id":            row.ID,
-			"name":          row.Name,
-			"slug":          row.Slug,
-			"public_name":   publicName,
-			"description":   row.Description,
-			"city":          row.City,
-			"state":         row.State,
-			"country":       row.Country,
-			"status":        row.Status,
-			"verified_at":   row.VerifiedAt,
+			"id":          row.ID,
+			"name":        row.Name,
+			"slug":        row.Slug,
+			"public_name": publicName,
+			"description": row.Description,
+			"city":        row.City,
+			"state":       row.State,
+			"country":     row.Country,
+			"status":      row.Status,
+			"verified_at": row.VerifiedAt,
 		},
 		"branding": gin.H{
 			"logo_url":        row.LogoUrl,

@@ -16,6 +16,7 @@ import (
 
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/service"
+	"github.com/bol-platform/backend/internal/turnstile"
 )
 
 var (
@@ -111,6 +112,9 @@ func (a *API) registerCompany(c *gin.Context) {
 	var req companyRegistrationRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_input", "Check the company details and password you entered.")
+		return
+	}
+	if !a.requireHuman(c, turnstile.ActionRegisterCompany) {
 		return
 	}
 
@@ -528,8 +532,8 @@ func (a *API) submitVerification(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
-	if err := a.svc.CancelProviderReminders(c.Request.Context(), tenant.CompanyID); err != nil {
-		a.log.Error("could not cancel provider onboarding reminders", "company_id", tenant.CompanyID, "error", err)
+	if err := a.svc.Mailer.CompleteProviderOnboarding(c.Request.Context(), owner.Email); err != nil {
+		a.log.Error("could not end provider onboarding reminders", "company_id", tenant.CompanyID, "error", err)
 	}
 
 	a.svc.Audit(c.Request.Context(), service.AuditEntry{

@@ -196,26 +196,6 @@ CREATE TABLE refresh_tokens (
 CREATE INDEX refresh_tokens_user_idx ON refresh_tokens (user_id);
 CREATE INDEX refresh_tokens_family_idx ON refresh_tokens (family_id);
 
-CREATE TABLE email_jobs (
-  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id       uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  company_id    uuid REFERENCES companies (id) ON DELETE CASCADE,
-  kind          text NOT NULL CHECK (kind IN ('welcome_customer', 'welcome_provider', 'provider_onboarding')),
-  sequence      smallint NOT NULL DEFAULT 0,
-  status        text NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'sending', 'sent', 'cancelled', 'failed')),
-  scheduled_at  timestamptz NOT NULL,
-  claimed_at    timestamptz,
-  sent_at       timestamptz,
-  attempts      smallint NOT NULL DEFAULT 0,
-  last_error    text,
-  created_at    timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (user_id, kind, sequence)
-);
-
-CREATE INDEX email_jobs_ready_idx ON email_jobs (scheduled_at)
-  WHERE status IN ('pending', 'sending');
-
 CREATE TABLE user_phone_verifications (
   user_id           uuid PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
   phone             text NOT NULL,
@@ -958,3 +938,37 @@ CREATE INDEX customer_recurring_shipments_customer_idx
 CREATE TRIGGER customer_recurring_shipments_set_updated_at
 BEFORE UPDATE ON customer_recurring_shipments
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE email_jobs (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind                 text NOT NULL,
+  to_email             text NOT NULL,
+  subject              text NOT NULL,
+  body                 text NOT NULL,
+  from_email           text NOT NULL,
+  from_name            text NOT NULL,
+  reply_to             text,
+  status               text NOT NULL DEFAULT 'pending'
+                       CHECK (status IN ('pending', 'processing', 'sent', 'delivered', 'failed')),
+  attempts             smallint NOT NULL DEFAULT 0,
+  max_attempts         smallint NOT NULL DEFAULT 6,
+  next_attempt_at      timestamptz NOT NULL DEFAULT now(),
+  lease_expires_at     timestamptz,
+  idempotency_key      text NOT NULL UNIQUE,
+  provider_message_id  text,
+  last_error           text,
+  sent_at              timestamptz,
+  delivered_at         timestamptz,
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX email_jobs_due_idx ON email_jobs (status, next_attempt_at)
+  WHERE status IN ('pending', 'processing');
+
+CREATE INDEX email_jobs_created_idx ON email_jobs (created_at DESC);
+
+CREATE INDEX email_jobs_status_idx ON email_jobs (status, created_at DESC);
+
+CREATE INDEX email_jobs_provider_idx ON email_jobs (provider_message_id)
+  WHERE provider_message_id IS NOT NULL;

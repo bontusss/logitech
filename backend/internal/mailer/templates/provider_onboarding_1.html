@@ -1,0 +1,9 @@
+{{define "provider_onboarding_1"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;">Your provider profile for <strong>{{.CompanyName}}</strong> is not complete yet. Finishing it helps shippers find your services on BOL.</p>
+<p style="margin:0 0 24px;">You can pick up where you left off — it only takes a few minutes.</p>
+<p style="margin:0 0 24px;">
+  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Continue onboarding</a>
+</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">Need help? Reply to this email and our team will be glad to assist.</p>
+{{end}}

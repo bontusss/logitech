@@ -107,6 +107,7 @@ func (a *API) acceptBookingRequest(c *gin.Context) {
 		trackingCode = *delivery.TrackingCode
 	}
 	a.svc.Audit(c.Request.Context(), service.AuditEntry{ActorID: actorID(c), CompanyID: &tenant.CompanyID, Action: "company.booking_request_accepted", EntityType: "delivery", EntityID: &id, Metadata: map[string]any{"driver_id": driverID, "tracking_code": trackingCode}, IP: c.ClientIP(), UserAgent: c.Request.UserAgent()})
+	a.notifyDeliveryStatus(c.Request.Context(), tenant.CompanyID, id, "assigned")
 	c.JSON(http.StatusOK, gin.H{"delivery": deliveryAcceptanceDTO(delivery, trackingCode, a.cfg.AppURL)})
 }
 
@@ -141,6 +142,7 @@ func (a *API) declineBookingRequest(c *gin.Context) {
 		return
 	}
 	_, _ = a.svc.Q.AddDeliveryTimelineEvent(c.Request.Context(), db.AddDeliveryTimelineEventParams{DeliveryID: id, CompanyID: tenant.CompanyID, Status: "declined", Note: stringPointer("Booking request declined"), CreatedBy: actorIDPointer(c)})
+	a.notifyDeliveryStatus(c.Request.Context(), tenant.CompanyID, id, "cancelled")
 	c.JSON(http.StatusOK, gin.H{"declined": true})
 }
 
@@ -228,6 +230,47 @@ func (a *API) reassignDeliveryDriver(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"delivery": updated})
 }
 
+func (a *API) updateDeliveryPayment(c *gin.Context) {
+	tenant, _ := currentTenant(c)
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		fail(c, http.StatusBadRequest, "invalid_delivery", "That delivery id is invalid.")
+		return
+	}
+	var req struct {
+		IsPaid        bool   `json:"is_paid"`
+		PaymentMethod string `json:"payment_method" binding:"omitempty,oneof=cash pos bank_transfer"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, http.StatusBadRequest, "invalid_payment", "Choose cash, POS or bank transfer for a paid delivery.")
+		return
+	}
+	if req.IsPaid && req.PaymentMethod == "" {
+		fail(c, http.StatusBadRequest, "payment_method_required", "Choose cash, POS or bank transfer for a paid delivery.")
+		return
+	}
+	if !req.IsPaid {
+		req.PaymentMethod = ""
+	}
+	updated, err := a.svc.Q.UpdateCompanyDeliveryPayment(c.Request.Context(), db.UpdateCompanyDeliveryPaymentParams{
+		CompanyID:     tenant.CompanyID,
+		ID:            id,
+		IsPaid:        req.IsPaid,
+		PaymentMethod: req.PaymentMethod,
+	})
+	if err != nil {
+		fail(c, http.StatusNotFound, "delivery_not_found", "That delivery was not found.")
+		return
+	}
+	note := "Payment marked unpaid"
+	if updated.IsPaid {
+		note = "Payment recorded · " + strings.ReplaceAll(req.PaymentMethod, "_", " ")
+	}
+	_, _ = a.svc.Q.AddDeliveryTimelineEvent(c.Request.Context(), db.AddDeliveryTimelineEventParams{DeliveryID: id, CompanyID: tenant.CompanyID, Status: updated.Status, Note: stringPointer(note), CreatedBy: actorIDPointer(c)})
+	a.svc.Audit(c.Request.Context(), service.AuditEntry{ActorID: actorID(c), CompanyID: &tenant.CompanyID, Action: "company.delivery_payment_updated", EntityType: "delivery", EntityID: &id, Metadata: map[string]any{"is_paid": updated.IsPaid, "payment_method": req.PaymentMethod}, IP: c.ClientIP(), UserAgent: c.Request.UserAgent()})
+	c.JSON(http.StatusOK, gin.H{"delivery": updated})
+}
+
 func (a *API) updateDeliveryStatus(c *gin.Context) {
 	tenant, _ := currentTenant(c)
 	id, err := uuid.Parse(c.Param("id"))
@@ -247,12 +290,16 @@ func (a *API) updateDeliveryStatus(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_status", "Choose a valid delivery status.")
 		return
 	}
+	previous, previousErr := a.svc.Q.GetCompanyDelivery(c.Request.Context(), db.GetCompanyDeliveryParams{CompanyID: tenant.CompanyID, ID: id})
 	updated, err := a.svc.Q.UpdateCompanyDeliveryStatus(c.Request.Context(), db.UpdateCompanyDeliveryStatusParams{CompanyID: tenant.CompanyID, ID: id, Status: req.Status})
 	if err != nil {
 		fail(c, http.StatusNotFound, "delivery_not_found", "That delivery was not found.")
 		return
 	}
 	_, _ = a.svc.Q.AddDeliveryTimelineEvent(c.Request.Context(), db.AddDeliveryTimelineEventParams{DeliveryID: id, CompanyID: tenant.CompanyID, Status: req.Status, Note: stringPointer("Status updated manually"), CreatedBy: actorIDPointer(c)})
+	if previousErr == nil && previous.Status != req.Status {
+		a.notifyDeliveryStatus(c.Request.Context(), tenant.CompanyID, id, req.Status)
+	}
 	c.JSON(http.StatusOK, gin.H{"delivery": updated})
 }
 

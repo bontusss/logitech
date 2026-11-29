@@ -10,13 +10,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/bol-platform/backend/internal/auth"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 )
 
 const (
 	ctxUserKey   = "auth.user"
-	ctxClaimsKey = "auth.claims"
 	ctxTenantKey = "tenant.context"
 )
 
@@ -33,15 +31,6 @@ func currentUser(c *gin.Context) (db.User, bool) {
 	}
 	user, ok := value.(db.User)
 	return user, ok
-}
-
-func currentClaims(c *gin.Context) (*auth.Claims, bool) {
-	value, ok := c.Get(ctxClaimsKey)
-	if !ok {
-		return nil, false
-	}
-	claims, ok := value.(*auth.Claims)
-	return claims, ok
 }
 
 func currentTenant(c *gin.Context) (tenantContext, bool) {
@@ -93,7 +82,6 @@ func (a *API) requireAuth() gin.HandlerFunc {
 		}
 
 		c.Set(ctxUserKey, user)
-		c.Set(ctxClaimsKey, claims)
 		c.Next()
 	}
 }
@@ -125,7 +113,6 @@ func (a *API) optionalAuth() gin.HandlerFunc {
 			return
 		}
 		c.Set(ctxUserKey, user)
-		c.Set(ctxClaimsKey, claims)
 		c.Next()
 	}
 }
@@ -304,7 +291,7 @@ func (a *API) cors() gin.HandlerFunc {
 		if origin != "" && a.isAllowedOrigin(origin) {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Access-Control-Allow-Credentials", "true")
-			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Company-Id")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Company-Id, X-Turnstile-Token")
 			c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			c.Header("Access-Control-Max-Age", "600")
 			c.Header("Vary", "Origin")

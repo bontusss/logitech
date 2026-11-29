@@ -39,7 +39,8 @@ workflows, manifests, the rate engine and the public marketplace API are not bui
 │   ├── internal/httpapi       # routes, middleware, handlers
 │   ├── internal/service       # sessions, registration, invitation acceptance
 │   ├── internal/ratelimit     # Redis limiter with in-process fallback
-│   ├── internal/mailer        # mail boundary (log implementation in dev)
+│   ├── internal/mailer        # Plunk mailer and branded HTML email templates
+│   ├── internal/emailoutbox   # durable email queue, worker, retries and leases
 │   └── migrations             # golang-migrate up/down migrations
 └── Makefile
 ```
@@ -83,8 +84,16 @@ docker exec app_postgres createdb -U app appdb_test
 | `COOKIE_SECURE` | Set true behind HTTPS (forced in production) |
 | `SUPER_ADMIN_EMAIL` | Bootstrap platform super administrator email; created at startup if absent |
 | `SUPER_ADMIN_PASSWORD` | Bootstrap super administrator password; change before deploying |
-| `PLUNK_SECRET_KEY` | Server-side Plunk secret key used for transactional email |
-| `PLUNK_FROM_EMAIL` | Sender address on a verified Plunk sending domain |
+| `PLUNK_SECRET_KEY` | Server-side Plunk secret key used for transactional email and workflow events |
+| `PLUNK_FROM_EMAIL` | Auth sender address on a verified Plunk sending domain (default `noreply@bolapp.ng`) |
+| `PLUNK_WELCOME_FROM_EMAIL` | Welcome workflow sender (default `nnana@bolapp.ng`) |
+| `PLUNK_SUPPORT_FROM_EMAIL` | Operational sender and reply-to address (default `support@bolapp.ng`) |
+| `PLUNK_WEBHOOK_SECRET` | Optional shared secret for the Plunk webhook (`Authorization: Bearer <secret>`) |
+| `EMAIL_RETRY_LIMIT` | Delivery retries after the first failure (default 5; schedule 30s, 1m, 5m, 15m, 1h) |
+| `EMAIL_FAILURE_ALERT_THRESHOLD` | Failed emails in one hour that trigger an alert to platform admins (default 5; 0 disables) |
+| `TURNSTILE_SECRET` | Cloudflare Turnstile secret; when set, protected forms are gated on Siteverify |
+| `TURNSTILE_HOSTNAMES` | Optional comma-separated hostnames accepted by Siteverify (defaults to `APP_URL`'s host; supports `*.example.com`) |
+| `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | Browser Turnstile site key (public; defaults to the project widget) |
 | `PLUNK_PUBLIC_KEY` | Optional; only needed for browser-side Plunk event tracking |
 | `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API access token |
 | `WHATSAPP_PHONE_NUMBER_ID` | Meta WhatsApp business phone-number ID |
@@ -133,14 +142,81 @@ UI rewrite.
 ### Transactional email and WhatsApp verification
 
 The API sends verification, password-reset, invitation, welcome and provider-onboarding
-emails through Plunk, using the sender name **Nnanna from BOL**. Configure a Plunk secret
-key and a sender email whose domain is verified in Plunk. Production startup requires
-`PLUNK_SECRET_KEY` and `PLUNK_FROM_EMAIL`.
+emails through Plunk. The branded HTML lives in
+`backend/internal/mailer/templates/` (shared layout plus one file per email) and is compiled
+into the binary, so changing copy or layout is a code change rather than a dashboard edit.
+Every message uses the product brand colours (navy `#0b1f44`, orange `#ff7a00`) and the
+white BOL logo served from `APP_URL/brand/logo-white.png`.
 
-Welcome emails are queued for 30 minutes after registration, with separate customer/shipper
-and provider content. Provider onboarding reminders are queued for 24 and 72 hours after
-registration; they are cancelled after the provider submits the profile and skipped if the
-company is no longer incomplete. The queue is stored in PostgreSQL and processed by the API.
+Senders are split by purpose; the domain of each must be verified in Plunk:
+
+| Mail | From | Reply-to |
+| --- | --- | --- |
+| Verification, password reset | `noreply@bolapp.ng` (`PLUNK_FROM_EMAIL`) | support |
+| Invitations, approvals, driver welcome, onboarding reminders, booking/delivery notifications | `support@bolapp.ng` (`PLUNK_SUPPORT_FROM_EMAIL`) | support |
+| Welcome emails | `nnana@bolapp.ng`, name **Nnana from BOL** (`PLUNK_WELCOME_FROM_EMAIL`) | nnana |
+
+Welcome and provider-onboarding emails are owned by Plunk workflows; the API only tracks
+events. Registration tracks `bol_customer_registered` / `bol_provider_registered` (with
+`firstName`, `fullName`, `companyName`), and the welcome workflow waits 30 minutes before
+sending the matching template.
+
+Provider company creation also tracks `bol_provider_onboarding_started` and tags the contact
+`onboardingStatus: incomplete`. That workflow waits 24 hours, sends the first reminder, then
+waits up to 48 hours for `bol_provider_onboarding_complete`. Submitting the company for
+review (or an admin approving it) tracks that event and sets `onboardingStatus: complete`,
+which ends the wait; the
+second reminder (72 hours after registration) only goes out if the event never arrives. If
+the profile is submitted before the 24-hour reminder, the workflow exits without sending
+anything.
+
+Provision the templates and workflows once per Plunk project after deploying:
+
+```bash
+cd backend
+PLUNK_SECRET_KEY=sk_... APP_URL=https://bolapp.ng go run ./cmd/plunk-setup
+```
+
+The command upserts the four templates and creates three enabled workflows (two welcomes,
+one onboarding reminder sequence). Existing workflows are left untouched, so further edits
+can be made in the Plunk dashboard. If `PLUNK_SECRET_KEY` is not set, development logs the
+events instead of sending them.
+
+Direct sends survive restarts through a PostgreSQL outbox (`email_jobs`, migration
+`000034_email_outbox`). The API renders the message and commits it to the queue; a background
+worker in the API process delivers it to Plunk with an `Idempotency-Key` for the job, so a crash
+between Plunk accepting a message and the job being marked sent cannot duplicate the email.
+Jobs are leased for two minutes (abandoned leases are recovered), and failures retry after
+30 seconds, 1 minute, 5 minutes, 15 minutes and 1 hour (`EMAIL_RETRY_LIMIT`, default 5 extra
+attempts). Statuses move `pending` → `processing` → `sent` → `delivered`; permanent bounces
+and complaints mark a job `failed`. Plunk workflows still own the welcome and onboarding
+reminder sequences described above.
+
+The API checks every five minutes for failed emails in the last hour. Once
+`EMAIL_FAILURE_ALERT_THRESHOLD` (default 5) is reached, it queues a delivery-alert email to
+every platform admin through the same outbox, at most once per hour, and logs a warning. The
+admin email page shows a banner while the threshold is exceeded. Set the variable to 0 to
+disable alerting.
+
+Plunk workflow webhooks (`POST /api/v1/webhooks/plunk`) keep delivery, bounce and complaint
+state in sync. Add that URL to the Plunk webhook step and set `PLUNK_WEBHOOK_SECRET` to require
+`Authorization: Bearer <secret>` (leave it empty to accept unsigned webhooks). Platform admins
+can review queue health, search jobs, retry failed or stuck sends, resend sent/delivered
+emails and see sender/retry settings at `/admin/emails`, backed by `GET /admin/emails`,
+`GET /admin/emails/stats`, `GET /admin/emails/settings` and `POST /admin/emails/retry/:id`.
+Requeued emails get a fresh idempotency key, so a resend is delivered rather than deduplicated;
+an in-flight email whose worker lease is still active cannot be retried until the lease expires.
+
+Booking and delivery notifications are queued in the outbox and only sent to customers with a
+linked account (anonymous booking-page requests are confirmed when the booking is claimed):
+
+- A booking confirmation when a signed-in customer books, or when an anonymous booking is
+  claimed, plus an alert to the provider's business email for every new booking request.
+- A delivery update when the provider moves a delivery to `assigned`, `picked_up`,
+  `in_transit` or `cancelled` (accepting or declining a booking request also notifies the
+  customer).
+- A review request instead of a delivery update when the status becomes `delivered`, linking
+  to the provider's public page where the customer can leave a rating.
 
 WhatsApp verification uses Meta's WhatsApp Cloud API directly. Create an approved
 authentication message template named to match `WHATSAPP_OTP_TEMPLATE`, with one body
@@ -151,6 +227,19 @@ enters their phone in international E.164 format during onboarding. Codes expire
 10 minutes, can be resent after one minute, and are limited to five per hour. Meta offers a
 test number for development, but production authentication messages may be billable; check
 Meta's current country-specific pricing and messaging requirements.
+
+## Bot protection (Cloudflare Turnstile)
+
+Login, customer and company registration, forgot-password requests, public booking
+submissions and public reviews render a Turnstile widget. The browser sends the token in the
+`X-Turnstile-Token` header and the Go API redeems it at Siteverify before the existing handler
+runs. Tokens are single-use; the widget resets after a failed attempt.
+
+Set `TURNSTILE_SECRET` from the existing Turnstile widget to enforce verification. Accepted
+hostnames default to the host in `APP_URL` and can be overridden with `TURNSTILE_HOSTNAMES`
+(`*.example.com` is supported for provider subdomains). Leaving the secret empty disables
+verification, which keeps local development working. The site key is public and configurable
+with `NUXT_PUBLIC_TURNSTILE_SITE_KEY`.
 
 ## Authentication flow
 

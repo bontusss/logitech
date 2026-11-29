@@ -1,0 +1,17 @@
+{{define "welcome_provider"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;">I am Nnana, and I am glad <strong>{{.CompanyName}}</strong> is on BOL. Your provider account is ready, and shippers can soon find and book your services.</p>
+<p style="margin:0 0 16px;">Three things to do next:</p>
+<ul style="margin:0 0 24px;padding-left:20px;">
+  <li style="margin:0 0 8px;">Complete your company profile so shippers know what you move.</li>
+  <li style="margin:0 0 8px;">Verify your WhatsApp number to receive booking alerts.</li>
+  <li style="margin:0;">Publish your rates and service routes.</li>
+</ul>
+<p style="margin:0 0 24px;">
+  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Continue provider onboarding</a>
+</p>
+<p style="margin:0 0 16px;">Once your profile is submitted, our team reviews it and gets you live. If you need anything while you set up, reply to this email and I will help.</p>
+<p style="margin:0 0 4px;">Warmly,</p>
+<p style="margin:0 0 4px;font-weight:600;color:#0b1f44;">Nnana</p>
+<p style="margin:0;font-size:14px;color:#4e6e96;">BOL</p>
+{{end}}

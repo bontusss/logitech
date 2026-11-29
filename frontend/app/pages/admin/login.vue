@@ -11,13 +11,16 @@ const email = ref('')
 const password = ref('')
 const error = ref('')
 const pending = ref(false)
+const turnstileToken = ref('')
+const turnstile = ref<{ reset: () => void } | null>(null)
 
 async function submit() {
   error.value = ''
   pending.value = true
   try {
-    const session = await login(email.value, password.value)
+    const session = await login(email.value, password.value, turnstileToken.value)
     if (!session.user.platform_role) {
+      turnstile.value?.reset()
       await logout()
       error.value = 'This account does not have platform administrator access.'
       return
@@ -25,6 +28,7 @@ async function submit() {
     const next = typeof route.query.next === 'string' ? route.query.next : '/admin'
     await navigateTo(next)
   } catch (err) {
+    turnstile.value?.reset()
     error.value = apiErrorMessage(err, 'Email or password is incorrect.')
   } finally {
     pending.value = false
@@ -66,6 +70,8 @@ async function submit() {
         <span class="mb-1.5 block text-[11.5px] font-semibold text-ink-900/75">Password</span>
         <PasswordInput v-model="password" required autocomplete="current-password" placeholder="Your password" />
       </label>
+
+      <TurnstileWidget ref="turnstile" v-model="turnstileToken" action="login" />
 
       <p v-if="error" role="alert" class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700">
         <CircleAlert :size="14" class="mt-0.5 shrink-0" />

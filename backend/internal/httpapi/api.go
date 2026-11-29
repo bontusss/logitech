@@ -17,6 +17,7 @@ import (
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/ratelimit"
 	"github.com/bol-platform/backend/internal/service"
+	"github.com/bol-platform/backend/internal/turnstile"
 	"github.com/bol-platform/backend/internal/web"
 )
 
@@ -27,11 +28,12 @@ const (
 )
 
 type API struct {
-	cfg     *config.Config
-	svc     *service.Service
-	auth    *auth.Manager
-	limiter *ratelimit.Limiter
-	log     *slog.Logger
+	cfg       *config.Config
+	svc       *service.Service
+	auth      *auth.Manager
+	limiter   *ratelimit.Limiter
+	log       *slog.Logger
+	turnstile *turnstile.Verifier
 }
 
 func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, limiter *ratelimit.Limiter, log *slog.Logger) *gin.Engine {
@@ -39,7 +41,14 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	api := &API{cfg: cfg, svc: svc, auth: authManager, limiter: limiter, log: log}
+	api := &API{
+		cfg:       cfg,
+		svc:       svc,
+		auth:      authManager,
+		limiter:   limiter,
+		log:       log,
+		turnstile: turnstile.New(cfg.TurnstileSecret, cfg.TurnstileHostnames),
+	}
 
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
@@ -77,6 +86,8 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	v1.GET("/public/zones/reachable", api.rateLimit("public-reachable-zones", 120), api.listReachableZones)
 	v1.GET("/public/zones/dropoff-destinations", api.rateLimit("public-dropoff-zones", 120), api.listDropoffDestinationZones)
 	v1.POST("/public/book/:slug/reviews", api.rateLimit("public-booking-review", 5), api.optionalAuth(), api.submitPublicReview)
+	// Plunk workflow webhooks keep delivery/bounce state in the email outbox.
+	v1.POST("/webhooks/plunk", api.rateLimit("plunk-webhook", 240), api.plunkWebhook)
 
 	marketplace := v1.Group("/marketplace")
 	marketplace.GET("/locations", api.rateLimit("marketplace-locations", 60), api.marketplaceLocations)
@@ -126,6 +137,10 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 
 	admin := authed.Group("/admin", api.requirePlatformAdmin())
 	admin.GET("/overview", api.adminOverview)
+	admin.GET("/emails", api.listEmailJobs)
+	admin.GET("/emails/stats", api.adminEmailStats)
+	admin.GET("/emails/settings", api.adminEmailSettings)
+	admin.POST("/emails/retry/:id", api.retryEmailJob)
 	admin.POST("/providers/:id/approve", api.approveProvider)
 	admin.POST("/admins", api.requireSuperAdmin(), api.createPlatformAdmin)
 
@@ -192,6 +207,7 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	company.PUT("/deliveries/:id", api.requirePermission("shipments.update"), api.updateDelivery)
 	company.PUT("/deliveries/:id/driver", api.requirePermission("shipments.update"), api.reassignDeliveryDriver)
 	company.PATCH("/deliveries/:id/status", api.requirePermission("shipments.update"), api.updateDeliveryStatus)
+	company.PATCH("/deliveries/:id/payment", api.requirePermission("shipments.update"), api.updateDeliveryPayment)
 	company.GET("/deliveries/:id/timeline", api.requirePermission("shipments.view"), api.getDeliveryTimeline)
 	company.PATCH("/members/:id", api.requirePermission("staff.update"), api.updateMember)
 	company.PUT("/members/:id/branches", api.requirePermission("staff.update"), api.setMemberBranches)

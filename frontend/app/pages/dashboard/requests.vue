@@ -31,6 +31,8 @@ interface RequestItem {
   weight_kg?: number
   delivery_price_minor: number
   price_is_estimate?: boolean
+  is_paid: boolean
+  payment_method: 'cash' | 'pos' | 'bank_transfer' | null
   request_status: 'pending' | 'accepted' | 'declined'
 }
 interface Driver { id: string; full_name: string; phone: string; vehicle_plate: string; status: 'active' | 'suspended' | 'inactive' }
@@ -48,15 +50,49 @@ const acceptOpen = ref(false)
 const accepting = ref<RequestItem | null>(null)
 const selectedDriver = ref('')
 const acceptedPrice = ref('')
+const paymentSavingId = ref('')
+const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer'>>({})
 const currency = computed(() => detail.value?.settings.currency || 'NGN')
 
 onMounted(async () => { await load(); await Promise.all([fetchRequests(), fetchDrivers()]) })
 
 async function fetchRequests() {
   loading.value=true
-  try { requests.value=(await api<{requests:RequestItem[]}>('/companies/me/requests')).requests }
+  try {
+    requests.value=(await api<{requests:RequestItem[]}>('/companies/me/requests')).requests
+    for (const request of requests.value) {
+      if (!(request.id in paymentDrafts)) {
+        paymentDrafts[request.id] = request.payment_method ?? ''
+      }
+    }
+  }
   catch(err){ error.value=apiErrorMessage(err,'Could not load booking requests.') }
   finally{loading.value=false}
+}
+
+function methodLabel(method: RequestItem['payment_method']) {
+  return method ? method.replace('_', ' ') : ''
+}
+
+async function recordPayment(request: RequestItem, isPaid: boolean) {
+  const method = isPaid ? (paymentDrafts[request.id] ?? '') : ''
+  if (isPaid && !method) {
+    error.value = 'Choose cash, POS or bank transfer before recording this payment.'
+    return
+  }
+  error.value = ''
+  paymentSavingId.value = request.id
+  try {
+    await api(`/companies/me/deliveries/${request.id}/payment`, {
+      method: 'PATCH',
+      body: { is_paid: isPaid, payment_method: method },
+    })
+    await fetchRequests()
+  } catch (err) {
+    error.value = apiErrorMessage(err, 'Could not update this payment.')
+  } finally {
+    paymentSavingId.value = ''
+  }
 }
 async function fetchDrivers(){
   try{drivers.value=(await api<{drivers:Driver[]}>('/companies/me/drivers')).drivers}catch{drivers.value=[]}
@@ -221,6 +257,59 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
               <p class="mt-1 text-[13px] font-semibold">
                 {{ request.delivery_price_minor ? formatMoney(request.delivery_price_minor) : 'Price to confirm' }}
               </p>
+              <div v-if="request.request_status !== 'declined'" class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <span
+                  class="rounded-full px-2 py-0.5 text-[9px] font-semibold capitalize"
+                  :class="request.is_paid
+                    ? 'bg-success-50 text-success-700 dark:bg-success-500/10 dark:text-success-200'
+                    : 'bg-accent-50 text-accent-700 dark:bg-accent-400/10 dark:text-accent-200'"
+                >
+                  {{ request.is_paid ? `Paid · ${methodLabel(request.payment_method)}` : 'Payment pending' }}
+                </span>
+                <template v-if="request.request_status === 'accepted' && can('shipments.update')">
+                  <select
+                    v-model="paymentDrafts[request.id]"
+                    class="rounded-md border border-ink-900/10 bg-white px-1.5 py-1 text-[10px] dark:bg-white/5"
+                    aria-label="Payment method"
+                  >
+                    <option value="" disabled>Method</option>
+                    <option value="cash">Cash</option>
+                    <option value="pos">POS</option>
+                    <option value="bank_transfer">Bank transfer</option>
+                  </select>
+                  <button
+                    v-if="!request.is_paid"
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-md border border-success-200 bg-success-50 px-2 py-1 text-[10px] font-semibold text-success-700 disabled:opacity-50"
+                    :disabled="paymentSavingId === request.id"
+                    @click="recordPayment(request, true)"
+                  >
+                    <Loader2 v-if="paymentSavingId === request.id" :size="10" class="animate-spin" />
+                    <Check v-else :size="10" />
+                    Record payment
+                  </button>
+                  <template v-else>
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 rounded-md border border-brand-200 px-2 py-1 text-[10px] font-semibold text-brand-700 disabled:opacity-50"
+                      :disabled="paymentSavingId === request.id"
+                      @click="recordPayment(request, true)"
+                    >
+                      <Loader2 v-if="paymentSavingId === request.id" :size="10" class="animate-spin" />
+                      <Check v-else :size="10" />
+                      Update method
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-md border border-ink-900/10 px-2 py-1 text-[10px] font-semibold text-ink-900/55 disabled:opacity-50"
+                      :disabled="paymentSavingId === request.id"
+                      @click="recordPayment(request, false)"
+                    >
+                      Mark unpaid
+                    </button>
+                  </template>
+                </template>
+              </div>
             </div>
             <div v-if="request.request_status === 'pending'" class="flex gap-2">
               <button

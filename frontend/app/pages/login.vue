@@ -11,6 +11,8 @@ const email = ref('')
 const password = ref('')
 const error = ref('')
 const pending = ref(false)
+const turnstileToken = ref('')
+const turnstile = ref<{ reset: () => void } | null>(null)
 
 const nextTarget = computed(() =>
   typeof route.query.next === 'string' ? route.query.next : '/dashboard',
@@ -36,13 +38,14 @@ async function submit() {
   error.value = ''
   pending.value = true
   try {
-    const session = await login(email.value, password.value)
+    const session = await login(email.value, password.value, turnstileToken.value)
     if (session.user.platform_role) {
       await navigateTo('/admin')
       return
     }
     await navigateTo(nextTarget.value)
   } catch (err) {
+    turnstile.value?.reset()
     error.value = apiErrorMessage(err, 'Email or password is incorrect.')
   } finally {
     pending.value = false
@@ -108,6 +111,8 @@ async function submit() {
           placeholder="Your password"
         />
       </label>
+
+      <TurnstileWidget ref="turnstile" v-model="turnstileToken" action="login" />
 
       <p v-if="error" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200">
         {{ error }}

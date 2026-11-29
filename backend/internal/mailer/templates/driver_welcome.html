@@ -1,0 +1,9 @@
+{{define "driver_welcome"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;"><strong>{{.CompanyName}}</strong> has added you as a driver on BOL.</p>
+<p style="margin:0 0 16px;">Use your personal driver portal to see your delivery assignments. Your browser location is only requested while you have an active assignment.</p>
+<p style="margin:0 0 24px;">
+  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Open your driver portal</a>
+</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">Keep this link private — it signs you in. If you have questions, contact your company.</p>
+{{end}}

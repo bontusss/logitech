@@ -121,10 +121,7 @@ func (s *Service) RegisterCustomer(ctx context.Context, fullName, email, passwor
 		if createErr != nil {
 			return createErr
 		}
-		_, createErr = tx.Exec(ctx, `
-			INSERT INTO email_jobs (user_id, kind, scheduled_at)
-			VALUES ($1, 'welcome_customer', now() + interval '30 minutes')`, user.ID)
-		return createErr
+		return nil
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
@@ -132,6 +129,8 @@ func (s *Service) RegisterCustomer(ctx context.Context, fullName, email, passwor
 		}
 		return Session{}, fmt.Errorf("register customer: %w", err)
 	}
+
+	s.startWelcomeSequence(ctx, user, false, "")
 
 	s.Audit(ctx, AuditEntry{
 		ActorID:    &user.ID,
@@ -240,6 +239,9 @@ func (s *Service) RegisterCompany(ctx context.Context, input CompanyRegistration
 		UserAgent:  ua,
 	})
 
+	s.startWelcomeSequence(ctx, user, true, company.Name)
+	s.startProviderOnboarding(ctx, user, company.Name)
+
 	session, err := s.startSession(ctx, user, uuid.Nil, ip, ua)
 	if err != nil {
 		return Session{}, err
@@ -301,6 +303,9 @@ func (s *Service) SetupCompanyForUser(ctx context.Context, userID uuid.UUID, inp
 		UserAgent:  ua,
 	})
 
+	s.startWelcomeSequence(ctx, user, true, company.Name)
+	s.startProviderOnboarding(ctx, user, company.Name)
+
 	return company.ID, nil
 }
 
@@ -352,16 +357,6 @@ func (s *Service) createCompanyForUser(ctx context.Context, tx pgx.Tx, user db.U
 	if _, err = q.CreateCompanyBranding(ctx, company.ID); err != nil {
 		return db.Company{}, err
 	}
-	if _, err = tx.Exec(ctx, `
-		INSERT INTO email_jobs (user_id, company_id, kind, sequence, scheduled_at)
-		VALUES
-			($1, $2, 'welcome_provider', 0, now() + interval '30 minutes'),
-			($1, $2, 'provider_onboarding', 1, now() + interval '24 hours'),
-			($1, $2, 'provider_onboarding', 2, now() + interval '72 hours')`,
-		user.ID, company.ID); err != nil {
-		return db.Company{}, err
-	}
-
 	return company, nil
 }
 
@@ -465,11 +460,7 @@ func (s *Service) GoogleSignIn(ctx context.Context, profile GoogleProfile, inten
 	}
 
 	if accountType == "customer" {
-		if _, err = s.DB.Exec(ctx, `
-			INSERT INTO email_jobs (user_id, kind, scheduled_at)
-			VALUES ($1, 'welcome_customer', now() + interval '30 minutes')`, user.ID); err != nil {
-			s.Log.Warn("could not queue customer welcome email", "error", err, "user_id", user.ID)
-		}
+		s.startWelcomeSequence(ctx, user, false, "")
 	}
 
 	s.Audit(ctx, AuditEntry{
@@ -716,6 +707,22 @@ func (s *Service) IsAccessTokenRevoked(ctx context.Context, jti string) bool {
 // ---------------------------------------------------------------------------
 // Email verification and password reset
 // ---------------------------------------------------------------------------
+
+// startWelcomeSequence hands the welcome email to Plunk: the registration event
+// starts a workflow that waits 30 minutes before sending the welcome template.
+func (s *Service) startWelcomeSequence(ctx context.Context, user db.User, provider bool, companyName string) {
+	if err := s.Mailer.StartWelcomeSequence(ctx, user.Email, user.FullName, companyName, provider); err != nil {
+		s.Log.Warn("could not start welcome email workflow", "error", err, "user_id", user.ID)
+	}
+}
+
+// startProviderOnboarding starts the 24h/72h reminder workflow in Plunk. It is
+// only called when a provider company is created, not for invited staff.
+func (s *Service) startProviderOnboarding(ctx context.Context, user db.User, companyName string) {
+	if err := s.Mailer.StartProviderOnboarding(ctx, user.Email, user.FullName, companyName); err != nil {
+		s.Log.Warn("could not start provider onboarding workflow", "error", err, "user_id", user.ID)
+	}
+}
 
 func (s *Service) createEmailVerification(ctx context.Context, user db.User) (string, error) {
 	raw, hash, err := auth.GenerateOpaqueToken()
@@ -994,15 +1001,6 @@ func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, actor *
 				return branchErr
 			}
 		}
-		if newUser {
-			_, txErr = tx.Exec(ctx, `
-				INSERT INTO email_jobs (user_id, kind, scheduled_at)
-				VALUES ($1, 'welcome_provider', now() + interval '30 minutes')`, user.ID)
-			if txErr != nil {
-				return txErr
-			}
-		}
-
 		return nil
 	})
 	if err != nil {
@@ -1011,6 +1009,10 @@ func (s *Service) AcceptInvitation(ctx context.Context, rawToken string, actor *
 			_, _ = s.DB.Exec(ctx, "DELETE FROM users WHERE id = $1", user.ID)
 		}
 		return Session{}, err
+	}
+
+	if newUser {
+		s.startWelcomeSequence(ctx, user, true, preview.CompanyName)
 	}
 
 	session, err := s.startSession(ctx, user, uuid.Nil, ip, ua)

@@ -14,6 +14,7 @@ useSeoMeta({
     <HeroSection />
     <TrustSection />
     <HowItWorksSection />
+    <PricingSection audience="customer" />
     <FAQSection />
     <FinalCTA />
   </div>

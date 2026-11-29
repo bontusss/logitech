@@ -930,6 +930,74 @@ func (q *Queries) UpdateCompanyDelivery(ctx context.Context, arg UpdateCompanyDe
 	return i, err
 }
 
+const updateCompanyDeliveryPayment = `-- name: UpdateCompanyDeliveryPayment :one
+UPDATE deliveries
+SET is_paid = $3,
+    payment_method = CASE WHEN $3 THEN NULLIF($4::text, '') ELSE NULL END,
+    updated_at = now()
+WHERE company_id = $1 AND id = $2
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at
+`
+
+type UpdateCompanyDeliveryPaymentParams struct {
+	CompanyID     uuid.UUID `json:"company_id"`
+	ID            uuid.UUID `json:"id"`
+	IsPaid        bool      `json:"is_paid"`
+	PaymentMethod string    `json:"payment_method"`
+}
+
+func (q *Queries) UpdateCompanyDeliveryPayment(ctx context.Context, arg UpdateCompanyDeliveryPaymentParams) (Delivery, error) {
+	row := q.db.QueryRow(ctx, updateCompanyDeliveryPayment,
+		arg.CompanyID,
+		arg.ID,
+		arg.IsPaid,
+		arg.PaymentMethod,
+	)
+	var i Delivery
+	err := row.Scan(
+		&i.ID,
+		&i.CompanyID,
+		&i.SenderName,
+		&i.SenderPhone,
+		&i.ReceiverName,
+		&i.ReceiverPhone,
+		&i.PickupAddress,
+		&i.DropoffAddress,
+		&i.ItemDescription,
+		&i.DeclaredValueMinor,
+		&i.DeliveryPriceMinor,
+		&i.Payer,
+		&i.IsPaid,
+		&i.PaymentMethod,
+		&i.AssignedDriverID,
+		&i.Status,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PackageCategory,
+		&i.WeightKg,
+		&i.AdditionalInstructions,
+		&i.PackagePhotoUrl,
+		&i.PickupLatitude,
+		&i.PickupLongitude,
+		&i.DropoffLatitude,
+		&i.DropoffLongitude,
+		&i.SelectedRouteID,
+		&i.PriceIsEstimate,
+		&i.BookingSource,
+		&i.DeliverySpeed,
+		&i.DistanceKm,
+		&i.RequestStatus,
+		&i.TrackingCode,
+		&i.RiderLinkToken,
+		&i.DeclinedAt,
+		&i.AcceptedAt,
+		&i.CustomerID,
+		&i.PaidAt,
+	)
+	return i, err
+}
+
 const updateCompanyDeliveryStatus = `-- name: UpdateCompanyDeliveryStatus :one
 UPDATE deliveries
 SET status = $3, updated_at = now()

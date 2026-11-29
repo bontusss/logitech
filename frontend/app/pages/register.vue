@@ -16,6 +16,12 @@ const error = ref('')
 const pending = ref(false)
 const googleSetup = ref(false)
 const googleAccountEmail = ref('')
+const turnstileToken = ref('')
+const turnstile = ref<{ reset: () => void } | null>(null)
+
+watch(mode, () => {
+  turnstileToken.value = ''
+})
 
 const customer = reactive({ full_name: '', email: '', phone: '', password: '' })
 const company = reactive({
@@ -66,9 +72,10 @@ async function submitCustomer() {
   }
   pending.value = true
   try {
-    await registerCustomer({ ...customer })
+    await registerCustomer({ ...customer }, turnstileToken.value)
     await navigateTo('/dashboard')
   } catch (err) {
+    turnstile.value?.reset()
     error.value = apiErrorMessage(err, 'Could not create your account.')
   } finally {
     pending.value = false
@@ -95,10 +102,11 @@ async function submitCompany() {
         address: company.address,
       })
     } else {
-      await registerCompany({ ...company })
+      await registerCompany({ ...company }, turnstileToken.value)
     }
     await navigateTo('/onboarding')
   } catch (err) {
+    turnstile.value?.reset()
     error.value = apiErrorMessage(err, 'Could not register your company.')
   } finally {
     pending.value = false
@@ -171,6 +179,15 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
         You can sign in with Google from now on.
       </p>
     </div>
+
+    <TurnstileWidget
+      v-if="!googleSetup"
+      ref="turnstile"
+      :key="mode"
+      v-model="turnstileToken"
+      :action="mode === 'customer' ? 'register_customer' : 'register_company'"
+      class="mt-4"
+    />
 
     <form v-if="mode === 'customer'" class="mt-5 space-y-3.5" @submit.prevent="submitCustomer">
       <FormTextField

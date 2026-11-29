@@ -1,0 +1,9 @@
+{{define "review_request"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;">Your package with <strong>{{.ProviderName}}</strong> has been delivered. We hope it arrived safely.</p>
+<p style="margin:0 0 24px;">How did it go? A quick rating helps other shippers choose the right provider, and helps {{.ProviderName}} improve.</p>
+<p style="margin:0 0 24px;">
+  <a href="{{.ReviewURL}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Leave a review</a>
+</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">{{if .TrackingCode}}Delivery {{.TrackingCode}}. {{end}}Thanks for shipping with BOL.</p>
+{{end}}

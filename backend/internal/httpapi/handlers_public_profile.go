@@ -13,6 +13,7 @@ import (
 
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/service"
+	"github.com/bol-platform/backend/internal/turnstile"
 )
 
 type publicBranchDTO struct {
@@ -95,6 +96,9 @@ func (a *API) submitPublicReview(c *gin.Context) {
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_review", "Choose a rating from 1 to 5 and keep your review under 1,000 characters.")
+		return
+	}
+	if !a.requireHuman(c, turnstile.ActionPublicReview) {
 		return
 	}
 

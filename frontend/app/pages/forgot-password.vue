@@ -15,6 +15,8 @@ const message = ref('')
 const devToken = ref('')
 const pending = ref(false)
 const done = ref(false)
+const turnstileToken = ref('')
+const turnstile = ref<{ reset: () => void } | null>(null)
 
 async function requestReset() {
   error.value = ''
@@ -23,6 +25,7 @@ async function requestReset() {
   try {
     const response = await api<{ message: string; dev_reset_token?: string }>('/auth/forgot-password', {
       method: 'POST',
+      headers: { 'X-Turnstile-Token': turnstileToken.value },
       body: { email: email.value },
     })
     message.value = response.message
@@ -30,6 +33,7 @@ async function requestReset() {
   } catch (err) {
     error.value = apiErrorMessage(err, 'Could not request a reset link.')
   } finally {
+    turnstile.value?.reset()
     pending.value = false
   }
 }
@@ -118,6 +122,8 @@ const inputClass =
           <span class="mb-1.5 block text-[11.5px] font-semibold text-ink-900/75">Email address</span>
           <input v-model="email" type="email" required autocomplete="email" :class="inputClass" placeholder="you@company.com" />
         </label>
+
+        <TurnstileWidget ref="turnstile" v-model="turnstileToken" action="forgot_password" />
 
         <p v-if="error" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700">
           {{ error }}

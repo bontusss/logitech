@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"html"
 	"io"
 	"log/slog"
 	"net/http"
@@ -13,16 +13,55 @@ import (
 	"time"
 )
 
+// ErrDuplicateSend means Plunk already accepted this exact message under the
+// supplied Idempotency-Key. Retries treat it as success.
+var ErrDuplicateSend = errors.New("plunk: duplicate send")
+
+// Outbound is a rendered message that can be queued durably before delivery.
+type Outbound struct {
+	Kind      string
+	To        string
+	Subject   string
+	Body      string
+	FromName  string
+	FromEmail string
+	ReplyTo   string
+}
+
+// Outbox persists rendered messages for an independent delivery worker.
+type Outbox interface {
+	Enqueue(ctx context.Context, message Outbound) error
+}
+
+// DeliveryAlert summarises a spike in failed transactional emails.
+type DeliveryAlert struct {
+	Failures  int
+	Threshold int
+	Pending   int
+	Window    string
+}
+
+// Mailer is the outbound email boundary. Auth and one-off operational messages
+// are sent directly; welcome and provider-onboarding sequences are started as
+// Plunk workflow events so delivery timing is handled by Plunk.
 type Mailer interface {
 	SendVerification(ctx context.Context, to, token string) error
 	SendPasswordReset(ctx context.Context, to, token string) error
 	SendInvitation(ctx context.Context, to, companyName, token string) error
-	SendWelcome(ctx context.Context, to, fullName string, provider bool) error
-	SendOnboardingReminder(ctx context.Context, to, fullName, companyName string, reminder int) error
 	SendProviderApproved(ctx context.Context, to, fullName, companyName string) error
 	SendDriverWelcome(ctx context.Context, to, fullName, companyName, portalURL string) error
+	SendBookingConfirmation(ctx context.Context, to string, email BookingEmail) error
+	SendBookingRequestAlert(ctx context.Context, to string, email BookingRequestEmail) error
+	SendDeliveryUpdate(ctx context.Context, to string, email DeliveryEmail) error
+	SendReviewRequest(ctx context.Context, to string, email ReviewEmail) error
+	SendDeliveryAlert(ctx context.Context, to, fullName string, alert DeliveryAlert) error
+	StartWelcomeSequence(ctx context.Context, to, fullName, companyName string, provider bool) error
+	StartProviderOnboarding(ctx context.Context, to, fullName, companyName string) error
+	CompleteProviderOnboarding(ctx context.Context, to string) error
 }
 
+// LogMailer writes what would have been sent. It is used in development when
+// Plunk is not configured.
 type LogMailer struct {
 	Logger *slog.Logger
 	AppURL string
@@ -49,17 +88,6 @@ func (m *LogMailer) SendInvitation(_ context.Context, to, companyName, token str
 	return nil
 }
 
-func (m *LogMailer) SendWelcome(_ context.Context, to, fullName string, provider bool) error {
-	m.Logger.Info("welcome email scheduled", "to", to, "name", fullName, "provider", provider)
-	return nil
-}
-
-func (m *LogMailer) SendOnboardingReminder(_ context.Context, to, fullName, companyName string, reminder int) error {
-	m.Logger.Info("provider onboarding reminder scheduled",
-		"to", to, "name", fullName, "company", companyName, "reminder", reminder)
-	return nil
-}
-
 func (m *LogMailer) SendProviderApproved(_ context.Context, to, fullName, companyName string) error {
 	m.Logger.Info("provider approval email", "to", to, "name", fullName, "company", companyName)
 	return nil
@@ -70,80 +98,288 @@ func (m *LogMailer) SendDriverWelcome(_ context.Context, to, fullName, companyNa
 	return nil
 }
 
-type PlunkMailer struct {
-	SecretKey string
-	FromEmail string
-	AppURL    string
-	APIURL    string
-	Client    *http.Client
+func (m *LogMailer) SendBookingConfirmation(_ context.Context, to string, email BookingEmail) error {
+	m.Logger.Info("booking confirmation email requested",
+		"to", to, "tracking_code", email.TrackingCode, "provider", email.ProviderName,
+		"price_minor", email.PriceMinor, "currency", email.Currency)
+	return nil
 }
 
-func NewPlunk(secretKey, fromEmail, appURL string) *PlunkMailer {
+func (m *LogMailer) SendBookingRequestAlert(_ context.Context, to string, email BookingRequestEmail) error {
+	m.Logger.Info("provider booking request alert requested",
+		"to", to, "tracking_code", email.TrackingCode, "customer", email.CustomerName)
+	return nil
+}
+
+func (m *LogMailer) SendDeliveryUpdate(_ context.Context, to string, email DeliveryEmail) error {
+	m.Logger.Info("delivery update email requested",
+		"to", to, "tracking_code", email.TrackingCode, "status", email.Status)
+	return nil
+}
+
+func (m *LogMailer) SendReviewRequest(_ context.Context, to string, email ReviewEmail) error {
+	m.Logger.Info("review request email requested",
+		"to", to, "tracking_code", email.TrackingCode, "provider", email.ProviderName)
+	return nil
+}
+
+func (m *LogMailer) SendDeliveryAlert(_ context.Context, to, fullName string, alert DeliveryAlert) error {
+	m.Logger.Warn("email delivery failure alert requested",
+		"to", to, "name", fullName, "failures", alert.Failures,
+		"threshold", alert.Threshold, "pending", alert.Pending)
+	return nil
+}
+
+func (m *LogMailer) StartWelcomeSequence(_ context.Context, to, fullName, companyName string, provider bool) error {
+	m.Logger.Info("welcome workflow event tracked",
+		"to", to, "name", fullName, "company", companyName, "provider", provider,
+		"event", welcomeEvent(provider), "scheduled", "30 minutes")
+	return nil
+}
+
+func (m *LogMailer) StartProviderOnboarding(_ context.Context, to, fullName, companyName string) error {
+	m.Logger.Info("provider onboarding workflow event tracked",
+		"to", to, "name", fullName, "company", companyName,
+		"event", EventProviderOnboardingStarted, "reminders", "24h, 72h")
+	return nil
+}
+
+func (m *LogMailer) CompleteProviderOnboarding(_ context.Context, to string) error {
+	m.Logger.Info("provider onboarding completion tracked", "to", to, "event", EventProviderOnboardingComplete)
+	return nil
+}
+
+// PlunkOptions configures the Plunk transactional mailer.
+type PlunkOptions struct {
+	SecretKey        string
+	AppURL           string
+	AuthFromEmail    string
+	SupportFromEmail string
+	WelcomeFromEmail string
+}
+
+type PlunkMailer struct {
+	SecretKey        string
+	AuthFromEmail    string
+	SupportFromEmail string
+	WelcomeFromEmail string
+	AppURL           string
+	APIURL           string
+	TrackURL         string
+	Client           *http.Client
+	// Queue, when set, makes every direct send durable: the message is stored
+	// in the email outbox and delivered by the background worker.
+	Queue Outbox
+}
+
+func NewPlunk(opts PlunkOptions) *PlunkMailer {
 	return &PlunkMailer{
-		SecretKey: secretKey,
-		FromEmail: fromEmail,
-		AppURL:    strings.TrimRight(appURL, "/"),
-		APIURL:    "https://next-api.useplunk.com/v1/send",
-		Client:    &http.Client{Timeout: 10 * time.Second},
+		SecretKey:        opts.SecretKey,
+		AuthFromEmail:    defaultString(opts.AuthFromEmail, AuthEmail),
+		SupportFromEmail: defaultString(opts.SupportFromEmail, SupportEmail),
+		WelcomeFromEmail: defaultString(opts.WelcomeFromEmail, WelcomeEmail),
+		AppURL:           strings.TrimRight(opts.AppURL, "/"),
+		APIURL:           "https://next-api.useplunk.com/v1/send",
+		TrackURL:         "https://next-api.useplunk.com/v1/track",
+		Client:           &http.Client{Timeout: 10 * time.Second},
 	}
+}
+
+type outboundSender struct {
+	Name    string
+	Email   string
+	ReplyTo string
 }
 
 func (m *PlunkMailer) SendVerification(ctx context.Context, to, token string) error {
-	link := m.AppURL + "/verify-email?token=" + token
-	return m.send(ctx, to, "Confirm your BOL email address",
-		fmt.Sprintf(`<p>Hi,</p><p>Confirm your email address to finish setting up your BOL account.</p><p><a href="%s">Verify email address</a></p><p>If you did not create this account, you can ignore this email.</p>`, html.EscapeString(link)))
+	return m.send(ctx, to, EmailData{
+		Link: m.AppURL + "/verify-email?token=" + token,
+	}, "verify_email")
 }
 
 func (m *PlunkMailer) SendPasswordReset(ctx context.Context, to, token string) error {
-	link := m.AppURL + "/forgot-password?token=" + token
-	return m.send(ctx, to, "Reset your BOL password",
-		fmt.Sprintf(`<p>We received a request to reset your BOL password.</p><p><a href="%s">Choose a new password</a></p><p>If you did not request this, you can ignore this email.</p>`, html.EscapeString(link)))
+	return m.send(ctx, to, EmailData{
+		Link: m.AppURL + "/forgot-password?token=" + token,
+	}, "password_reset")
 }
 
 func (m *PlunkMailer) SendInvitation(ctx context.Context, to, companyName, token string) error {
-	link := m.AppURL + "/invitations/" + token
-	return m.send(ctx, to, "You are invited to join "+companyName+" on BOL",
-		fmt.Sprintf(`<p>You have been invited to join <strong>%s</strong> on BOL.</p><p><a href="%s">Accept invitation</a></p>`, html.EscapeString(companyName), html.EscapeString(link)))
-}
-
-func (m *PlunkMailer) SendWelcome(ctx context.Context, to, fullName string, provider bool) error {
-	name := html.EscapeString(fullName)
-	if provider {
-		return m.send(ctx, to, "Welcome to BOL — grow your logistics business",
-			fmt.Sprintf(`<p>Hi %s,</p><p>Welcome to BOL. Your provider account is ready.</p><p>Complete your company profile, verify your WhatsApp number, and submit your business for review so shippers can discover your services.</p><p><a href="%s/onboarding">Continue provider onboarding</a></p><p>— Nnanna from BOL</p>`, name, m.AppURL))
-	}
-	return m.send(ctx, to, "Welcome to BOL — shipping made simpler",
-		fmt.Sprintf(`<p>Hi %s,</p><p>Welcome to BOL. Compare trusted logistics providers and find a shipping option that works for you.</p><p><a href="%s/dashboard">Explore BOL</a></p><p>— Nnanna from BOL</p>`, name, m.AppURL))
-}
-
-func (m *PlunkMailer) SendOnboardingReminder(ctx context.Context, to, fullName, companyName string, reminder int) error {
-	name := html.EscapeString(fullName)
-	company := html.EscapeString(companyName)
-	subject := "Your BOL provider profile is waiting"
-	body := fmt.Sprintf(`<p>Hi %s,</p><p>Your provider profile for <strong>%s</strong> is not complete yet. Finish onboarding to help shippers find your services.</p><p><a href="%s/onboarding">Continue onboarding</a></p><p>Need help? Reply to this email and we will be glad to assist.</p><p>— Nnanna from BOL</p>`, name, company, m.AppURL)
-	if reminder > 1 {
-		subject = "Need a hand finishing your BOL provider profile?"
-		body = fmt.Sprintf(`<p>Hi %s,</p><p>Your provider profile for <strong>%s</strong> is still waiting for a few details. You can pick up where you left off whenever you are ready.</p><p><a href="%s/onboarding">Finish provider onboarding</a></p><p>— Nnanna from BOL</p>`, name, company, m.AppURL)
-	}
-	return m.send(ctx, to, subject, body)
+	return m.send(ctx, to, EmailData{
+		CompanyName: companyName,
+		Link:        m.AppURL + "/invitations/" + token,
+	}, "invitation")
 }
 
 func (m *PlunkMailer) SendProviderApproved(ctx context.Context, to, fullName, companyName string) error {
-	name := html.EscapeString(fullName)
-	company := html.EscapeString(companyName)
-	return m.send(ctx, to, company+" is approved on BOL",
-		fmt.Sprintf(`<p>Hi %s,</p><p>Good news — <strong>%s</strong> has been verified and is now live on the BOL marketplace.</p><p>Shippers can find your company, and you can publish rates and receive bookings from your workspace.</p><p><a href="%s/dashboard/company">Open your provider dashboard</a></p><p>— Nnanna from BOL</p>`, name, company, m.AppURL))
+	return m.send(ctx, to, EmailData{
+		FullName:    fullName,
+		FirstName:   FirstName(fullName),
+		CompanyName: companyName,
+		Link:        m.AppURL + "/dashboard/company",
+	}, "provider_approved")
 }
 
 func (m *PlunkMailer) SendDriverWelcome(ctx context.Context, to, fullName, companyName, portalURL string) error {
-	name := html.EscapeString(fullName)
-	company := html.EscapeString(companyName)
-	link := html.EscapeString(portalURL)
-	return m.send(ctx, to, "Welcome to "+company+" — your driver portal is ready",
-		fmt.Sprintf(`<p>Hi %s,</p><p><strong>%s</strong> has added you as a driver on BOL.</p><p>Use your personal driver portal to view delivery assignments. Your browser location will only be requested while you have an active delivery assignment.</p><p><a href="%s">Open your driver portal</a></p><p>Keep this link private. If you have questions, contact your company.</p><p>— Nnanna from BOL</p>`, name, company, link))
+	return m.send(ctx, to, EmailData{
+		FullName:    fullName,
+		FirstName:   FirstName(fullName),
+		CompanyName: companyName,
+		Link:        portalURL,
+	}, "driver_welcome")
 }
 
-func (m *PlunkMailer) send(ctx context.Context, to, subject, body string) error {
+func (m *PlunkMailer) SendBookingConfirmation(ctx context.Context, to string, email BookingEmail) error {
+	amount := ""
+	if email.PriceMinor > 0 {
+		amount = FormatAmount(email.PriceMinor, email.Currency)
+	}
+	return m.send(ctx, to, EmailData{
+		FullName:       email.FullName,
+		FirstName:      FirstName(email.FullName),
+		ProviderName:   email.ProviderName,
+		TrackingCode:   email.TrackingCode,
+		TrackingURL:    email.TrackingURL,
+		PickupAddress:  email.PickupAddress,
+		DropoffAddress: email.DropoffAddress,
+		Amount:         amount,
+	}, "booking_confirmation")
+}
+
+func (m *PlunkMailer) SendBookingRequestAlert(ctx context.Context, to string, email BookingRequestEmail) error {
+	amount := ""
+	if email.PriceMinor > 0 {
+		amount = FormatAmount(email.PriceMinor, email.Currency)
+	}
+	return m.send(ctx, to, EmailData{
+		CompanyName:    email.CompanyName,
+		CustomerName:   email.CustomerName,
+		CustomerPhone:  email.CustomerPhone,
+		PickupAddress:  email.PickupAddress,
+		DropoffAddress: email.DropoffAddress,
+		PackageLabel:   packageLabel(email.PackageCategory),
+		Weight:         formatWeight(email.WeightKg),
+		Amount:         amount,
+		TrackingCode:   email.TrackingCode,
+		RequestsURL:    email.RequestsURL,
+	}, "booking_request_received")
+}
+
+func (m *PlunkMailer) SendDeliveryUpdate(ctx context.Context, to string, email DeliveryEmail) error {
+	label, body := deliveryStatusCopy(email.Status)
+	return m.send(ctx, to, EmailData{
+		FullName:       email.FullName,
+		FirstName:      FirstName(email.FullName),
+		ProviderName:   email.ProviderName,
+		TrackingCode:   email.TrackingCode,
+		TrackingURL:    email.TrackingURL,
+		PickupAddress:  email.PickupAddress,
+		DropoffAddress: email.DropoffAddress,
+		StatusLabel:    label,
+		StatusBody:     body,
+	}, "delivery_update")
+}
+
+func (m *PlunkMailer) SendReviewRequest(ctx context.Context, to string, email ReviewEmail) error {
+	return m.send(ctx, to, EmailData{
+		FullName:     email.FullName,
+		FirstName:    FirstName(email.FullName),
+		ProviderName: email.ProviderName,
+		TrackingCode: email.TrackingCode,
+		ReviewURL:    email.ReviewURL,
+	}, "review_request")
+}
+
+// StartWelcomeSequence tracks the account registration event in Plunk. The
+// matching Plunk workflow waits 30 minutes and then sends the welcome template,
+// so notification timing is owned by Plunk rather than the API.
+// SendDeliveryAlert notifies a platform admin that failed sends crossed the
+// alert threshold.
+func (m *PlunkMailer) SendDeliveryAlert(ctx context.Context, to, fullName string, alert DeliveryAlert) error {
+	window := alert.Window
+	if window == "" {
+		window = "hour"
+	}
+	return m.send(ctx, to, EmailData{
+		FullName:       fullName,
+		FirstName:      FirstName(fullName),
+		Link:           strings.TrimRight(m.AppURL, "/") + "/admin/emails",
+		FailureCount:   alert.Failures,
+		AlertThreshold: alert.Threshold,
+		QueueDepth:     alert.Pending,
+		AlertWindow:    window,
+	}, "delivery_alert")
+}
+
+func (m *PlunkMailer) StartWelcomeSequence(ctx context.Context, to, fullName, companyName string, provider bool) error {
+	data := map[string]string{
+		"fullName":    strings.TrimSpace(fullName),
+		"firstName":   FirstName(fullName),
+		"companyName": strings.TrimSpace(companyName),
+	}
+	return m.track(ctx, welcomeEvent(provider), to, data)
+}
+
+// StartProviderOnboarding starts the Plunk reminder workflow. The contact is
+// tagged incomplete so the workflow can exit before the first reminder when the
+// provider finishes onboarding early.
+func (m *PlunkMailer) StartProviderOnboarding(ctx context.Context, to, fullName, companyName string) error {
+	return m.track(ctx, EventProviderOnboardingStarted, to, map[string]string{
+		"fullName":         strings.TrimSpace(fullName),
+		"firstName":        FirstName(fullName),
+		"companyName":      strings.TrimSpace(companyName),
+		"onboardingStatus": "incomplete",
+	})
+}
+
+// CompleteProviderOnboarding marks the contact complete and signals the
+// workflow's wait step, which ends the reminder sequence.
+func (m *PlunkMailer) CompleteProviderOnboarding(ctx context.Context, to string) error {
+	return m.track(ctx, EventProviderOnboardingComplete, to, map[string]string{
+		"onboardingStatus": "complete",
+	})
+}
+
+func (m *PlunkMailer) send(ctx context.Context, to string, data EmailData, key string) error {
+	message, err := m.Prepare(to, data, key)
+	if err != nil {
+		return err
+	}
+	if m.Queue != nil {
+		return m.Queue.Enqueue(ctx, message)
+	}
+	_, err = m.Deliver(ctx, message, "")
+	return err
+}
+
+// Prepare renders a template into a queueable message.
+func (m *PlunkMailer) Prepare(to string, data EmailData, key string) (Outbound, error) {
+	data.AppURL = m.AppURL
+	data.LogoURL = m.AppURL + "/brand/logo-white.png"
+	subject, body, err := RenderEmail(key, data)
+	if err != nil {
+		return Outbound{}, err
+	}
+
+	def, ok := emailDefinitions[key]
+	if !ok {
+		return Outbound{}, fmt.Errorf("unknown email template %q", key)
+	}
+	sender := m.senderFor(def.sender)
+	return Outbound{
+		Kind:      key,
+		To:        to,
+		Subject:   subject,
+		Body:      body,
+		FromName:  sender.Name,
+		FromEmail: sender.Email,
+		ReplyTo:   sender.ReplyTo,
+	}, nil
+}
+
+// Deliver sends a rendered message to Plunk and returns the Plunk email record
+// id used to correlate webhook events. A reused Idempotency-Key is reported as
+// ErrDuplicateSend so the caller can mark the job as sent without resending.
+func (m *PlunkMailer) Deliver(ctx context.Context, message Outbound, idempotencyKey string) (string, error) {
 	payload := struct {
 		To      string `json:"to"`
 		Subject string `json:"subject"`
@@ -152,23 +388,82 @@ func (m *PlunkMailer) send(ctx context.Context, to, subject, body string) error 
 			Name  string `json:"name"`
 			Email string `json:"email"`
 		} `json:"from"`
+		ReplyTo string `json:"replyTo,omitempty"`
 	}{
-		To:      to,
-		Subject: subject,
-		Body:    body,
+		To:      message.To,
+		Subject: message.Subject,
+		Body:    message.Body,
+		ReplyTo: message.ReplyTo,
 	}
-	payload.From.Name = "Nnanna from BOL"
-	payload.From.Email = m.FromEmail
+	payload.From.Name = message.FromName
+	payload.From.Email = message.FromEmail
 
-	bodyReader, err := json.Marshal(payload)
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, m.apiURL(), bytes.NewReader(encoded))
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+m.SecretKey)
+	req.Header.Set("Content-Type", "application/json")
+	if idempotencyKey != "" {
+		req.Header.Set("Idempotency-Key", idempotencyKey)
+	}
+
+	resp, err := m.client().Do(req)
+	if err != nil {
+		return "", fmt.Errorf("plunk send: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusConflict {
+		return "", ErrDuplicateSend
+	}
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return "", fmt.Errorf("plunk send: unexpected status %d: %s", resp.StatusCode, strings.TrimSpace(string(raw)))
+	}
+
+	var decoded struct {
+		Data struct {
+			Emails []struct {
+				ID    string `json:"id"`
+				Email string `json:"email"`
+			} `json:"emails"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		return "", nil
+	}
+	if len(decoded.Data.Emails) == 0 {
+		return "", nil
+	}
+	if decoded.Data.Emails[0].Email != "" {
+		return decoded.Data.Emails[0].Email, nil
+	}
+	return decoded.Data.Emails[0].ID, nil
+}
+
+func (m *PlunkMailer) track(ctx context.Context, event, email string, data map[string]string) error {
+	payload := struct {
+		Email string            `json:"email"`
+		Event string            `json:"event"`
+		Data  map[string]string `json:"data"`
+	}{
+		Email: email,
+		Event: event,
+		Data:  data,
+	}
+	return m.post(ctx, m.trackURL(), payload)
+}
+
+func (m *PlunkMailer) post(ctx context.Context, url string, payload any) error {
+	encoded, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	apiURL := m.APIURL
-	if apiURL == "" {
-		apiURL = "https://next-api.useplunk.com/v1/send"
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, apiURL, bytes.NewReader(bodyReader))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(encoded))
 	if err != nil {
 		return err
 	}
@@ -176,15 +471,46 @@ func (m *PlunkMailer) send(ctx context.Context, to, subject, body string) error 
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := m.client().Do(req)
 	if err != nil {
-		return fmt.Errorf("plunk send: %w", err)
+		return fmt.Errorf("plunk request: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		detail, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return fmt.Errorf("plunk send: unexpected status %d: %s", resp.StatusCode, strings.TrimSpace(string(detail)))
+		return fmt.Errorf("plunk request: unexpected status %d: %s", resp.StatusCode, strings.TrimSpace(string(detail)))
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	return nil
+}
+
+func (m *PlunkMailer) senderFor(kind senderKind) outboundSender {
+	switch kind {
+	case senderWelcome:
+		email := defaultString(m.WelcomeFromEmail, WelcomeEmail)
+		return outboundSender{Name: WelcomeSenderName, Email: email, ReplyTo: email}
+	case senderSupport:
+		email := defaultString(m.SupportFromEmail, SupportEmail)
+		return outboundSender{Name: SupportSenderName, Email: email, ReplyTo: email}
+	default:
+		return outboundSender{
+			Name:    AuthSenderName,
+			Email:   defaultString(m.AuthFromEmail, AuthEmail),
+			ReplyTo: defaultString(m.SupportFromEmail, SupportEmail),
+		}
+	}
+}
+
+func (m *PlunkMailer) apiURL() string {
+	if m.APIURL != "" {
+		return m.APIURL
+	}
+	return "https://next-api.useplunk.com/v1/send"
+}
+
+func (m *PlunkMailer) trackURL() string {
+	if m.TrackURL != "" {
+		return m.TrackURL
+	}
+	return "https://next-api.useplunk.com/v1/track"
 }
 
 func (m *PlunkMailer) client() *http.Client {
@@ -192,4 +518,18 @@ func (m *PlunkMailer) client() *http.Client {
 		return m.Client
 	}
 	return http.DefaultClient
+}
+
+func welcomeEvent(provider bool) string {
+	if provider {
+		return EventProviderRegistered
+	}
+	return EventCustomerRegistered
+}
+
+func defaultString(value, fallback string) string {
+	if strings.TrimSpace(value) == "" {
+		return fallback
+	}
+	return value
 }

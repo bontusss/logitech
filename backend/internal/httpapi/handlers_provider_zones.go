@@ -326,10 +326,6 @@ func (r providerZoneRouteInput) dropoffFlag() bool {
 	return r.DropoffAvailable == nil || *r.DropoffAvailable
 }
 
-func (r providerZoneRouteInput) valid() bool {
-	return strings.TrimSpace(r.FromZoneID) != "" && strings.TrimSpace(r.ToZoneID) != ""
-}
-
 func (a *API) createProviderZoneRoute(c *gin.Context) {
 	tenant, _ := currentTenant(c)
 	var req providerZoneRouteInput

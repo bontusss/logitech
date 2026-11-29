@@ -167,7 +167,7 @@ function fitToDrivers() {
 
 <template>
   <div class="relative h-[260px] overflow-hidden rounded-xl border border-ink-900/10 bg-canvas sm:h-[320px]">
-    <div ref="mapElement" class="absolute inset-0" aria-label="Live map of drivers on the road" />
+    <div ref="mapElement" class="h-full w-full" aria-label="Live map of drivers on the road" />
 
     <div
       v-if="message"

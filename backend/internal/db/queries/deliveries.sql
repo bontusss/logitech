@@ -82,6 +82,14 @@ SET sender_name = $3, sender_phone = $4, receiver_name = $5, receiver_phone = $6
 WHERE company_id = $1 AND id = $2
 RETURNING *;
 
+-- name: UpdateCompanyDeliveryPayment :one
+UPDATE deliveries
+SET is_paid = $3,
+    payment_method = CASE WHEN $3 THEN NULLIF(sqlc.arg(payment_method)::text, '') ELSE NULL END,
+    updated_at = now()
+WHERE company_id = $1 AND id = $2
+RETURNING *;
+
 -- name: UpdateCompanyDeliveryStatus :one
 UPDATE deliveries
 SET status = $3, updated_at = now()

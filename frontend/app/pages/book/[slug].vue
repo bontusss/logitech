@@ -324,6 +324,8 @@ const signedIn = ref(false)
 const reviewOpen = ref(false)
 const reviewSaving = ref(false)
 const reviewError = ref('')
+const reviewTurnstileToken = ref('')
+const reviewTurnstile = ref<{ reset: () => void } | null>(null)
 const reviewSuccess = ref(false)
 const hoverRating = ref(0)
 const reviewForm = reactive({ reviewerName: '', rating: 5, comment: '' })
@@ -365,6 +367,7 @@ async function submitReview() {
       baseURL: apiBase,
       method: 'POST',
       credentials: 'include',
+      headers: { 'X-Turnstile-Token': reviewTurnstileToken.value },
       body: {
         reviewer_name: reviewForm.reviewerName.trim(),
         rating: reviewForm.rating,
@@ -377,6 +380,7 @@ async function submitReview() {
     reviewForm.comment = ''
     reviewOpen.value = false
   } catch (cause) {
+    reviewTurnstile.value?.reset()
     reviewError.value = apiErrorMessage(cause, 'Could not submit your review. Please try again.')
   } finally {
     reviewSaving.value = false
@@ -400,6 +404,8 @@ const accountForm = reactive({
 })
 const { user, fetchMe } = useAuth()
 const saving = ref(false)
+const bookingTurnstileToken = ref('')
+const bookingTurnstile = ref<{ reset: () => void } | null>(null)
 const uploading = ref(false)
 const error = ref('')
 const bookingReference = ref('')
@@ -775,6 +781,7 @@ async function createBooking() {
       {
         baseURL: apiBase,
         method: 'POST',
+        headers: { 'X-Turnstile-Token': bookingTurnstileToken.value },
         body: {
           sender_name: form.senderName.trim(),
           sender_phone: form.senderPhone.trim(),
@@ -809,6 +816,7 @@ async function createBooking() {
     accountForm.phone = form.senderPhone.trim()
     currentStep.value = 4
   } catch (cause) {
+    bookingTurnstile.value?.reset()
     error.value = apiErrorMessage(cause, 'Could not send this booking request. Please try again.')
   } finally {
     saving.value = false
@@ -1200,6 +1208,13 @@ const bookingCode = computed(() => bookingReference.value
                       class="w-full resize-y rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] outline-none focus:border-[var(--booking-primary)]"
                     />
                   </label>
+                  <div class="sm:col-span-2">
+                    <TurnstileWidget
+                      ref="reviewTurnstile"
+                      v-model="reviewTurnstileToken"
+                      action="public_review"
+                    />
+                  </div>
                   <div class="flex justify-end sm:col-span-2">
                     <button
                       type="submit"
@@ -1666,6 +1681,14 @@ const bookingCode = computed(() => bookingReference.value
               <p class="relative mt-4 text-center text-[10px] text-slate-400">
                 Keep the reference or tracking link handy if you contact the provider.
               </p>
+            </div>
+
+            <div v-if="currentStep === 3" class="mt-4">
+              <TurnstileWidget
+                ref="bookingTurnstile"
+                v-model="bookingTurnstileToken"
+                action="public_booking"
+              />
             </div>
 
             <div v-if="currentStep < 4" class="mt-4 flex items-center justify-between gap-3">

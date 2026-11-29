@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -11,35 +12,42 @@ import (
 // Config is the runtime configuration for the API. Values come from the
 // environment; cmd/server loads backend/.env in local development.
 type Config struct {
-	Env                      string
-	Port                     string
-	AppURL                   string
-	DatabaseURL              string
-	RedisURL                 string
-	JWTSecret                string
-	AccessTTL                time.Duration
-	RefreshTTL               time.Duration
-	CORSOrigins              []string
-	CookieSecure             bool
-	ExposeDevKeys            bool
-	UploadDir                string
-	APIPublicURL             string
-	AppDomain                string
-	MapProvider              string
-	GeoapifyAPIKey           string
-	GeoapifyMapStyle         string
-	SuperAdminEmail          string
-	SuperAdminPassword       string
-	PlunkSecretKey           string
-	PlunkFromEmail           string
-	WhatsAppAccessToken      string
-	WhatsAppPhoneNumberID    string
-	WhatsAppGraphAPIVersion  string
-	WhatsAppOTPTemplate      string
-	WhatsAppTemplateLanguage string
-	GoogleClientID           string
-	GoogleClientSecret       string
-	GoogleRedirectURI        string
+	Env                        string
+	Port                       string
+	AppURL                     string
+	DatabaseURL                string
+	RedisURL                   string
+	JWTSecret                  string
+	AccessTTL                  time.Duration
+	RefreshTTL                 time.Duration
+	CORSOrigins                []string
+	CookieSecure               bool
+	ExposeDevKeys              bool
+	UploadDir                  string
+	APIPublicURL               string
+	AppDomain                  string
+	MapProvider                string
+	GeoapifyAPIKey             string
+	GeoapifyMapStyle           string
+	SuperAdminEmail            string
+	SuperAdminPassword         string
+	PlunkSecretKey             string
+	PlunkFromEmail             string
+	PlunkWelcomeFromEmail      string
+	PlunkSupportFromEmail      string
+	PlunkWebhookSecret         string
+	EmailRetryLimit            int
+	EmailFailureAlertThreshold int
+	WhatsAppAccessToken        string
+	WhatsAppPhoneNumberID      string
+	WhatsAppGraphAPIVersion    string
+	WhatsAppOTPTemplate        string
+	WhatsAppTemplateLanguage   string
+	GoogleClientID             string
+	GoogleClientSecret         string
+	GoogleRedirectURI          string
+	TurnstileSecret            string
+	TurnstileHostnames         []string
 }
 
 const devJWTSecret = "dev-only-jwt-secret-change-before-production"
@@ -48,32 +56,71 @@ func Load() (*Config, error) {
 	env := getenv("APP_ENV", "development")
 
 	cfg := &Config{
-		Env:                      env,
-		Port:                     getenv("PORT", "8080"),
-		AppURL:                   getenv("APP_URL", "http://localhost:3000"),
-		DatabaseURL:              getenv("DATABASE_URL", "postgres://app:app@localhost:5432/appdb?sslmode=disable"),
-		RedisURL:                 getenv("REDIS_URL", "redis://localhost:6380/0"),
-		JWTSecret:                os.Getenv("JWT_SECRET"),
-		AccessTTL:                durationEnv("ACCESS_TOKEN_TTL", 15*time.Minute),
-		RefreshTTL:               durationEnv("REFRESH_TOKEN_TTL", 30*24*time.Hour),
-		UploadDir:                getenv("UPLOAD_DIR", "uploads"),
-		APIPublicURL:             getenv("API_PUBLIC_URL", "http://localhost:8080"),
-		AppDomain:                getenv("APP_DOMAIN", "localhost"),
-		MapProvider:              getenv("MAP_PROVIDER", "geoapify"),
-		GeoapifyAPIKey:           strings.TrimSpace(os.Getenv("GEOAPIFY_API_KEY")),
-		GeoapifyMapStyle:         getenv("GEOAPIFY_MAP_STYLE", "osm-bright"),
-		SuperAdminEmail:          os.Getenv("SUPER_ADMIN_EMAIL"),
-		SuperAdminPassword:       os.Getenv("SUPER_ADMIN_PASSWORD"),
-		PlunkSecretKey:           os.Getenv("PLUNK_SECRET_KEY"),
-		PlunkFromEmail:           os.Getenv("PLUNK_FROM_EMAIL"),
-		WhatsAppAccessToken:      os.Getenv("WHATSAPP_ACCESS_TOKEN"),
-		WhatsAppPhoneNumberID:    os.Getenv("WHATSAPP_PHONE_NUMBER_ID"),
-		WhatsAppGraphAPIVersion:  getenv("WHATSAPP_GRAPH_API_VERSION", "v23.0"),
-		WhatsAppOTPTemplate:      getenv("WHATSAPP_OTP_TEMPLATE", "bol_phone_verification"),
-		WhatsAppTemplateLanguage: getenv("WHATSAPP_TEMPLATE_LANGUAGE", "en_US"),
-		GoogleClientID:           strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
-		GoogleClientSecret:       strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
-		GoogleRedirectURI:        strings.TrimSpace(os.Getenv("GOOGLE_REDIRECT_URI")),
+		Env:                        env,
+		Port:                       getenv("PORT", "8080"),
+		AppURL:                     getenv("APP_URL", "http://localhost:3000"),
+		DatabaseURL:                getenv("DATABASE_URL", "postgres://app:app@localhost:5432/appdb?sslmode=disable"),
+		RedisURL:                   getenv("REDIS_URL", "redis://localhost:6380/0"),
+		JWTSecret:                  os.Getenv("JWT_SECRET"),
+		AccessTTL:                  durationEnv("ACCESS_TOKEN_TTL", 15*time.Minute),
+		RefreshTTL:                 durationEnv("REFRESH_TOKEN_TTL", 30*24*time.Hour),
+		UploadDir:                  getenv("UPLOAD_DIR", "uploads"),
+		APIPublicURL:               getenv("API_PUBLIC_URL", "http://localhost:8080"),
+		AppDomain:                  getenv("APP_DOMAIN", "localhost"),
+		MapProvider:                getenv("MAP_PROVIDER", "geoapify"),
+		GeoapifyAPIKey:             strings.TrimSpace(os.Getenv("GEOAPIFY_API_KEY")),
+		GeoapifyMapStyle:           getenv("GEOAPIFY_MAP_STYLE", "osm-bright"),
+		SuperAdminEmail:            os.Getenv("SUPER_ADMIN_EMAIL"),
+		SuperAdminPassword:         os.Getenv("SUPER_ADMIN_PASSWORD"),
+		PlunkSecretKey:             os.Getenv("PLUNK_SECRET_KEY"),
+		PlunkFromEmail:             os.Getenv("PLUNK_FROM_EMAIL"),
+		PlunkWelcomeFromEmail:      getenv("PLUNK_WELCOME_FROM_EMAIL", "nnana@bolapp.ng"),
+		PlunkSupportFromEmail:      getenv("PLUNK_SUPPORT_FROM_EMAIL", "support@bolapp.ng"),
+		PlunkWebhookSecret:         strings.TrimSpace(os.Getenv("PLUNK_WEBHOOK_SECRET")),
+		EmailRetryLimit:            intEnv("EMAIL_RETRY_LIMIT", 5, 20),
+		EmailFailureAlertThreshold: intEnv("EMAIL_FAILURE_ALERT_THRESHOLD", 5, 100000),
+		WhatsAppAccessToken:        os.Getenv("WHATSAPP_ACCESS_TOKEN"),
+		WhatsAppPhoneNumberID:      os.Getenv("WHATSAPP_PHONE_NUMBER_ID"),
+		WhatsAppGraphAPIVersion:    getenv("WHATSAPP_GRAPH_API_VERSION", "v23.0"),
+		WhatsAppOTPTemplate:        getenv("WHATSAPP_OTP_TEMPLATE", "bol_phone_verification"),
+		WhatsAppTemplateLanguage:   getenv("WHATSAPP_TEMPLATE_LANGUAGE", "en_US"),
+		GoogleClientID:             strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
+		GoogleClientSecret:         strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
+		GoogleRedirectURI:          strings.TrimSpace(os.Getenv("GOOGLE_REDIRECT_URI")),
+		TurnstileSecret:            strings.TrimSpace(os.Getenv("TURNSTILE_SECRET")),
+		TurnstileHostnames:         splitAndTrim(os.Getenv("TURNSTILE_HOSTNAMES")),
+	}
+
+	// Fall back to APP_URL's host and the tenant domain so enabling Turnstile
+	// needs one secret and still checks the request hostname against the
+	// deployment. Local hostnames are only added outside production.
+	if len(cfg.TurnstileHostnames) == 0 {
+		addHostname := func(host string) {
+			host = strings.TrimSpace(host)
+			if host == "" {
+				return
+			}
+			for _, existing := range cfg.TurnstileHostnames {
+				if strings.EqualFold(existing, host) {
+					return
+				}
+			}
+			cfg.TurnstileHostnames = append(cfg.TurnstileHostnames, host)
+		}
+		isLocal := func(host string) bool {
+			host = strings.ToLower(host)
+			return host == "localhost" || host == "127.0.0.1" || host == "::1"
+		}
+		if parsed, err := url.Parse(cfg.AppURL); err == nil && parsed.Hostname() != "" {
+			host := parsed.Hostname()
+			if env != "production" || !isLocal(host) {
+				addHostname(host)
+			}
+		}
+		if cfg.AppDomain != "" && cfg.AppDomain != "localhost" {
+			addHostname(cfg.AppDomain)
+			addHostname("*." + cfg.AppDomain)
+		}
 	}
 
 	if cfg.GoogleRedirectURI == "" {
@@ -131,6 +178,18 @@ func durationEnv(key string, fallback time.Duration) time.Duration {
 	}
 	value, err := time.ParseDuration(raw)
 	if err != nil || value <= 0 {
+		return fallback
+	}
+	return value
+}
+
+func intEnv(key string, fallback, max int) int {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback
+	}
+	value, err := strconv.Atoi(raw)
+	if err != nil || value < 0 || value > max {
 		return fallback
 	}
 	return value

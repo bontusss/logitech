@@ -16,6 +16,7 @@ import (
 	"github.com/bol-platform/backend/internal/auth"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/service"
+	"github.com/bol-platform/backend/internal/turnstile"
 )
 
 var bookingPageSlugPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$`)
@@ -363,29 +364,6 @@ func (a *API) publicBookingPage(c *gin.Context) {
 	})
 }
 
-func (a *API) publicBookingRoutes(c *gin.Context) {
-	slug, reason := validateBookingPageSlug(c.Param("slug"))
-	if reason != "" {
-		fail(c, http.StatusNotFound, "booking_page_not_found", "That booking page was not found.")
-		return
-	}
-	page, err := a.svc.Q.GetPublicBookingPage(c.Request.Context(), slug)
-	if err != nil {
-		if err == pgx.ErrNoRows {
-			fail(c, http.StatusNotFound, "booking_page_not_found", "That booking page was not found.")
-			return
-		}
-		a.handleServiceError(c, err)
-		return
-	}
-	routes, err := a.svc.Q.ListPublicBookingRoutes(c.Request.Context(), page.CompanyID)
-	if err != nil {
-		a.handleServiceError(c, err)
-		return
-	}
-	c.JSON(http.StatusOK, gin.H{"routes": routes})
-}
-
 func (a *API) publicBookingZoneRoutes(c *gin.Context) {
 	slug, reason := validateBookingPageSlug(c.Param("slug"))
 	if reason != "" {
@@ -465,6 +443,9 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_booking", "Check the package, route and contact details.")
+		return
+	}
+	if !a.requireHuman(c, turnstile.ActionPublicBooking) {
 		return
 	}
 	if req.DeclaredValueMinor > 10_000_000_000_00 {
@@ -604,8 +585,10 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	trackingCode = "TRK-" + strings.ToUpper(trackingCode[:12])
 
 	var customerID *uuid.UUID
+	var customer *db.User
 	if user, ok := currentUser(c); ok {
 		customerID = &user.ID
+		customer = &user
 	}
 
 	delivery, err := a.svc.Q.CreatePublicBookingDelivery(c.Request.Context(), db.CreatePublicBookingDeliveryParams{
@@ -651,6 +634,10 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		IP:         c.ClientIP(),
 		UserAgent:  c.Request.UserAgent(),
 	})
+	if customer != nil {
+		a.notifyBookingCreated(c.Request.Context(), customer.Email, customer.FullName, page.PublicName, delivery, page.Currency)
+	}
+	a.notifyProviderBookingRequest(c.Request.Context(), page.BusinessEmail, page.PublicName, delivery, page.Currency)
 	booking := gin.H{
 		"reference":            delivery.ID,
 		"status":               delivery.Status,

@@ -1,11 +1,3 @@
-export interface MarketplacePackage {
-  weight_kg: number
-  length_cm?: number
-  width_cm?: number
-  height_cm?: number
-  category: string
-}
-
 export interface MarketplaceSearchPayload {
   service_mode?: 'pickup' | 'dropoff'
   origin_zone_id?: string
@@ -155,12 +147,4 @@ export interface MarketplaceProviderResponse {
   services: MarketplaceServiceSummary[]
   coverage: { state: string; city: string }[]
   lanes: MarketplaceLane[]
-}
-
-export interface SavedQuote {
-  saved_quote_id: string
-  selection_status: string
-  selected_at: string
-  expired: boolean
-  quote: MarketplaceQuote
 }

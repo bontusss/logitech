@@ -2,6 +2,7 @@
 import { LogOut, ShieldCheck } from 'lucide-vue-next'
 
 const { user, logout } = useAuth()
+const route = useRoute()
 
 async function handleLogout() {
   await logout()
@@ -32,6 +33,23 @@ const initials = computed(() => {
           <ShieldCheck :size="12" />
           Platform admin
         </span>
+
+        <nav class="ml-2 flex items-center gap-1">
+          <NuxtLink
+            to="/admin"
+            class="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition"
+            :class="route.path === '/admin' ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
+          >
+            Overview
+          </NuxtLink>
+          <NuxtLink
+            to="/admin/emails"
+            class="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition"
+            :class="route.path === '/admin/emails' ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
+          >
+            Email
+          </NuxtLink>
+        </nav>
 
         <div class="ml-auto flex items-center gap-2.5">
           <div class="hidden text-right sm:block">

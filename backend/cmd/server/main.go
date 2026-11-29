@@ -16,6 +16,7 @@ import (
 	"github.com/bol-platform/backend/internal/auth"
 	"github.com/bol-platform/backend/internal/config"
 	"github.com/bol-platform/backend/internal/database"
+	"github.com/bol-platform/backend/internal/emailoutbox"
 	"github.com/bol-platform/backend/internal/httpapi"
 	"github.com/bol-platform/backend/internal/mailer"
 	"github.com/bol-platform/backend/internal/ratelimit"
@@ -66,8 +67,20 @@ func main() {
 	}
 
 	var mail mailer.Mailer = &mailer.LogMailer{Logger: log, AppURL: cfg.AppURL}
+	var outboxSender *mailer.PlunkMailer
 	if cfg.PlunkSecretKey != "" {
-		mail = mailer.NewPlunk(cfg.PlunkSecretKey, cfg.PlunkFromEmail, cfg.AppURL)
+		plunk := mailer.NewPlunk(mailer.PlunkOptions{
+			SecretKey:        cfg.PlunkSecretKey,
+			AppURL:           cfg.AppURL,
+			AuthFromEmail:    cfg.PlunkFromEmail,
+			SupportFromEmail: cfg.PlunkSupportFromEmail,
+			WelcomeFromEmail: cfg.PlunkWelcomeFromEmail,
+		})
+		// Direct emails are persisted in the outbox and delivered by the worker
+		// below; Plunk workflows still own the welcome and reminder sequences.
+		plunk.Queue = emailoutbox.NewEnqueuer(pool, cfg.EmailRetryLimit+1, log)
+		mail = plunk
+		outboxSender = plunk
 	}
 	authManager := auth.NewManager(cfg.JWTSecret, cfg.AccessTTL)
 	svc := service.New(pool, authManager, redisClient, cfg, mail, log)
@@ -92,7 +105,14 @@ func main() {
 	}
 	appCtx, stopApp := context.WithCancel(context.Background())
 	defer stopApp()
-	go svc.RunEmailQueue(appCtx)
+	if outboxSender != nil {
+		worker := emailoutbox.NewWorker(pool, outboxSender, log)
+		go worker.Run(appCtx)
+		if cfg.EmailFailureAlertThreshold > 0 {
+			alerter := emailoutbox.NewAlerter(pool, mail, log, cfg.EmailFailureAlertThreshold)
+			go alerter.Run(appCtx)
+		}
+	}
 
 	limiter := ratelimit.New(redisClient)
 	router := httpapi.New(cfg, svc, authManager, limiter, log)

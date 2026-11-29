@@ -1,0 +1,40 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>{{.Subject}}</title>
+</head>
+<body style="margin:0;padding:0;width:100%;background-color:#f5f7fa;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <div style="display:none;font-size:1px;color:#f5f7fa;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">{{.Preheader}}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f5f7fa;">
+    <tr>
+      <td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid #dbe4f1;border-radius:16px;overflow:hidden;">
+          <tr>
+            <td bgcolor="#0b1f44" style="background-color:#0b1f44;padding:24px 32px;">
+              <img src="{{.LogoURL}}" alt="BOL" width="120" style="display:block;width:120px;max-width:120px;height:auto;border:0;outline:none;text-decoration:none;">
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 32px 8px 32px;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;color:#0b1f44;">
+              {{.Content}}
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 32px 32px 32px;border-top:1px solid #edf1f8;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#4e6e96;">
+              <p style="margin:0 0 8px;font-weight:600;color:#0b1f44;">BOL — logistics built for Africa.</p>
+              <p style="margin:0 0 8px;">Need a hand? Email <a href="mailto:{{.SupportEmail}}" style="color:#16375f;text-decoration:underline;">{{.SupportEmail}}</a>.</p>
+              <p style="margin:0;color:#4e6e96;">&copy; {{.Year}} BOL. All rights reserved.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+{{end}}

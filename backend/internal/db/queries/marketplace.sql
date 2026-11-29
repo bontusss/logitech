@@ -59,59 +59,6 @@ WHERE c.deleted_at IS NULL
   AND lower(r.destination_city) = lower(sqlc.arg(destination_city))
 ORDER BY c.name, r.distance_km;
 
--- name: ListMarketplaceLastMileAreas :many
-SELECT
-  c.id AS company_id,
-  c.name AS company_name,
-  c.slug AS company_slug,
-  COALESCE(b.logo_url, '') AS logo_url,
-  COALESCE(ms.public_description, COALESCE(b.description, c.description, '')) AS public_description,
-  a.id AS area_id,
-  a.name AS area_name,
-  COALESCE(a.state, c.state) AS state,
-  COALESCE(a.city, c.city) AS city,
-  a.pricing_model,
-  a.flat_price_minor,
-  a.base_delivery_fee_minor,
-  a.price_per_km_minor,
-  a.minimum_fee_minor,
-  a.maximum_distance_km,
-  a.maximum_fee_minor,
-  a.volumetric_divisor,
-  a.price_is_estimate,
-  a.max_weight_kg,
-  a.max_length_cm,
-  a.max_width_cm,
-  a.max_height_cm,
-  a.express_available,
-  a.pickup_available,
-  a.delivery_available,
-  a.operating_hours,
-  a.supported_parcel_types,
-  COALESCE(bp.slug, '') AS booking_slug,
-  c.accepted_item_categories,
-  c.prohibited_item_categories
-FROM last_mile_service_areas a
-JOIN companies c ON c.id = a.company_id
-  AND c.deleted_at IS NULL
-  AND c.status = 'verified'
-LEFT JOIN marketplace_settings ms ON ms.company_id = c.id
-LEFT JOIN company_branding b ON b.company_id = c.id
-LEFT JOIN booking_pages bp ON bp.company_id = c.id AND bp.is_published
-WHERE a.coverage_status = 'active'
-  AND a.pricing_model IN ('flat', 'distance')
-  AND (ms.company_id IS NULL OR (ms.is_listed AND ms.visibility_status = 'listed'))
-  AND (
-    lower(trim(COALESCE(a.city, c.city))) = lower(trim(sqlc.arg(city)))
-    OR lower(trim(sqlc.arg(city))) LIKE lower(trim(COALESCE(a.city, c.city))) || ' %'
-  )
-  AND (
-    COALESCE(a.state, c.state) IS NULL
-    OR lower(trim(regexp_replace(COALESCE(a.state, c.state), '\s*state$', '', 'i')))
-       = lower(trim(regexp_replace(sqlc.arg(state), '\s*state$', '', 'i')))
-  )
-ORDER BY c.name, a.name;
-
 -- name: ListMarketplaceProviders :many
 SELECT
   c.id,

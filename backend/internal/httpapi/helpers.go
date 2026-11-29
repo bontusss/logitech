@@ -2,9 +2,18 @@ package httpapi
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+func ptrString(v string) *string {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return nil
+	}
+	return &v
+}
 
 // numericToFloat64 converts a numeric database value to a float64 for JSON
 // responses. Monetary values are always handled as integer minor units; this is
