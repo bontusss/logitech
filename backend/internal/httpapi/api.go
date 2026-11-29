@@ -88,6 +88,9 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	v1.POST("/public/book/:slug/reviews", api.rateLimit("public-booking-review", 5), api.optionalAuth(), api.submitPublicReview)
 	// Plunk workflow webhooks keep delivery/bounce state in the email outbox.
 	v1.POST("/webhooks/plunk", api.rateLimit("plunk-webhook", 240), api.plunkWebhook)
+	// Bachs payment/subscription webhooks are signature-verified before use.
+	v1.POST("/webhooks/bachs", api.rateLimit("bachs-webhook", 240), api.bachsWebhook)
+	v1.GET("/billing/plans", api.billingPlans)
 
 	marketplace := v1.Group("/marketplace")
 	marketplace.GET("/locations", api.rateLimit("marketplace-locations", 60), api.marketplaceLocations)
@@ -128,6 +131,13 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	customer.GET("/favourites", api.listCustomerFavourites)
 	customer.POST("/favourites/:companyId", api.addCustomerFavourite)
 	customer.DELETE("/favourites/:companyId", api.removeCustomerFavourite)
+	customer.GET("/billing", api.customerBillingSummary)
+	customer.POST("/billing/checkout", api.customerBillingCheckout)
+	customer.POST("/billing/change-plan", api.customerBillingChangePlan)
+	customer.POST("/billing/cancel", api.customerBillingCancel)
+	customer.POST("/billing/resume", api.customerBillingResume)
+	customer.POST("/billing/portal", api.customerBillingPortal)
+
 	customer.GET("/recurring-shipments", api.listCustomerRecurringShipments)
 	customer.POST("/recurring-shipments", api.createCustomerRecurringShipment)
 	customer.DELETE("/recurring-shipments/:id", api.deleteCustomerRecurringShipment)
@@ -143,6 +153,14 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	admin.POST("/emails/retry/:id", api.retryEmailJob)
 	admin.POST("/providers/:id/approve", api.approveProvider)
 	admin.POST("/admins", api.requireSuperAdmin(), api.createPlatformAdmin)
+	admin.GET("/billing/plans", api.requireSuperAdmin(), api.adminBillingPlans)
+	admin.POST("/billing/plans", api.requireSuperAdmin(), api.adminUpsertBillingPlan)
+	admin.POST("/billing/plans/:code/sync", api.requireSuperAdmin(), api.adminSyncBillingPlan)
+	admin.GET("/billing/subscriptions", api.adminBillingSubscriptions)
+	admin.POST("/billing/subscriptions/assign", api.requireSuperAdmin(), api.adminAssignBillingPlan)
+	admin.GET("/billing/payments", api.adminBillingPayments)
+	admin.GET("/billing/discounts", api.adminBillingDiscounts)
+	admin.POST("/billing/discounts", api.requireSuperAdmin(), api.adminUpsertBillingDiscount)
 
 	company := authed.Group("/companies/me", api.requireCompany())
 	company.GET("", api.getCompany)
@@ -156,6 +174,13 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	company.GET("/subdomain", api.requirePermission("subdomain.manage"), api.getCompanySubdomain)
 	company.GET("/subdomain/availability", api.requirePermission("subdomain.manage"), api.checkSubdomain)
 	company.PUT("/subdomain", api.requirePermission("subdomain.manage"), api.updateSubdomain)
+
+	company.GET("/billing", api.companyBillingSummary)
+	company.POST("/billing/checkout", api.requirePermission("company.settings.manage"), api.companyBillingCheckout)
+	company.POST("/billing/change-plan", api.requirePermission("company.settings.manage"), api.companyBillingChangePlan)
+	company.POST("/billing/cancel", api.requirePermission("company.settings.manage"), api.companyBillingCancel)
+	company.POST("/billing/resume", api.requirePermission("company.settings.manage"), api.companyBillingResume)
+	company.POST("/billing/portal", api.requirePermission("company.settings.manage"), api.companyBillingPortal)
 
 	company.GET("/marketplace", api.requirePermission("company.settings.manage"), api.getCompanyMarketplaceSettings)
 	company.PUT("/marketplace", api.requirePermission("company.settings.manage"), api.updateCompanyMarketplaceSettings)

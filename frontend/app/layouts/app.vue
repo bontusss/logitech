@@ -94,6 +94,7 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
       {
         label: 'Account',
         items: [
+          { label: 'Plan & Billing', to: '/dashboard/billing', icon: CreditCard, tone: 'success' },
           { label: 'Settings', to: '/dashboard/customer/settings', icon: Settings, tone: 'neutral' },
         ],
       },
@@ -137,7 +138,7 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
       items: [
         { label: 'Profile', to: '/dashboard/company', icon: Building2, tone: 'brand', permission: 'company.view' },
         { label: 'Branding', to: '/dashboard/company/branding', icon: Palette, tone: 'accent', permission: 'branding.manage' },
-        { label: 'Billing', to: '/dashboard/coming-soon/billing', icon: Settings, tone: 'neutral', comingSoon: true, permission: 'company.settings.manage' },
+        { label: 'Billing', to: '/dashboard/billing', icon: CreditCard, tone: 'success', permission: 'company.settings.manage' },
       ],
     },
   ]

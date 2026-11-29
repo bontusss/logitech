@@ -12,7 +12,7 @@ import (
 
 // adminOverview returns everything the platform administration dashboard needs
 // in a single read: marketplace customers, provider companies and staff
-// accounts.
+// accounts, plus analytics stats.
 func (a *API) adminOverview(c *gin.Context) {
 	customers, err := a.svc.Q.ListCustomerAccounts(c.Request.Context())
 	if err != nil {
@@ -30,10 +30,17 @@ func (a *API) adminOverview(c *gin.Context) {
 		return
 	}
 
+	// Analytics stats from billing and operational data
+	billingStats, err := a.svc.Billing.AdminSummary(c.Request.Context())
+	if err != nil {
+		billingStats = nil
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"customers": customers,
 		"providers": providers,
 		"admins":    admins,
+		"billing":   billingStats,
 	})
 }
 

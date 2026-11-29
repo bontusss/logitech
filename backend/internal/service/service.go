@@ -19,6 +19,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/bol-platform/backend/internal/auth"
+	"github.com/bol-platform/backend/internal/billing"
 	"github.com/bol-platform/backend/internal/config"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/mailer"
@@ -51,6 +52,7 @@ type Service struct {
 	Mailer   mailer.Mailer
 	WhatsApp WhatsAppSender
 	Log      *slog.Logger
+	Billing  *billing.Service
 }
 
 type Session struct {
@@ -95,6 +97,10 @@ func New(pool *pgxpool.Pool, authManager *auth.Manager, redisClient *redis.Clien
 		Cfg:    cfg,
 		Mailer: m,
 		Log:    log,
+		Billing: billing.NewService(
+			pool, billing.NewClient(cfg.BachsSecretKey, cfg.BachsAPIBase), m, log,
+			cfg.AppURL, cfg.BillingGraceDays, cfg.BillingReminderDays,
+		),
 	}
 }
 

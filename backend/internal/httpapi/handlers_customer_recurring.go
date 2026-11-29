@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
+	"github.com/bol-platform/backend/internal/billing"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 )
 
@@ -93,6 +94,10 @@ func (a *API) createCustomerRecurringShipment(c *gin.Context) {
 	}
 
 	ctx := c.Request.Context()
+	if err := a.svc.Billing.CheckFeature(ctx, billing.CustomerOwner(user.ID), "recurring_shipments"); err != nil {
+		a.handleBillingError(c, err)
+		return
+	}
 	existing, err := a.svc.Q.ListCustomerRecurringShipments(ctx, user.ID)
 	if err != nil {
 		a.handleServiceError(c, err)

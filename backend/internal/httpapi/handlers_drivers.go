@@ -104,6 +104,10 @@ func (a *API) createDriver(c *gin.Context) {
 		fail(c, http.StatusForbidden, "provider_not_approved", "Driver portals are available after your company is verified.")
 		return
 	}
+	if err := a.svc.Billing.EnforceCompanyLimit(c.Request.Context(), tenant.CompanyID, "max_drivers"); err != nil {
+		a.handleBillingError(c, err)
+		return
+	}
 	driver, err := a.svc.Q.CreateDriverProfile(c.Request.Context(), db.CreateDriverProfileParams{
 		CompanyID:       tenant.CompanyID,
 		FullName:        strings.TrimSpace(req.FullName),

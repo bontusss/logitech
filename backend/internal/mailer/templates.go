@@ -5,6 +5,7 @@ import (
 	"embed"
 	"fmt"
 	htmltemplate "html/template"
+	"math"
 	"strconv"
 	"strings"
 	texttemplate "text/template"
@@ -141,6 +142,30 @@ var emailDefinitions = map[string]emailDefinition{
 		body:      "delivery_alert",
 		sender:    senderSupport,
 	},
+	"subscription_confirmed": {
+		subject:   "Your BOL {{.PlanName}} plan is active",
+		preheader: "{{.Amount}} — next billing on {{.BillingDate}}.",
+		body:      "subscription_confirmed",
+		sender:    senderSupport,
+	},
+	"payment_failed": {
+		subject:   "We could not renew your BOL {{.PlanName}} plan",
+		preheader: "Update your card to keep your plan active.",
+		body:      "payment_failed",
+		sender:    senderSupport,
+	},
+	"renewal_reminder": {
+		subject:   "Your BOL {{.PlanName}} plan renews on {{.BillingDate}}",
+		preheader: "{{.Amount}} will be charged automatically.",
+		body:      "renewal_reminder",
+		sender:    senderSupport,
+	},
+	"subscription_ended": {
+		subject:   "Your BOL {{.PlanName}} plan has ended",
+		preheader: "Your account is now on the Free plan.",
+		body:      "subscription_ended",
+		sender:    senderSupport,
+	},
 }
 
 // EmailData is the rendering context for a template. Empty optional values are
@@ -175,6 +200,8 @@ type EmailData struct {
 	AlertThreshold int
 	QueueDepth     int
 	AlertWindow    string
+	PlanName       string
+	BillingDate    string
 }
 
 // BookingEmail describes a confirmation sent when a customer booking is
@@ -311,6 +338,15 @@ func WelcomeEmailLink(appURL string, provider bool) string {
 
 // FormatAmount renders minor currency units for display, for example
 // 1500000 NGN becomes ₦15,000.00.
+// FormatBillingAmount renders a Bachs decimal amount (for example "3500.00").
+func FormatBillingAmount(amount, currency string) string {
+	value, err := strconv.ParseFloat(strings.TrimSpace(amount), 64)
+	if err != nil {
+		return strings.TrimSpace(currency + " " + amount)
+	}
+	return FormatAmount(int64(math.Round(value*100)), currency)
+}
+
 func FormatAmount(minor int64, currency string) string {
 	symbol, ok := map[string]string{
 		"NGN": "₦",

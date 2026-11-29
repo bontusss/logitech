@@ -113,6 +113,9 @@ func main() {
 			go alerter.Run(appCtx)
 		}
 	}
+	if svc.Billing != nil {
+		go svc.Billing.Run(appCtx)
+	}
 
 	limiter := ratelimit.New(redisClient)
 	router := httpapi.New(cfg, svc, authManager, limiter, log)

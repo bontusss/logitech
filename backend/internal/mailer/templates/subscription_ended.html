@@ -1,0 +1,8 @@
+{{define "subscription_ended"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;">Your <strong>{{.PlanName}}</strong> plan has ended and your account is now on the Free plan. Your data is safe, and premium features are switched off until you choose a paid plan again.</p>
+<p style="margin:0 0 24px;">
+  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Choose a plan</a>
+</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">You can reactivate whenever you are ready.</p>
+{{end}}

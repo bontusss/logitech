@@ -55,6 +55,10 @@ type Mailer interface {
 	SendDeliveryUpdate(ctx context.Context, to string, email DeliveryEmail) error
 	SendReviewRequest(ctx context.Context, to string, email ReviewEmail) error
 	SendDeliveryAlert(ctx context.Context, to, fullName string, alert DeliveryAlert) error
+	SendSubscriptionConfirmed(ctx context.Context, to, fullName, plan, amount, currency, nextBilling string) error
+	SendPaymentFailed(ctx context.Context, to, fullName, plan, amount, currency, retryURL string) error
+	SendRenewalReminder(ctx context.Context, to, fullName, plan, amount, currency, renewalDate string) error
+	SendSubscriptionEnded(ctx context.Context, to, fullName, plan string) error
 	StartWelcomeSequence(ctx context.Context, to, fullName, companyName string, provider bool) error
 	StartProviderOnboarding(ctx context.Context, to, fullName, companyName string) error
 	CompleteProviderOnboarding(ctx context.Context, to string) error
@@ -127,6 +131,29 @@ func (m *LogMailer) SendDeliveryAlert(_ context.Context, to, fullName string, al
 	m.Logger.Warn("email delivery failure alert requested",
 		"to", to, "name", fullName, "failures", alert.Failures,
 		"threshold", alert.Threshold, "pending", alert.Pending)
+	return nil
+}
+
+func (m *LogMailer) SendSubscriptionConfirmed(_ context.Context, to, fullName, plan, amount, currency, nextBilling string) error {
+	m.Logger.Info("subscription confirmation email requested",
+		"to", to, "name", fullName, "plan", plan, "amount", amount, "currency", currency, "next_billing", nextBilling)
+	return nil
+}
+
+func (m *LogMailer) SendPaymentFailed(_ context.Context, to, fullName, plan, amount, currency, retryURL string) error {
+	m.Logger.Warn("payment failure email requested",
+		"to", to, "name", fullName, "plan", plan, "amount", amount, "currency", currency, "retry_url", retryURL)
+	return nil
+}
+
+func (m *LogMailer) SendRenewalReminder(_ context.Context, to, fullName, plan, amount, currency, renewalDate string) error {
+	m.Logger.Info("renewal reminder email requested",
+		"to", to, "name", fullName, "plan", plan, "amount", amount, "currency", currency, "renewal_date", renewalDate)
+	return nil
+}
+
+func (m *LogMailer) SendSubscriptionEnded(_ context.Context, to, fullName, plan string) error {
+	m.Logger.Info("subscription ended email requested", "to", to, "name", fullName, "plan", plan)
 	return nil
 }
 
@@ -292,6 +319,36 @@ func (m *PlunkMailer) SendReviewRequest(ctx context.Context, to string, email Re
 // StartWelcomeSequence tracks the account registration event in Plunk. The
 // matching Plunk workflow waits 30 minutes and then sends the welcome template,
 // so notification timing is owned by Plunk rather than the API.
+func (m *PlunkMailer) SendSubscriptionConfirmed(ctx context.Context, to, fullName, plan, amount, currency, nextBilling string) error {
+	return m.send(ctx, to, EmailData{
+		FullName: fullName, FirstName: FirstName(fullName), PlanName: plan,
+		Amount: FormatBillingAmount(amount, currency), BillingDate: nextBilling,
+		Link: strings.TrimRight(m.AppURL, "/") + "/dashboard/billing",
+	}, "subscription_confirmed")
+}
+
+func (m *PlunkMailer) SendPaymentFailed(ctx context.Context, to, fullName, plan, amount, currency, retryURL string) error {
+	return m.send(ctx, to, EmailData{
+		FullName: fullName, FirstName: FirstName(fullName), PlanName: plan,
+		Amount: FormatBillingAmount(amount, currency), Link: retryURL,
+	}, "payment_failed")
+}
+
+func (m *PlunkMailer) SendRenewalReminder(ctx context.Context, to, fullName, plan, amount, currency, renewalDate string) error {
+	return m.send(ctx, to, EmailData{
+		FullName: fullName, FirstName: FirstName(fullName), PlanName: plan,
+		Amount: FormatBillingAmount(amount, currency), BillingDate: renewalDate,
+		Link: strings.TrimRight(m.AppURL, "/") + "/dashboard/billing",
+	}, "renewal_reminder")
+}
+
+func (m *PlunkMailer) SendSubscriptionEnded(ctx context.Context, to, fullName, plan string) error {
+	return m.send(ctx, to, EmailData{
+		FullName: fullName, FirstName: FirstName(fullName), PlanName: plan,
+		Link: strings.TrimRight(m.AppURL, "/") + "/dashboard/billing",
+	}, "subscription_ended")
+}
+
 // SendDeliveryAlert notifies a platform admin that failed sends crossed the
 // alert threshold.
 func (m *PlunkMailer) SendDeliveryAlert(ctx context.Context, to, fullName string, alert DeliveryAlert) error {

@@ -49,6 +49,13 @@ const initials = computed(() => {
           >
             Email
           </NuxtLink>
+          <NuxtLink
+            to="/admin/billing"
+            class="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition"
+            :class="route.path === '/admin/billing' ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
+          >
+            Billing
+          </NuxtLink>
         </nav>
 
         <div class="ml-auto flex items-center gap-2.5">

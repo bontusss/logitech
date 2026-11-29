@@ -72,6 +72,11 @@ func (a *API) inviteStaff(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_input", "Enter a valid email and role.")
 		return
 	}
+	if err := a.svc.Billing.EnforceCompanyLimit(c.Request.Context(), tenant.CompanyID, "max_staff"); err != nil {
+		a.handleBillingError(c, err)
+		return
+	}
+
 	role, ok := a.resolveAssignableRole(c, req.RoleKey)
 	if !ok {
 		return
