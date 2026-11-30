@@ -411,10 +411,20 @@ const error = ref('')
 const bookingReference = ref('')
 const submittedPriceMinor = ref<number | null>(null)
 const submittedPriceIsEstimate = ref(true)
-const configPublic = config.public as Record<string, unknown>
-const cloudinaryCloudName = String(configPublic.cloudinaryCloudName || '')
-const cloudinaryUploadPreset = String(configPublic.cloudinaryUploadPreset || '')
-const photoUploadEnabled = computed(() => Boolean(cloudinaryCloudName && cloudinaryUploadPreset))
+// Uploads are presigned by the API and PUT straight to R2; the public config
+// tells us whether object storage is configured.
+const photoUploadsEnabled = ref(false)
+const photoUploadEnabled = computed(() => photoUploadsEnabled.value)
+const { uploadBookingPhoto } = useUploads()
+
+onMounted(async () => {
+  try {
+    const settings = await $fetch<{ uploads?: { enabled?: boolean } }>('/public/config', { baseURL: apiBase })
+    photoUploadsEnabled.value = Boolean(settings.uploads?.enabled)
+  } catch {
+    photoUploadsEnabled.value = false
+  }
+})
 
 const categoryOptions: { value: PackageCategory; label: string; emoji: string; hint: string }[] = [
   { value: 'cloth', label: 'Clothing', emoji: '👕', hint: 'Fashion & fabric' },
@@ -454,6 +464,7 @@ const form = reactive({
   weightKg: '',
   instructions: '',
   photoUrl: '',
+  photoFileId: '',
   senderName: '',
   senderPhone: '',
   receiverName: '',
@@ -745,22 +756,21 @@ async function uploadPhoto(event: Event) {
   }
   uploading.value = true
   try {
-    const body = new FormData()
-    body.append('file', file)
-    body.append('upload_preset', cloudinaryUploadPreset)
-    body.append('folder', 'bol-booking-items')
-    const result = await $fetch<{ secure_url: string }>(
-      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudinaryCloudName)}/image/upload`,
-      { method: 'POST', body },
-    )
-    if (!result.secure_url) throw new Error('The image host did not return a photo link.')
-    form.photoUrl = result.secure_url
+    const stored = await uploadBookingPhoto(slug.value, file)
+    if (!stored.url) throw new Error('The photo was uploaded but no link was returned.')
+    form.photoFileId = stored.id
+    form.photoUrl = stored.url
   } catch (cause) {
     error.value = apiErrorMessage(cause, 'Could not upload the photo. Try a smaller image or continue without one.')
   } finally {
     uploading.value = false
     ;(event.target as HTMLInputElement).value = ''
   }
+}
+
+function removePhoto() {
+  form.photoUrl = ''
+  form.photoFileId = ''
 }
 
 async function createBooking() {
@@ -793,7 +803,7 @@ async function createBooking() {
           declared_value_minor: declaredValueMinor.value,
           weight_kg: Number(form.weightKg),
           additional_instructions: form.instructions.trim(),
-          package_photo_url: form.photoUrl,
+          package_photo_file_id: form.photoFileId || null,
           pickup_latitude: form.pickup?.latitude ?? null,
           pickup_longitude: form.pickup?.longitude ?? null,
           dropoff_latitude: form.dropoff?.latitude ?? null,
@@ -1438,8 +1448,8 @@ const bookingCode = computed(() => bookingReference.value
                 <p class="mb-1.5 text-[11px] font-semibold text-slate-700">Package photo <span class="font-normal text-slate-400">· optional</span></p>
                 <div v-if="form.photoUrl" class="flex items-center gap-3 rounded-xl border border-success-200 bg-success-50 p-2.5">
                   <img :src="form.photoUrl" alt="Package photo preview" class="size-14 rounded-lg object-cover" />
-                  <div class="min-w-0 flex-1"><p class="text-[11px] font-semibold text-success-700">Photo added</p><p class="text-[9.5px] text-success-700">Stored securely with Cloudinary</p></div>
-                  <button type="button" aria-label="Remove photo" class="rounded-lg p-2 text-slate-500 hover:bg-white" @click="form.photoUrl = ''"><X :size="15" /></button>
+                  <div class="min-w-0 flex-1"><p class="text-[11px] font-semibold text-success-700">Photo added</p><p class="text-[9.5px] text-success-700">Stored securely in BOL cloud storage</p></div>
+                  <button type="button" aria-label="Remove photo" class="rounded-lg p-2 text-slate-500 hover:bg-white" @click="removePhoto"><X :size="15" /></button>
                 </div>
                 <label v-else class="booking-soft flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 px-3.5 py-3 transition hover:border-[var(--booking-primary)]">
                   <span class="flex size-9 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm"><Loader2 v-if="uploading" :size="16" class="animate-spin" /><Upload v-else :size="16" /></span>

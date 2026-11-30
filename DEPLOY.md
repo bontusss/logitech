@@ -13,7 +13,7 @@ Browser -> Cloudflare (proxy, HTTPS) -> nginx :443 -> 127.0.0.1:8081 -> app cont
 | Project folder | `/home/bolapp/app` (user `bolapp`) |
 | Compose file | `docker-compose.prod.yml` |
 | Secrets / config | `/home/bolapp/app/.env` (never commit) |
-| Uploaded images | `/home/bolapp/app/uploads` |
+| Uploaded assets | Cloudflare R2 bucket, served from `assets.bolapp.ng` |
 | Database data | Docker volume `bolapp_pgdata` |
 | nginx site config | `/etc/nginx/sites-available/bolapp.ng` |
 | Cloudflare origin cert | `/etc/ssl/cloudflare/bolapp.ng.{pem,key}` |
@@ -41,7 +41,7 @@ curl http://127.0.0.1:8081/health      # expect {"database":"up","redis":"up","s
 
 Database migrations run automatically when the container starts.
 
-If `git pull` complains about local changes, run `git status`. Untracked files such as `.env`, `uploads/` and `docker-compose.prod.yml` are fine. Make sure `.env` and `uploads/` are listed in `.gitignore`.
+If `git pull` complains about local changes, run `git status`. Untracked files such as `.env` and `docker-compose.prod.yml` are fine. Make sure `.env` is listed in `.gitignore`.
 
 ## Changed `.env`?
 
@@ -92,18 +92,47 @@ When fixed, return to the branch with `git checkout main` (or your branch name) 
 
 Migrations are not reverted automatically. If the bad deploy added one, undo it first with `bol exec app ./migrate down 1`, and do that **before** checking out the older code.
 
+## Object storage (Cloudflare R2)
+
+Logos, banners, favicons, company photos and booking package photos are uploaded straight from the
+browser to R2. Create a bucket (for example `bol-assets`) and an R2 API token with Object Read &
+Write access, attach a custom domain such as `assets.bolapp.ng`, then set `R2_ACCOUNT_ID`,
+`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` and `R2_PUBLIC_BASE_URL` in `.env`.
+
+The bucket must allow browser uploads from the site origin (R2 dashboard → bucket → Settings →
+CORS policy):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://bolapp.ng", "https://www.bolapp.ng"],
+    "AllowedMethods": ["GET", "PUT", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+To move existing Cloudinary images into R2 and rewrite the database references, run the migration
+once after deploying (it is idempotent):
+
+```bash
+bol exec -T app ./r2-migrate -dry-run
+bol exec -T app ./r2-migrate
+```
+
 ## Backups
 
-Two things hold your data: the database and `uploads/`.
+Two things hold your data: the database and the R2 bucket. The database contains every file's
+object key and public URL, so the database backup is the important one; enable R2 versioning or
+object lifecycle protection if you need to recover a deleted image.
 
 ```bash
 mkdir -p ~/backups
 
 # manual database backup
 bol exec -T db pg_dump -U bol boldb | gzip > ~/backups/boldb-$(date +%F).sql.gz
-
-# manual uploads backup
-tar czf ~/backups/uploads-$(date +%F).tar.gz -C ~/app uploads
 ```
 
 Automatic nightly backup: run `crontab -e` as `bolapp` and add
@@ -157,12 +186,14 @@ Do **not** run `docker system prune --volumes` or `docker volume prune`. They ca
 | App container keeps restarting | `bol logs app --tail 50`. Usual causes: `JWT_SECRET` under 32 characters, DB password mismatch |
 | Site shows old values (URLs, WhatsApp link) | A `NUXT_PUBLIC_*` value changed without a rebuild. Run `bol up -d --build` |
 | Login or cookie problems | Confirm `COOKIE_SECURE=true`, you are on `https://`, and `APP_DOMAIN` is `bolapp.ng` |
-| Image uploads fail | `client_max_body_size` in nginx, and that `uploads/` exists and is mounted |
+| Image uploads fail | `R2_*` values are set, the bucket CORS policy allows `PUT` from the site origin, and `R2_PUBLIC_BASE_URL` points at the public bucket domain |
 | Wrong company branding on a subdomain | nginx must send `Host $host` and `APP_DOMAIN` / `NUXT_PUBLIC_APP_DOMAIN` must be `bolapp.ng` |
 
 ## Still to do
 
 - [ ] Add `https://bolapp.ng/api/v1/auth/google/callback` as an authorized redirect URI in Google Cloud Console
-- [ ] Fill in the remaining keys in `.env` (Geoapify, Plunk, WhatsApp, Cloudinary), then recreate or rebuild as described above
+- [ ] Fill in the remaining keys in `.env` (Geoapify, Plunk, WhatsApp, R2), then recreate or rebuild as described above
+- [ ] Create the R2 bucket, attach `assets.bolapp.ng`, and add the CORS policy above
+- [ ] Run `./r2-migrate` once to move any remaining Cloudinary assets into R2
 - [ ] Add email DNS records in Cloudflare (MX, SPF, DKIM, DMARC) if using email on the domain
 - [ ] Set up the nightly backup cron and copy backups off the server

@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 
+/* Theme is driven by the `dark` class the theme toggle writes to <html>, not
+   by the OS preference, so `dark:` utilities must not compile to a
+   prefers-color-scheme media query. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Switzer', ui-sans-serif, system-ui, sans-serif;
 

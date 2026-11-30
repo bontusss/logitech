@@ -17,10 +17,12 @@ import (
 	"github.com/bol-platform/backend/internal/config"
 	"github.com/bol-platform/backend/internal/database"
 	"github.com/bol-platform/backend/internal/emailoutbox"
+	"github.com/bol-platform/backend/internal/files"
 	"github.com/bol-platform/backend/internal/httpapi"
 	"github.com/bol-platform/backend/internal/mailer"
 	"github.com/bol-platform/backend/internal/ratelimit"
 	"github.com/bol-platform/backend/internal/service"
+	"github.com/bol-platform/backend/internal/storage"
 	"github.com/bol-platform/backend/internal/whatsapp"
 )
 
@@ -84,6 +86,28 @@ func main() {
 	}
 	authManager := auth.NewManager(cfg.JWTSecret, cfg.AccessTTL)
 	svc := service.New(pool, authManager, redisClient, cfg, mail, log)
+
+	// Object storage is optional in development; uploads return 503 until the
+	// R2 credentials are present.
+	if cfg.R2Configured() {
+		store, storeErr := storage.NewR2(context.Background(), storage.R2Config{
+			AccountID:       cfg.R2AccountID,
+			AccessKeyID:     cfg.R2AccessKeyID,
+			SecretAccessKey: cfg.R2SecretAccessKey,
+			Bucket:          cfg.R2Bucket,
+			Endpoint:        cfg.R2Endpoint,
+			PublicBaseURL:   cfg.R2PublicBaseURL,
+			PresignTTL:      cfg.R2PresignTTL,
+		})
+		if storeErr != nil {
+			log.Warn("object storage is unavailable; uploads will be disabled", "error", storeErr)
+		} else {
+			svc.Files = files.New(store, files.NewPGRepository(pool)).WithTTL(cfg.R2PresignTTL)
+			log.Info("object storage enabled", "bucket", cfg.R2Bucket, "public_base", cfg.R2PublicBaseURL)
+		}
+	} else {
+		log.Info("object storage disabled; set R2_* to enable uploads")
+	}
 	bootstrapCtx, bootstrapCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	created, bootstrapErr := svc.EnsureSuperAdmin(bootstrapCtx, cfg.SuperAdminEmail, cfg.SuperAdminPassword)
 	bootstrapCancel()
@@ -92,16 +116,35 @@ func main() {
 	} else if created {
 		log.Info("platform super admin created", "email", cfg.SuperAdminEmail)
 	}
-	if cfg.WhatsAppAccessToken != "" && cfg.WhatsAppPhoneNumberID != "" {
-		svc.WhatsApp = &whatsapp.MetaClient{
+	// WhatsApp is optional. The provider is chosen by WHATSAPP_PROVIDER and
+	// everything downstream talks to the provider-independent sender.
+	whatsAppSender, whatsAppErr := whatsapp.New(whatsapp.Options{
+		Provider: cfg.WhatsAppProvider,
+		Meta: whatsapp.MetaOptions{
 			AccessToken:   cfg.WhatsAppAccessToken,
 			PhoneNumberID: cfg.WhatsAppPhoneNumberID,
 			APIVersion:    cfg.WhatsAppGraphAPIVersion,
-			Template:      cfg.WhatsAppOTPTemplate,
-			Language:      cfg.WhatsAppTemplateLanguage,
-		}
-	} else if cfg.WhatsAppAccessToken != "" || cfg.WhatsAppPhoneNumberID != "" {
-		log.Warn("WhatsApp Cloud API is only partially configured; number verification will be unavailable")
+		},
+		WAHA: whatsapp.WAHAOptions{
+			BaseURL: cfg.WhatsAppWAHABaseURL,
+			APIKey:  cfg.WhatsAppWAHAAPIKey,
+			Session: cfg.WhatsAppWAHASession,
+		},
+		Templates: whatsapp.TemplateConfig{
+			VerificationName:     cfg.WhatsAppOTPTemplate,
+			VerificationLanguage: cfg.WhatsAppTemplateLanguage,
+			BookingName:          cfg.WhatsAppBookingTemplate,
+			DeliveryName:         cfg.WhatsAppDeliveryTemplate,
+		},
+		RetryLimit:     cfg.WhatsAppRetryLimit,
+		RetryBaseDelay: cfg.WhatsAppRetryBaseDelay,
+	}, whatsapp.NewPGStatusStore(pool), log)
+	if whatsAppErr != nil {
+		log.Warn("WhatsApp notifications are unavailable; verification and shipping updates will be skipped",
+			"provider", cfg.WhatsAppProvider, "error", whatsAppErr)
+	} else {
+		svc.WhatsApp = whatsAppSender
+		log.Info("WhatsApp notifications enabled", "provider", whatsAppSender.ProviderName())
 	}
 	appCtx, stopApp := context.WithCancel(context.Background())
 	defer stopApp()

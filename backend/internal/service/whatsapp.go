@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/bol-platform/backend/internal/auth"
+	"github.com/bol-platform/backend/internal/whatsapp"
 )
 
 var (
@@ -28,16 +29,49 @@ var (
 
 var e164Pattern = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
-type WhatsAppSender interface {
-	SendVerificationCode(ctx context.Context, phone, code string) error
-}
-
 func normalizePhone(phone string) string {
 	phone = strings.NewReplacer(" ", "", "-", "", "(", "", ")", "").Replace(strings.TrimSpace(phone))
 	if !e164Pattern.MatchString(phone) {
 		return ""
 	}
 	return phone
+}
+
+// SendWhatsAppBookingConfirmation sends the booking confirmation through the
+// active WhatsApp provider. Notifications are best-effort: a provider failure
+// is logged and never fails the booking.
+func (s *Service) SendWhatsAppBookingConfirmation(ctx context.Context, phone string, message whatsapp.BookingConfirmation) {
+	if s.WhatsApp == nil || strings.TrimSpace(phone) == "" {
+		return
+	}
+	if err := s.WhatsApp.SendBookingConfirmation(ctx, phone, message); err != nil {
+		s.Log.Warn("could not send the WhatsApp booking confirmation",
+			"tracking_code", message.TrackingCode, "error", err)
+	}
+}
+
+// SendWhatsAppDeliveryStatus sends a tracking update through the active
+// WhatsApp provider. It is best-effort, like the booking confirmation.
+func (s *Service) SendWhatsAppDeliveryStatus(ctx context.Context, phone string, message whatsapp.DeliveryUpdate) {
+	if s.WhatsApp == nil || strings.TrimSpace(phone) == "" {
+		return
+	}
+	if err := s.WhatsApp.SendDeliveryStatus(ctx, phone, message); err != nil {
+		s.Log.Warn("could not send the WhatsApp delivery update",
+			"tracking_code", message.TrackingCode, "status", message.Status, "error", err)
+	}
+}
+
+// ApplyWhatsAppDeliveryStatus records a delivery receipt from a provider
+// webhook. Unknown message ids are ignored by the store.
+func (s *Service) ApplyWhatsAppDeliveryStatus(ctx context.Context, provider, messageID, status, detail string, at time.Time) {
+	if s.WhatsApp == nil {
+		return
+	}
+	if err := s.WhatsApp.ApplyDeliveryStatus(ctx, provider, messageID, status, detail, at); err != nil {
+		s.Log.Warn("could not apply the WhatsApp delivery status",
+			"provider", provider, "message_id", messageID, "status", status, "error", err)
+	}
 }
 
 func (s *Service) IsWhatsAppVerified(ctx context.Context, userID uuid.UUID) (bool, error) {

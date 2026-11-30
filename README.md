@@ -95,13 +95,30 @@ docker exec app_postgres createdb -U app appdb_test
 | `TURNSTILE_HOSTNAMES` | Optional comma-separated hostnames accepted by Siteverify (defaults to `APP_URL`'s host; supports `*.example.com`) |
 | `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | Browser Turnstile site key (public; defaults to the project widget) |
 | `PLUNK_PUBLIC_KEY` | Optional; only needed for browser-side Plunk event tracking |
-| `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API access token |
-| `WHATSAPP_PHONE_NUMBER_ID` | Meta WhatsApp business phone-number ID |
+| `WHATSAPP_PROVIDER` | Active WhatsApp backend: `meta` (Cloud API, default) or `waha` (self-hosted). See [docs/whatsapp.md](docs/whatsapp.md) |
+| `WHATSAPP_RETRY_LIMIT` | Extra send attempts after the first failure (default 2, exponential backoff) |
+| `WHATSAPP_RETRY_BASE_DELAY` | Base delay between attempts (default `1s`, doubles each attempt) |
+| `WHATSAPP_ACCESS_TOKEN` | Meta Cloud API access token (`WHATSAPP_PROVIDER=meta`) |
+| `WHATSAPP_PHONE_NUMBER_ID` | Meta business phone-number ID (`WHATSAPP_PROVIDER=meta`) |
 | `WHATSAPP_GRAPH_API_VERSION` | Graph API version (default `v23.0`) |
-| `WHATSAPP_OTP_TEMPLATE` | Approved WhatsApp authentication template name |
+| `WHATSAPP_OTP_TEMPLATE` | Approved authentication template name for the verification code |
+| `WHATSAPP_TEMPLATE_BOOKING` | Approved booking-confirmation template name (empty skips it on Meta) |
+| `WHATSAPP_TEMPLATE_DELIVERY` | Approved delivery-update template name (empty skips it on Meta) |
 | `WHATSAPP_TEMPLATE_LANGUAGE` | Template language code (default `en_US`) |
-| `UPLOAD_DIR` | Local directory for logo/cover uploads (default `uploads`) |
-| `API_PUBLIC_URL` | Public API origin used to build uploaded image URLs |
+| `WHATSAPP_META_VERIFY_TOKEN` | Meta webhook GET handshake token |
+| `WHATSAPP_META_APP_SECRET` | Meta app secret used to verify `X-Hub-Signature-256` webhooks |
+| `WHATSAPP_WAHA_BASE_URL` | WAHA origin such as `http://localhost:3000` (`WHATSAPP_PROVIDER=waha`) |
+| `WHATSAPP_WAHA_API_KEY` | WAHA API key sent as `X-Api-Key` |
+| `WHATSAPP_WAHA_SESSION` | WAHA session name (default `default`) |
+| `WHATSAPP_WAHA_WEBHOOK_SECRET` | Verifies WAHA webhooks through `X-Webhook-Hmac` (HMAC-SHA512) or `X-Webhook-Secret` |
+| `API_PUBLIC_URL` | Public API origin used for OAuth redirects and webhooks |
+| `R2_ACCOUNT_ID` | Cloudflare account id for R2 object storage |
+| `R2_ACCESS_KEY_ID` | R2 API token access key id (Object Read & Write) |
+| `R2_SECRET_ACCESS_KEY` | R2 API token secret |
+| `R2_BUCKET` | Bucket that stores uploads (default `bol-assets`) |
+| `R2_ENDPOINT` | Optional S3 endpoint; defaults to `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com` |
+| `R2_PUBLIC_BASE_URL` | Public asset domain, e.g. `https://assets.bolapp.ng` |
+| `R2_PRESIGN_TTL` | Lifetime of presigned upload/download URLs (default `15m`) |
 | `APP_DOMAIN` | Tenant base domain used for host/subdomain resolution |
 | `NUXT_PUBLIC_API_BASE` | API base used by the Nuxt client |
 | `NUXT_PUBLIC_APP_DOMAIN` | Frontend copy of the tenant base domain |
@@ -110,15 +127,39 @@ docker exec app_postgres createdb -U app appdb_test
 | `GEOAPIFY_API_KEY` | Geoapify key for MapLibre map tiles, address autocomplete, geocoding and routing |
 | `GEOAPIFY_MAP_STYLE` | Geoapify map style for MapLibre (default `osm-bright`) |
 | `MAP_PROVIDER` | Browser map provider id (default `geoapify`) |
-| `NUXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name for optional booking-page package photos |
-| `NUXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Cloudinary unsigned upload preset for package photos |
+
 
 Maps render with MapLibre GL JS and Geoapify vector styles. Public booking pages use Geoapify
 autocomplete/reverse geocoding for verified location pins, and the provider adapter also exposes
 Geoapify routing for distance and route geometry.
-Optional package photos use Cloudinary's unsigned image upload; configure the preset to allow
-images only and cap file size (the booking form accepts files up to 10 MB). If Cloudinary is not
-configured, customers can still submit bookings without a photo.
+Company logos, banners, favicons, company photos and optional booking-page package photos are
+uploaded directly from the browser to Cloudflare R2 using short-lived presigned PUT URLs, then
+confirmed by the API. Public assets are served from `R2_PUBLIC_BASE_URL`; private documents
+(delivery proof, manifests, invoices) only get presigned GET links. Uploads are unavailable until
+the `R2_*` values are set, and customers can always book without a package photo.
+
+The bucket needs a CORS rule allowing `PUT` and `GET` from the site origin, for example:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://bolapp.ng", "http://localhost:3000"],
+    "AllowedMethods": ["GET", "PUT", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+To copy assets that still live on Cloudinary into R2 and rewrite the database rows, run the
+idempotent migration from `backend/`:
+
+```bash
+cd backend
+go run ./cmd/r2-migrate -dry-run   # list what would move
+go run ./cmd/r2-migrate           # upload and update references
+```
 
 `JWT_SECRET` falls back to a documented development value only when
 `APP_ENV != production`; production startup fails without it.
@@ -210,23 +251,28 @@ an in-flight email whose worker lease is still active cannot be retried until th
 Booking and delivery notifications are queued in the outbox and only sent to customers with a
 linked account (anonymous booking-page requests are confirmed when the booking is claimed):
 
-- A booking confirmation when a signed-in customer books, or when an anonymous booking is
-  claimed, plus an alert to the provider's business email for every new booking request.
-- A delivery update when the provider moves a delivery to `assigned`, `picked_up`,
-  `in_transit` or `cancelled` (accepting or declining a booking request also notifies the
-  customer).
+- A booking confirmation by email and WhatsApp when a signed-in customer books, and when an
+  anonymous booking is claimed, plus an alert to the provider's business email for every new
+  booking request.
+- A delivery update by email and WhatsApp when the provider moves a delivery to `assigned`,
+  `picked_up`, `in_transit`, `delivered` or `cancelled` (accepting or declining a booking
+  request also notifies the customer).
 - A review request instead of a delivery update when the status becomes `delivered`, linking
   to the provider's public page where the customer can leave a rating.
 
-WhatsApp verification uses Meta's WhatsApp Cloud API directly. Create an approved
-authentication message template named to match `WHATSAPP_OTP_TEMPLATE`, with one body
-parameter for the six-digit code (for example, `Your BOL verification code is {{1}}. It expires in 10 minutes.`).
-Configure its language, a token with
-`whatsapp_business_messaging` permission, and the business phone-number ID. The provider
-enters their phone in international E.164 format during onboarding. Codes expire after
-10 minutes, can be resent after one minute, and are limited to five per hour. Meta offers a
-test number for development, but production authentication messages may be billable; check
-Meta's current country-specific pricing and messaging requirements.
+WhatsApp messages go through the provider-agnostic layer in `backend/internal/whatsapp`:
+verification codes, booking confirmations and delivery updates all call the same interface, and
+`WHATSAPP_PROVIDER` selects Meta (the default) or WAHA. Provider setup, template mapping and
+how to switch are documented in [docs/whatsapp.md](docs/whatsapp.md).
+
+With `WHATSAPP_PROVIDER=meta`, create an approved authentication message template named to
+match `WHATSAPP_OTP_TEMPLATE`, with one body parameter for the six-digit code (for example,
+`Your BOL verification code is {{1}}. It expires in 10 minutes.`). Configure its language, a
+token with `whatsapp_business_messaging` permission, and the business phone-number ID. The
+provider enters their phone in international E.164 format during onboarding. Codes expire
+after 10 minutes, can be resent after one minute, and are limited to five per hour. Meta offers
+a test number for development, but production messages may be billable; check Meta's current
+country-specific pricing and messaging requirements.
 
 ## Bot protection (Cloudflare Turnstile)
 
@@ -458,8 +504,8 @@ Integration coverage includes:
 
 - Row-level security is not enabled. Tenant isolation is enforced in SQL plus membership
   middleware; RLS is a planned defence-in-depth addition.
-- Uploaded images are stored on the local filesystem (`UPLOAD_DIR`). A storage provider and image
-  processing pipeline are not configured.
+- Uploads depend on Cloudflare R2 configuration; without `R2_*` values the API still starts but
+  upload endpoints return `503`. Image resizing/thumbnailing is not implemented.
 - Subdomain DNS and wildcard TLS are deployment concerns and are not provisioned by the app.
 - Provider verification collects the registered CAC business name; document uploads and automated
   CAC lookups are not implemented, so an administrator checks the name manually before approving.

@@ -61,6 +61,8 @@ const form = reactive({
   primary_color: '#2b4bff',
   secondary_color: '#0a1220',
   logo_url: '',
+  favicon_url: '',
+  cover_image_url: '',
 })
 
 onMounted(async () => {
@@ -95,6 +97,8 @@ async function load() {
       primary_color: data.branding.primary_color,
       secondary_color: data.branding.secondary_color,
       logo_url: data.branding.logo_url ?? '',
+      favicon_url: data.branding.favicon_url ?? '',
+      cover_image_url: data.branding.cover_image_url ?? '',
     })
   } catch (err) {
     error.value = apiErrorMessage(err, 'Could not load your company.')
@@ -202,6 +206,8 @@ async function saveCurrentStep(): Promise<boolean> {
           primary_color: form.primary_color,
           secondary_color: form.secondary_color,
           logo_url: form.logo_url,
+          favicon_url: form.favicon_url,
+          cover_image_url: form.cover_image_url,
         },
       })
     }
@@ -285,7 +291,7 @@ const whatsappVerified = computed(() =>
               :class="whatsappVerified ? 'border-success-200/80 bg-success-50 text-success-700 dark:border-success-500/20 dark:bg-success-500/10 dark:text-success-200' : 'border-accent-200/80 bg-accent-50 text-accent-800 dark:border-accent-400/20 dark:bg-accent-400/10 dark:text-accent-200'"
             >
               <MessageCircle :size="12" />
-              WhatsApp {{ whatsappVerified ? 'verified' : 'unverified' }}
+              WhatsApp {{ whatsappVerified ? 'verified' : 'optional' }}
             </span>
           </div>
         </div>
@@ -390,10 +396,11 @@ const whatsappVerified = computed(() =>
             <div class="dash-soft sm:col-span-2 rounded-xl border p-3.5">
               <p class="flex items-center gap-1.5 text-[12px] font-semibold">
                 <MessageCircle :size="14" :class="whatsappVerified ? 'text-success-700 dark:text-success-200' : 'text-accent-700 dark:text-accent-300'" />
-                {{ whatsappVerified ? 'WhatsApp number verified' : 'Verify your WhatsApp number' }}
+                {{ whatsappVerified ? 'WhatsApp number verified' : 'WhatsApp number (optional)' }}
               </p>
               <p class="mt-1 text-[11.5px] leading-relaxed text-ink-900/60">
-                We will send a one-time code to this number. Use international format, including your country code.
+                Optional. Verify this number to receive delivery notifications on WhatsApp. You can
+                skip this step and add a number later from settings.
               </p>
               <div v-if="!whatsappVerified" class="mt-3 flex flex-wrap gap-2">
                 <button
@@ -480,10 +487,29 @@ const whatsappVerified = computed(() =>
                 <input v-model="form.secondary_color" type="text" class="w-full rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 font-mono text-[12.5px] uppercase transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5" />
               </div>
             </label>
-            <label class="block sm:col-span-2">
-              <span class="mb-1.5 block text-[11px] font-semibold text-ink-900/65">Logo URL (optional)</span>
-              <input v-model="form.logo_url" type="url" class="w-full rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 text-sm transition placeholder:text-ink-900/35 hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5" placeholder="https://…" />
-            </label>
+            <div class="dash-soft sm:col-span-2 space-y-4 rounded-xl border p-4">
+              <p class="text-[11px] font-semibold tracking-[0.14em] text-ink-900/45 uppercase">Brand assets (optional)</p>
+              <ImageUploadField
+                v-model="form.logo_url"
+                kind="logo"
+                label="Logo"
+                hint="PNG, JPG or WebP up to 5 MB · optional"
+              />
+              <ImageUploadField
+                v-model="form.cover_image_url"
+                kind="banner"
+                label="Banner"
+                hint="Wide header image for your public page · up to 8 MB · optional"
+                preview-class="h-14 w-28 rounded-lg object-cover"
+              />
+              <ImageUploadField
+                v-model="form.favicon_url"
+                kind="favicon"
+                label="Favicon"
+                hint="Square browser-tab icon · up to 1 MB · optional"
+                preview-class="size-11 rounded-lg object-cover"
+              />
+            </div>
 
             <div class="sm:col-span-2 rounded-2xl border border-ink-900/10 p-4 shadow-sm" :style="{ backgroundColor: `${form.secondary_color}0d` }">
               <p class="text-[9.5px] font-semibold tracking-[0.16em] uppercase" :style="{ color: form.primary_color }">

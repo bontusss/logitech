@@ -3,7 +3,6 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -15,7 +14,9 @@ import (
 
 	"github.com/bol-platform/backend/internal/auth"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
+	"github.com/bol-platform/backend/internal/files"
 	"github.com/bol-platform/backend/internal/service"
+	"github.com/bol-platform/backend/internal/storage"
 	"github.com/bol-platform/backend/internal/turnstile"
 )
 
@@ -26,12 +27,23 @@ var bookingPageSlugRepeatedHyphens = regexp.MustCompile(`-+`)
 func (a *API) publicConfig(c *gin.Context) {
 	// Browser map configuration. Keeping the provider id in the response lets
 	// the frontend swap tile/geocoding providers without changing this route.
+	uploads := gin.H{"enabled": false}
+	if a.svc != nil && a.svc.Files != nil && a.svc.Files.Enabled() {
+		// Package photos are uploaded straight to R2 with a presigned PUT.
+		uploads = gin.H{
+			"enabled":   true,
+			"max_bytes": 10 << 20,
+			"accepted":  []string{"image/png", "image/jpeg", "image/webp"},
+			"store":     "r2",
+		}
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"map": gin.H{
 			"provider": a.cfg.MapProvider,
 			"api_key":  a.cfg.GeoapifyAPIKey,
 			"style":    a.cfg.GeoapifyMapStyle,
 		},
+		"uploads": uploads,
 	})
 }
 
@@ -431,6 +443,7 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		WeightKg               float64  `json:"weight_kg" binding:"required,gt=0,lte=500"`
 		AdditionalInstructions string   `json:"additional_instructions" binding:"max=1000"`
 		PackagePhotoURL        string   `json:"package_photo_url" binding:"omitempty,max=1000"`
+		PackagePhotoFileID     string   `json:"package_photo_file_id" binding:"omitempty,uuid"`
 		PickupLatitude         *float64 `json:"pickup_latitude"`
 		PickupLongitude        *float64 `json:"pickup_longitude"`
 		DropoffLatitude        *float64 `json:"dropoff_latitude"`
@@ -569,12 +582,22 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	}
 
 	photoURL := strings.TrimSpace(req.PackagePhotoURL)
-	if photoURL != "" {
-		parsedURL, parseErr := url.Parse(photoURL)
-		if parseErr != nil || parsedURL.Scheme != "https" || parsedURL.Host != "res.cloudinary.com" {
+	if req.PackagePhotoFileID != "" {
+		fileID, parseErr := uuid.Parse(req.PackagePhotoFileID)
+		if parseErr != nil || a.svc.Files == nil {
 			fail(c, http.StatusBadRequest, "invalid_package_photo", "Upload the package photo using the booking page photo picker.")
 			return
 		}
+		file, fileErr := a.svc.Files.Get(c.Request.Context(), fileID)
+		if fileErr != nil || file.CompanyID == nil || *file.CompanyID != page.CompanyID ||
+			file.Kind != storage.KindPackagePhoto || file.Status != files.StatusUploaded {
+			fail(c, http.StatusBadRequest, "invalid_package_photo", "Upload the package photo using the booking page photo picker.")
+			return
+		}
+		photoURL = file.PublicURL
+	} else if photoURL != "" && (a.svc.Files == nil || !a.svc.Files.AcceptsUploadURL(photoURL)) {
+		fail(c, http.StatusBadRequest, "invalid_package_photo", "Upload the package photo using the booking page photo picker.")
+		return
 	}
 
 	trackingCode, _, err := auth.GenerateOpaqueToken()
@@ -635,7 +658,7 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		UserAgent:  c.Request.UserAgent(),
 	})
 	if customer != nil {
-		a.notifyBookingCreated(c.Request.Context(), customer.Email, customer.FullName, page.PublicName, delivery, page.Currency)
+		a.notifyBookingCreated(c.Request.Context(), customer.Email, stringValue(customer.Phone), customer.FullName, page.PublicName, delivery, page.Currency)
 	}
 	a.notifyProviderBookingRequest(c.Request.Context(), page.BusinessEmail, page.PublicName, delivery, page.Currency)
 	booking := gin.H{

@@ -2,10 +2,8 @@ package httpapi_test
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"io"
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -110,23 +108,12 @@ func TestCompanyProfileBrandingAndUploads(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
-	// A valid PNG uploads and is served back from the local upload directory.
-	pngBytes, err := base64.StdEncoding.DecodeString("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")
-	require.NoError(t, err)
-	rec = uploadBranding(t, env, owner.AccessToken, companyID, "logo", pngBytes)
-	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-	var uploaded struct {
-		Branding struct {
-			LogoURL *string `json:"logo_url"`
-		} `json:"branding"`
-	}
-	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &uploaded))
-	require.NotNil(t, uploaded.Branding.LogoURL)
-	require.Contains(t, *uploaded.Branding.LogoURL, "/uploads/")
-
-	path := strings.TrimPrefix(*uploaded.Branding.LogoURL, "http://localhost:8080")
-	fileRec := do(t, env.router, http.MethodGet, path, "", "", nil)
-	require.Equal(t, http.StatusOK, fileRec.Code)
+	// Uploads are presigned against R2; without credentials the endpoint
+	// reports that uploads are unavailable instead of accepting a local file.
+	rec = do(t, env.router, http.MethodPost, "/api/v1/companies/me/uploads/branding", owner.AccessToken, companyID, map[string]any{
+		"kind": "logo", "filename": "logo.png", "content_type": "image/png", "size_bytes": 128,
+	})
+	require.Equal(t, http.StatusServiceUnavailable, rec.Code, rec.Body.String())
 
 	// Read-only roles cannot change the profile or branding.
 	staff := registerCustomer(t, env, "profile-staff@example.com")
@@ -135,26 +122,6 @@ func TestCompanyProfileBrandingAndUploads(t *testing.T) {
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 	rec = do(t, env.router, http.MethodPatch, "/api/v1/companies/me/branding", staff.AccessToken, companyID, map[string]any{"primary_color": "#000000"})
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
-}
-
-func uploadBranding(t *testing.T, env *testEnv, token, companyID, kind string, content []byte) *httptest.ResponseRecorder {
-	t.Helper()
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
-	require.NoError(t, writer.WriteField("kind", kind))
-	part, err := writer.CreateFormFile("file", "brand.png")
-	require.NoError(t, err)
-	_, err = part.Write(content)
-	require.NoError(t, err)
-	require.NoError(t, writer.Close())
-
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/companies/me/branding/upload", &body)
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("X-Company-Id", companyID)
-	rec := httptest.NewRecorder()
-	env.router.ServeHTTP(rec, req)
-	return rec
 }
 
 func TestBranchAccessAndCrossCompanyIsolation(t *testing.T) {

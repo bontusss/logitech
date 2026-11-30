@@ -232,5 +232,7 @@ function bookingDetail(booking: CustomerBooking) {
         </section>
       </aside>
     </div>
+
+    <RoadmapComingSoon audience="shipper" class="mt-5" />
   </div>
 </template>

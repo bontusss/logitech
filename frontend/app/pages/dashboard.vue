@@ -813,5 +813,7 @@ const analyticsPath = computed(() =>
         </div>
       </div>
     </template>
+
+    <RoadmapComingSoon audience="provider" class="mt-5" />
   </div>
 </template>

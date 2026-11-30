@@ -8,6 +8,9 @@ const links = [
   { label: 'Send a package', to: '/#rate-search' },
   { label: 'How it works', to: '/#how-it-works' },
   { label: 'For logistics businesses', to: '/for-logistics-businesses' },
+  { label: 'FAQ', to: '/faq' },
+  { label: 'Privacy', to: '/privacy' },
+  { label: 'Terms', to: '/terms' },
 ]
 
 watch(

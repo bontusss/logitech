@@ -98,7 +98,6 @@ func newTestEnv(t *testing.T) *testEnv {
 		RefreshTTL:    24 * time.Hour,
 		CORSOrigins:   []string{"http://localhost:3000"},
 		ExposeDevKeys: true,
-		UploadDir:     filepath.Join(t.TempDir(), "uploads"),
 		APIPublicURL:  "http://localhost:8080",
 		AppDomain:     "localhost",
 	}
@@ -276,7 +275,7 @@ func TestMemberPermissionsAreEnforced(t *testing.T) {
 	require.NotEqual(t, uuid.Nil, memberID)
 }
 
-func TestCompanyVerificationRequiresVerifiedEmailAndWhatsApp(t *testing.T) {
+func TestCompanyVerificationRequiresVerifiedEmailButNotWhatsApp(t *testing.T) {
 	env := newTestEnv(t)
 	owner := registerCompany(t, env, "Verify Freight", "verify@example.com")
 	companyID := owner.Companies[0].CompanyID
@@ -290,24 +289,14 @@ func TestCompanyVerificationRequiresVerifiedEmailAndWhatsApp(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
-	rec = do(t, env.router, http.MethodPost, "/api/v1/companies/me/submit-verification", owner.AccessToken, companyID, nil)
-	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
-	require.Contains(t, rec.Body.String(), "whatsapp_unverified")
-
+	// WhatsApp verification is optional and must not block review.
 	_, err := env.pool.Exec(t.Context(), `
-		INSERT INTO user_phone_verifications
-			(user_id, phone, token_hash, expires_at, verified_at, last_sent_at, window_started_at)
-		VALUES ($1, '+2348000000000', '', now() + interval '10 minutes', now(), now(), now())`,
-		owner.User.ID)
-	require.NoError(t, err)
-
-	// CAC alignment is part of verification since migration 7.
-	_, err = env.pool.Exec(t.Context(), `
 		UPDATE companies SET cac_business_name = 'Verify Freight Limited' WHERE id = $1`, companyID)
 	require.NoError(t, err)
 
 	rec = do(t, env.router, http.MethodPost, "/api/v1/companies/me/submit-verification", owner.AccessToken, companyID, nil)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.NotContains(t, rec.Body.String(), "whatsapp_unverified")
 
 	var body struct {
 		Company struct {

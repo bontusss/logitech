@@ -10,15 +10,15 @@ const columns = [
     links: [
       { label: 'Compare delivery options', to: '/#rate-search' },
       { label: 'How it works', to: '/#how-it-works' },
-      { label: 'Questions & answers', to: '/#faq' },
+      { label: 'Questions & answers', to: '/faq' },
     ],
   },
   {
     title: 'For logistics businesses',
     links: [
       { label: 'Explore the platform', to: '/for-logistics-businesses' },
-      { label: 'Branches & staff', to: '/for-logistics-businesses#business' },
-      { label: 'Rates & routes', to: '/for-logistics-businesses#features' },
+      { label: 'Branches & staff', to: '/for-logistics-businesses#features' },
+      { label: 'Rates & routes', to: '/for-logistics-businesses#pricing' },
       { label: 'Book a demo', to: demoUrl.value },
     ],
   },
@@ -27,24 +27,25 @@ const columns = [
     links: [
       { label: 'Logistics businesses', to: '/for-logistics-businesses' },
       { label: 'Sign in', to: '/login' },
+      { label: 'Register your company', to: '/register?mode=company' },
       { label: 'Contact', to: 'mailto:hello@basedonlogistics.com' },
     ],
   },
   {
     title: 'Help',
     links: [
-      { label: 'FAQ', to: '#faq' },
+      { label: 'FAQ', to: '/faq' },
       { label: 'Support', to: 'mailto:hello@basedonlogistics.com' },
-      { label: 'Terms of Service', to: '#' },
-      { label: 'Privacy Policy', to: '#' },
+      { label: 'Terms of Service', to: '/terms' },
+      { label: 'Privacy Policy', to: '/privacy' },
     ],
   },
 ]
 
 const socials = [
-  { label: 'X', to: '#', icon: Twitter },
-  { label: 'LinkedIn', to: '#', icon: Linkedin },
-  { label: 'Instagram', to: '#', icon: Instagram },
+  { label: 'X', to: 'https://x.com', icon: Twitter },
+  { label: 'LinkedIn', to: 'https://linkedin.com/company/bol-platform', icon: Linkedin },
+  { label: 'Instagram', to: 'https://instagram.com/bol_platform', icon: Instagram },
 ]
 </script>
 
@@ -82,7 +83,7 @@ const socials = [
               v-for="social in socials"
               :key="social.label"
               :href="social.to"
-              :aria-label="`${social.label} (placeholder)`"
+              :aria-label="`${social.label} (opens in new tab)`"
               class="flex size-9 items-center justify-center rounded-xl border border-white/12 bg-white/5 text-white/50 transition hover:-translate-y-0.5 hover:border-accent-500/50 hover:bg-accent-500/15 hover:text-white"
             >
               <component :is="social.icon" :size="15" />
@@ -98,10 +99,7 @@ const socials = [
             </p>
             <ul class="mt-4 space-y-2.5">
               <li v-for="link in column.links" :key="link.label">
-                <NuxtLink
-                  :to="link.to"
-                  class="text-[13px] text-white/55 transition hover:text-white"
-                >{{ link.label }}</NuxtLink>
+                <NuxtLink :to="link.to" class="text-[13px] text-white/55 transition hover:text-white">{{ link.label }}</NuxtLink>
               </li>
             </ul>
           </div>
@@ -115,8 +113,8 @@ const socials = [
           © {{ year }} based on logistics (BOL). All rights reserved.
         </p>
         <div class="flex items-center gap-4 text-[12.5px] text-white/35">
-          <a href="#" class="transition hover:text-white">Terms</a>
-          <a href="#" class="transition hover:text-white">Privacy</a>
+          <a href="/terms" class="transition hover:text-white">Terms</a>
+          <a href="/privacy" class="transition hover:text-white">Privacy</a>
           <AppButton to="#top" variant="ghost" size="sm" class="rounded-full border border-white/10 text-white/55 hover:bg-white/10 hover:text-white">
             Back to top
             <ArrowRight :size="13" class="-rotate-90" />

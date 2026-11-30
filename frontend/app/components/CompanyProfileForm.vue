@@ -28,7 +28,7 @@ const form = reactive({
   twitter_url: '',
   linkedin_url: '',
   year_established: '' as string | number,
-  photos: '',
+  photos: [] as string[],
 })
 const hours = ref<OperatingHours>({})
 const saving = ref(false)
@@ -52,7 +52,7 @@ watch(
       twitter_url: company.twitter_url ?? '',
       linkedin_url: company.linkedin_url ?? '',
       year_established: company.year_established ?? '',
-      photos: (company.photo_urls ?? []).join('\n'),
+      photos: [...(company.photo_urls ?? [])],
     })
     hours.value = company.operating_hours ?? {}
   },
@@ -88,10 +88,7 @@ async function save() {
         twitter_url: form.twitter_url.trim(),
         linkedin_url: form.linkedin_url.trim(),
         year_established: form.year_established === '' ? 0 : Number(form.year_established),
-        photo_urls: form.photos
-          .split('\n')
-          .map((value) => value.trim())
-          .filter(Boolean),
+        photo_urls: form.photos,
         operating_hours: hours.value,
       },
     })
@@ -250,17 +247,9 @@ async function save() {
           class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500 disabled:bg-slate-50 disabled:text-ink-900/45"
         />
       </label>
-      <label class="block sm:col-span-2">
-        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Company photos</span>
-        <textarea
-          v-model="form.photos"
-          rows="3"
-          :disabled="!canEdit"
-          class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500 disabled:bg-slate-50 disabled:text-ink-900/45"
-          placeholder="One https image link per line, up to 8 photos."
-        />
-        <span class="mt-1 block text-[10px] text-ink-900/35">Use https image links (for example Cloudinary or your website).</span>
-      </label>
+      <div class="block sm:col-span-2">
+        <CompanyPhotoUploader v-model="form.photos" :disabled="!canEdit" />
+      </div>
     </div>
 
     <div class="mt-5">

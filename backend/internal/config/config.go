@@ -23,7 +23,6 @@ type Config struct {
 	CORSOrigins                []string
 	CookieSecure               bool
 	ExposeDevKeys              bool
-	UploadDir                  string
 	APIPublicURL               string
 	AppDomain                  string
 	MapProvider                string
@@ -38,21 +37,50 @@ type Config struct {
 	PlunkWebhookSecret         string
 	EmailRetryLimit            int
 	EmailFailureAlertThreshold int
-	WhatsAppAccessToken        string
-	WhatsAppPhoneNumberID      string
-	WhatsAppGraphAPIVersion    string
-	WhatsAppOTPTemplate        string
-	WhatsAppTemplateLanguage   string
-	GoogleClientID             string
-	GoogleClientSecret         string
-	GoogleRedirectURI          string
-	TurnstileSecret            string
-	TurnstileHostnames         []string
-	BachsSecretKey             string
-	BachsAPIBase               string
-	BachsWebhookSecret         string
-	BillingGraceDays           int
-	BillingReminderDays        int
+	// WhatsApp notifications. Provider selects meta or waha; the remaining
+	// fields are provider-specific and read from the environment.
+	WhatsAppProvider          string
+	WhatsAppRetryLimit        int
+	WhatsAppRetryBaseDelay    time.Duration
+	WhatsAppBookingTemplate   string
+	WhatsAppDeliveryTemplate  string
+	WhatsAppAccessToken       string
+	WhatsAppPhoneNumberID     string
+	WhatsAppGraphAPIVersion   string
+	WhatsAppOTPTemplate       string
+	WhatsAppTemplateLanguage  string
+	WhatsAppMetaAppSecret     string
+	WhatsAppMetaVerifyToken   string
+	WhatsAppWAHABaseURL       string
+	WhatsAppWAHAAPIKey        string
+	WhatsAppWAHASession       string
+	WhatsAppWAHAWebhookSecret string
+	GoogleClientID            string
+	GoogleClientSecret        string
+	GoogleRedirectURI         string
+	TurnstileSecret           string
+	TurnstileHostnames        []string
+	BachsSecretKey            string
+	BachsAPIBase              string
+	BachsWebhookSecret        string
+	BillingGraceDays          int
+	BillingReminderDays       int
+
+	// Cloudflare R2 object storage (S3-compatible). Uploads stay disabled
+	// until every credential is present.
+	R2AccountID       string
+	R2AccessKeyID     string
+	R2SecretAccessKey string
+	R2Bucket          string
+	R2Endpoint        string
+	R2PublicBaseURL   string
+	R2PresignTTL      time.Duration
+}
+
+// R2Configured reports whether object storage has complete credentials.
+func (c *Config) R2Configured() bool {
+	return c != nil && c.R2AccountID != "" && c.R2AccessKeyID != "" &&
+		c.R2SecretAccessKey != "" && c.R2Bucket != ""
 }
 
 const devJWTSecret = "dev-only-jwt-secret-change-before-production"
@@ -69,8 +97,14 @@ func Load() (*Config, error) {
 		JWTSecret:                  os.Getenv("JWT_SECRET"),
 		AccessTTL:                  durationEnv("ACCESS_TOKEN_TTL", 15*time.Minute),
 		RefreshTTL:                 durationEnv("REFRESH_TOKEN_TTL", 30*24*time.Hour),
-		UploadDir:                  getenv("UPLOAD_DIR", "uploads"),
 		APIPublicURL:               getenv("API_PUBLIC_URL", "http://localhost:8080"),
+		R2AccountID:                strings.TrimSpace(os.Getenv("R2_ACCOUNT_ID")),
+		R2AccessKeyID:              strings.TrimSpace(os.Getenv("R2_ACCESS_KEY_ID")),
+		R2SecretAccessKey:          strings.TrimSpace(os.Getenv("R2_SECRET_ACCESS_KEY")),
+		R2Bucket:                   strings.TrimSpace(os.Getenv("R2_BUCKET")),
+		R2Endpoint:                 strings.TrimRight(strings.TrimSpace(os.Getenv("R2_ENDPOINT")), "/"),
+		R2PublicBaseURL:            strings.TrimRight(strings.TrimSpace(os.Getenv("R2_PUBLIC_BASE_URL")), "/"),
+		R2PresignTTL:               durationEnv("R2_PRESIGN_TTL", 15*time.Minute),
 		AppDomain:                  getenv("APP_DOMAIN", "localhost"),
 		MapProvider:                getenv("MAP_PROVIDER", "geoapify"),
 		GeoapifyAPIKey:             strings.TrimSpace(os.Getenv("GEOAPIFY_API_KEY")),
@@ -84,11 +118,22 @@ func Load() (*Config, error) {
 		PlunkWebhookSecret:         strings.TrimSpace(os.Getenv("PLUNK_WEBHOOK_SECRET")),
 		EmailRetryLimit:            intEnv("EMAIL_RETRY_LIMIT", 5, 20),
 		EmailFailureAlertThreshold: intEnv("EMAIL_FAILURE_ALERT_THRESHOLD", 5, 100000),
-		WhatsAppAccessToken:        os.Getenv("WHATSAPP_ACCESS_TOKEN"),
-		WhatsAppPhoneNumberID:      os.Getenv("WHATSAPP_PHONE_NUMBER_ID"),
+		WhatsAppProvider:           strings.ToLower(getenv("WHATSAPP_PROVIDER", "meta")),
+		WhatsAppRetryLimit:         intEnv("WHATSAPP_RETRY_LIMIT", 2, 10),
+		WhatsAppRetryBaseDelay:     durationEnv("WHATSAPP_RETRY_BASE_DELAY", time.Second),
+		WhatsAppBookingTemplate:    strings.TrimSpace(os.Getenv("WHATSAPP_TEMPLATE_BOOKING")),
+		WhatsAppDeliveryTemplate:   strings.TrimSpace(os.Getenv("WHATSAPP_TEMPLATE_DELIVERY")),
+		WhatsAppAccessToken:        strings.TrimSpace(os.Getenv("WHATSAPP_ACCESS_TOKEN")),
+		WhatsAppPhoneNumberID:      strings.TrimSpace(os.Getenv("WHATSAPP_PHONE_NUMBER_ID")),
 		WhatsAppGraphAPIVersion:    getenv("WHATSAPP_GRAPH_API_VERSION", "v23.0"),
 		WhatsAppOTPTemplate:        getenv("WHATSAPP_OTP_TEMPLATE", "bol_phone_verification"),
 		WhatsAppTemplateLanguage:   getenv("WHATSAPP_TEMPLATE_LANGUAGE", "en_US"),
+		WhatsAppMetaAppSecret:      strings.TrimSpace(os.Getenv("WHATSAPP_META_APP_SECRET")),
+		WhatsAppMetaVerifyToken:    strings.TrimSpace(os.Getenv("WHATSAPP_META_VERIFY_TOKEN")),
+		WhatsAppWAHABaseURL:        strings.TrimRight(strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_BASE_URL")), "/"),
+		WhatsAppWAHAAPIKey:         strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_API_KEY")),
+		WhatsAppWAHASession:        getenv("WHATSAPP_WAHA_SESSION", "default"),
+		WhatsAppWAHAWebhookSecret:  strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_WEBHOOK_SECRET")),
 		GoogleClientID:             strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
 		GoogleClientSecret:         strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
 		GoogleRedirectURI:          strings.TrimSpace(os.Getenv("GOOGLE_REDIRECT_URI")),
@@ -164,6 +209,11 @@ func Load() (*Config, error) {
 	}
 	if (cfg.PlunkSecretKey == "") != (cfg.PlunkFromEmail == "") {
 		return nil, fmt.Errorf("PLUNK_SECRET_KEY and PLUNK_FROM_EMAIL must be configured together")
+	}
+	switch cfg.WhatsAppProvider {
+	case "meta", "waha":
+	default:
+		return nil, fmt.Errorf("WHATSAPP_PROVIDER must be %q or %q", "meta", "waha")
 	}
 
 	origins := []string{cfg.AppURL, "http://localhost:3000", "http://127.0.0.1:3000"}

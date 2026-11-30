@@ -22,7 +22,9 @@ import (
 	"github.com/bol-platform/backend/internal/billing"
 	"github.com/bol-platform/backend/internal/config"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
+	"github.com/bol-platform/backend/internal/files"
 	"github.com/bol-platform/backend/internal/mailer"
+	"github.com/bol-platform/backend/internal/whatsapp"
 )
 
 var (
@@ -50,7 +52,8 @@ type Service struct {
 	Redis    *redis.Client
 	Cfg      *config.Config
 	Mailer   mailer.Mailer
-	WhatsApp WhatsAppSender
+	WhatsApp whatsapp.Notifier
+	Files    *files.Service
 	Log      *slog.Logger
 	Billing  *billing.Service
 }

@@ -143,7 +143,7 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
         @click="mode = 'customer'"
       >
         <ShoppingBag :size="14" />
-        Marketplace customer
+        Shipper
       </button>
       <button
         type="button"

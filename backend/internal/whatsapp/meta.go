@@ -11,6 +11,9 @@ import (
 	"time"
 )
 
+// MetaClient talks to the WhatsApp Cloud API. It is the same integration BOL
+// already ships; SendVerificationCode keeps its original behaviour while
+// SendTemplate adds the generic path the MetaProvider uses.
 type MetaClient struct {
 	AccessToken   string
 	PhoneNumberID string
@@ -21,51 +24,62 @@ type MetaClient struct {
 	Client        *http.Client
 }
 
+type metaTemplateParameter struct {
+	Type string `json:"type"`
+	Text string `json:"text"`
+}
+
+type metaTemplateComponent struct {
+	Type       string                  `json:"type"`
+	Parameters []metaTemplateParameter `json:"parameters"`
+}
+
+type metaMessagePayload struct {
+	MessagingProduct string `json:"messaging_product"`
+	RecipientType    string `json:"recipient_type"`
+	To               string `json:"to"`
+	Type             string `json:"type"`
+	Template         struct {
+		Name     string `json:"name"`
+		Language struct {
+			Code string `json:"code"`
+		} `json:"language"`
+		Components []metaTemplateComponent `json:"components"`
+	} `json:"template"`
+}
+
 func (m *MetaClient) SendVerificationCode(ctx context.Context, phone, code string) error {
+	_, err := m.SendTemplate(ctx, phone, m.Template, m.Language, []string{code})
+	return err
+}
+
+// SendTemplate sends an approved Cloud API template and returns the message id
+// that Meta reports in delivery-status webhooks.
+func (m *MetaClient) SendTemplate(ctx context.Context, phone, templateName, language string, params []string) (string, error) {
 	if m.AccessToken == "" || m.PhoneNumberID == "" {
-		return fmt.Errorf("whatsapp Cloud API is not configured")
+		return "", ErrNotConfigured
+	}
+	if strings.TrimSpace(templateName) == "" {
+		return "", ErrTemplateNotConfigured
 	}
 
-	payload := struct {
-		MessagingProduct string `json:"messaging_product"`
-		RecipientType    string `json:"recipient_type"`
-		To               string `json:"to"`
-		Type             string `json:"type"`
-		Template         struct {
-			Name     string `json:"name"`
-			Language struct {
-				Code string `json:"code"`
-			} `json:"language"`
-			Components []struct {
-				Type       string `json:"type"`
-				Parameters []struct {
-					Type string `json:"type"`
-					Text string `json:"text"`
-				} `json:"parameters"`
-			} `json:"components"`
-		} `json:"template"`
-	}{
+	payload := metaMessagePayload{
 		MessagingProduct: "whatsapp",
 		RecipientType:    "individual",
-		To:               strings.TrimPrefix(phone, "+"),
+		To:               strings.TrimPrefix(strings.TrimSpace(phone), "+"),
 		Type:             "template",
 	}
-	payload.Template.Name = m.Template
-	payload.Template.Language.Code = m.Language
-	payload.Template.Components = []struct {
-		Type       string `json:"type"`
-		Parameters []struct {
-			Type string `json:"type"`
-			Text string `json:"text"`
-		} `json:"parameters"`
-	}{{Type: "body", Parameters: []struct {
-		Type string `json:"type"`
-		Text string `json:"text"`
-	}{{Type: "text", Text: code}}}}
+	payload.Template.Name = templateName
+	payload.Template.Language.Code = language
+	parameters := make([]metaTemplateParameter, 0, len(params))
+	for _, param := range params {
+		parameters = append(parameters, metaTemplateParameter{Type: "text", Text: param})
+	}
+	payload.Template.Components = []metaTemplateComponent{{Type: "body", Parameters: parameters}}
 
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return fmt.Errorf("whatsapp: encode message: %w", err)
+		return "", fmt.Errorf("whatsapp: encode message: %w", err)
 	}
 	version := strings.Trim(m.APIVersion, "/")
 	if version == "" {
@@ -78,7 +92,7 @@ func (m *MetaClient) SendVerificationCode(ctx context.Context, phone, code strin
 	url := fmt.Sprintf("%s/%s/%s/messages", baseURL, version, m.PhoneNumberID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
-		return fmt.Errorf("whatsapp: create request: %w", err)
+		return "", fmt.Errorf("whatsapp: create request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+m.AccessToken)
 	req.Header.Set("Content-Type", "application/json")
@@ -88,13 +102,21 @@ func (m *MetaClient) SendVerificationCode(ctx context.Context, phone, code strin
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("whatsapp: send message: %w", err)
+		return "", fmt.Errorf("whatsapp: send message: %w", err)
 	}
 	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		detail, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return fmt.Errorf("whatsapp: unexpected status %d: %s", resp.StatusCode, strings.TrimSpace(string(detail)))
+		return "", &APIError{Provider: "meta", Status: resp.StatusCode, Body: strings.TrimSpace(string(raw))}
 	}
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-	return nil
+
+	var decoded struct {
+		Messages []struct {
+			ID string `json:"id"`
+		} `json:"messages"`
+	}
+	if err := json.Unmarshal(raw, &decoded); err != nil || len(decoded.Messages) == 0 {
+		return "", nil
+	}
+	return decoded.Messages[0].ID, nil
 }

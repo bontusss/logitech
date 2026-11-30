@@ -504,15 +504,8 @@ func (a *API) submitVerification(c *gin.Context) {
 		fail(c, http.StatusUnprocessableEntity, "email_unverified", "Verify the owner email before submitting the company for review.")
 		return
 	}
-	whatsAppVerified, err := a.svc.IsWhatsAppVerified(c.Request.Context(), owner.ID)
-	if err != nil {
-		a.handleServiceError(c, err)
-		return
-	}
-	if !whatsAppVerified {
-		fail(c, http.StatusUnprocessableEntity, "whatsapp_unverified", "Verify the owner's WhatsApp number before submitting the company for review.")
-		return
-	}
+	// WhatsApp verification is optional: the number is offered during
+	// onboarding for delivery notifications, but it does not block review.
 	if company.State == nil || company.City == nil || company.Address == nil ||
 		*company.State == "" || *company.City == "" || *company.Address == "" {
 		fail(c, http.StatusUnprocessableEntity, "profile_incomplete", "Add the company location before submitting for review.")

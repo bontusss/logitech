@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
@@ -17,6 +16,7 @@ import (
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/ratelimit"
 	"github.com/bol-platform/backend/internal/service"
+	"github.com/bol-platform/backend/internal/storage"
 	"github.com/bol-platform/backend/internal/turnstile"
 	"github.com/bol-platform/backend/internal/web"
 )
@@ -54,9 +54,6 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	_ = r.SetTrustedProxies(nil)
 	r.Use(gin.Recovery(), api.requestLogger(), api.securityHeaders(), api.cors(), api.originGuard())
 
-	_ = os.MkdirAll(cfg.UploadDir, 0o755)
-	r.Static("/uploads", cfg.UploadDir)
-
 	r.GET("/health", api.health)
 
 	v1 := r.Group("/api/v1")
@@ -90,6 +87,12 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	v1.POST("/webhooks/plunk", api.rateLimit("plunk-webhook", 240), api.plunkWebhook)
 	// Bachs payment/subscription webhooks are signature-verified before use.
 	v1.POST("/webhooks/bachs", api.rateLimit("bachs-webhook", 240), api.bachsWebhook)
+	// WhatsApp delivery-status webhooks. Both providers stay registered so
+	// switching provider is only an environment change; configure the one in
+	// use and leave the other unconfigured.
+	v1.GET("/webhooks/whatsapp/meta", api.verifyMetaWhatsAppWebhook)
+	v1.POST("/webhooks/whatsapp/meta", api.rateLimit("whatsapp-meta-webhook", 240), api.metaWhatsAppWebhook)
+	v1.POST("/webhooks/whatsapp/waha", api.rateLimit("whatsapp-waha-webhook", 240), api.wahaWhatsAppWebhook)
 	v1.GET("/billing/plans", api.billingPlans)
 
 	marketplace := v1.Group("/marketplace")
@@ -100,6 +103,8 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	marketplace.POST("/search", api.rateLimit("marketplace-search", 30), api.optionalAuth(), api.marketplaceSearch)
 	marketplace.GET("/quotes/:reference", api.rateLimit("marketplace-quote", 60), api.marketplaceQuote)
 	marketplace.POST("/quotes", api.rateLimit("marketplace-quote-select", 30), api.optionalAuth(), api.selectMarketplaceQuote)
+	v1.POST("/public/book/:slug/uploads", api.rateLimit("public-booking-upload", 20), api.presignPublicBookingUpload)
+	v1.POST("/public/book/:slug/uploads/:id/complete", api.rateLimit("public-booking-upload-complete", 30), api.completePublicBookingUpload)
 	v1.POST("/public/book/:slug/bookings", api.rateLimit("public-booking-create", 10), api.optionalAuth(), api.createPublicBooking)
 	v1.POST("/public/bookings/:reference/claim", api.rateLimit("public-booking-claim", 10), api.optionalAuth(), api.claimPublicBooking)
 	v1.GET("/public/riders/:token", api.rateLimit("driver-portal", 60), api.driverPortal)
@@ -168,7 +173,16 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	company.GET("/settings", api.getCompanySettings)
 	company.PATCH("/settings", api.requirePermission("company.settings.manage"), api.updateCompanySettings)
 	company.PATCH("/branding", api.requirePermission("branding.manage"), api.updateBranding)
-	company.POST("/branding/upload", api.requirePermission("branding.manage"), api.uploadBrandingImage)
+	// Uploads are presigned: the browser PUTs the file directly to R2 and only
+	// metadata reaches the API.
+	company.POST("/uploads/branding", api.requirePermission("branding.manage"),
+		api.presignCompanyUpload(storage.KindLogo, storage.KindFavicon, storage.KindBanner))
+	company.POST("/uploads", api.requirePermission("company.update"),
+		api.presignCompanyUpload(storage.KindCompanyPhoto, storage.KindAvatar, storage.KindPackagePhoto,
+			storage.KindDeliveryProof, storage.KindManifest, storage.KindInvoice, storage.KindDocument))
+	company.POST("/uploads/:id/complete", api.completeCompanyUpload)
+	company.DELETE("/uploads/:id", api.deleteCompanyUpload)
+	company.GET("/files/:id", api.companyFile)
 	company.POST("/submit-verification", api.requirePermission("company.update"), api.submitVerification)
 
 	company.GET("/subdomain", api.requirePermission("subdomain.manage"), api.getCompanySubdomain)
@@ -253,8 +267,7 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	r.NoRoute(func(c *gin.Context) {
 		requestPath := c.Request.URL.Path
 		if requestPath == "/api" || strings.HasPrefix(requestPath, "/api/") ||
-			requestPath == "/health" || strings.HasPrefix(requestPath, "/health/") ||
-			requestPath == "/uploads" || strings.HasPrefix(requestPath, "/uploads/") {
+			requestPath == "/health" || strings.HasPrefix(requestPath, "/health/") {
 			c.String(http.StatusNotFound, "404 page not found")
 			return
 		}

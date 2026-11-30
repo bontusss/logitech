@@ -6,8 +6,9 @@ const props = withDefaults(
     label: string
     explanation: string
     inverted?: boolean
+    soon?: boolean
   }>(),
-  { inverted: false },
+  { inverted: false, soon: false },
 )
 
 const open = ref(false)
@@ -47,6 +48,15 @@ function onPointerLeave(event: PointerEvent) {
         @keydown.esc="open = false"
       >
         <span class="text-[13px] leading-snug">{{ label }}</span>
+        <span
+          v-if="soon"
+          class="mt-px shrink-0 rounded-full border px-1.5 py-0.5 text-[8px] font-bold tracking-[0.08em] uppercase"
+          :class="props.inverted
+            ? 'border-accent-300/40 bg-accent-500/20 text-accent-200'
+            : 'border-accent-200 bg-accent-50 text-accent-700 dark:border-accent-400/25 dark:bg-accent-400/10 dark:text-accent-300'"
+        >
+          Soon
+        </span>
         <Info
           :size="12"
           class="mt-0.5 shrink-0 opacity-45 transition group-hover:opacity-90"

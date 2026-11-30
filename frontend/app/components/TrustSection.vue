@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import { BadgeCheck, CircleDollarSign, Clock3 } from 'lucide-vue-next'
+import { BadgeCheck, CircleDollarSign, MapPin } from 'lucide-vue-next'
 
 const benefits = [
   {
     icon: CircleDollarSign,
-    title: 'Know the price first',
-    body: 'Compare provider pricing before you decide where your package goes.',
+    title: 'Prices providers publish',
+    body: 'See the base price, included weight and extra-kilogram fee before you commit.',
     tone: 'accent' as const,
   },
   {
-    icon: Clock3,
-    title: 'Choose your pace',
-    body: 'Balance delivery speed against cost and pick the service that fits.',
+    icon: MapPin,
+    title: 'Pickup, or drop off',
+    body: 'Choose a door collection or a provider hub where that option is available.',
     tone: 'brand' as const,
   },
   {
     icon: BadgeCheck,
-    title: 'Book with confidence',
-    body: 'See who is handling your delivery and what to expect at each step.',
+    title: 'A record you can follow',
+    body: 'Every request gets a tracking code and a timeline the provider updates.',
     tone: 'success' as const,
   },
 ]

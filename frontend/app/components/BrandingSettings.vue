@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, ImagePlus, Loader2, Palette, Save } from 'lucide-vue-next'
+import { CircleAlert, Loader2, Palette, Save } from 'lucide-vue-next'
 import type { CompanyBranding } from '~/types/auth'
 
 const props = withDefaults(
@@ -30,7 +30,6 @@ const form = reactive({
   secondary_color: '#0a1220',
 })
 const saving = ref(false)
-const uploading = ref('')
 const error = ref('')
 
 watch(
@@ -80,28 +79,16 @@ async function save() {
   }
 }
 
-async function upload(kind: 'logo' | 'cover' | 'favicon', event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  error.value = ''
-  uploading.value = kind
-  try {
-    const body = new FormData()
-    body.append('kind', kind)
-    body.append('file', file)
-    const data = await api<{ branding: CompanyBranding }>('/companies/me/branding/upload', {
-      method: 'POST',
-      body,
-    })
-    notify(`${kind === 'cover' ? 'Cover image' : kind === 'favicon' ? 'Favicon' : 'Logo'} uploaded.`)
-    emit('updated', data.branding)
-  } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not upload that image.')
-  } finally {
-    uploading.value = ''
-    input.value = ''
-  }
+// Image uploads go straight to R2 and the API returns the updated branding.
+function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding }) {
+  if (!payload.branding) return
+  Object.assign(form, {
+    logo_url: payload.branding.logo_url ?? '',
+    favicon_url: payload.branding.favicon_url ?? '',
+    cover_image_url: payload.branding.cover_image_url ?? '',
+  })
+  notify(`${payload.file.kind === 'banner' ? 'Banner' : payload.file.kind === 'favicon' ? 'Favicon' : 'Logo'} uploaded.`)
+  emit('updated', payload.branding)
 }
 </script>
 
@@ -180,37 +167,33 @@ async function upload(kind: 'logo' | 'cover' | 'favicon', event: Event) {
             </div>
           </div>
 
-          <label v-if="canManage" class="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-ink-900/20 px-3 py-2 text-[11px] font-medium text-ink-900/55 transition hover:bg-canvas">
-            <ImagePlus :size="13" />
-            {{ uploading === 'logo' ? 'Uploading…' : 'Upload logo' }}
-            <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" :disabled="Boolean(uploading)" @change="upload('logo', $event)" />
-          </label>
-          <label v-if="canManage" class="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-ink-900/20 px-3 py-2 text-[11px] font-medium text-ink-900/55 transition hover:bg-canvas">
-            <ImagePlus :size="13" />
-            {{ uploading === 'cover' ? 'Uploading…' : 'Upload cover image' }}
-            <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" :disabled="Boolean(uploading)" @change="upload('cover', $event)" />
-          </label>
-          <label v-if="canManage" class="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-ink-900/20 px-3 py-2 text-[11px] font-medium text-ink-900/55 transition hover:bg-canvas">
-            <ImagePlus :size="13" />
-            {{ uploading === 'favicon' ? 'Uploading…' : 'Upload favicon' }}
-            <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" :disabled="Boolean(uploading)" @change="upload('favicon', $event)" />
-          </label>
+          <div v-if="canManage" class="space-y-3 border-t border-ink-900/8 pt-3">
+            <ImageUploadField
+              v-model="form.logo_url"
+              kind="logo"
+              label="Logo"
+              hint="PNG, JPG or WebP up to 5 MB · optional"
+              preview-class="size-12 rounded-lg object-cover"
+              @uploaded="onUpload"
+            />
+            <ImageUploadField
+              v-model="form.cover_image_url"
+              kind="banner"
+              label="Banner"
+              hint="Wide image for the public page header · up to 8 MB · optional"
+              preview-class="h-12 w-24 rounded-lg object-cover"
+              @uploaded="onUpload"
+            />
+            <ImageUploadField
+              v-model="form.favicon_url"
+              kind="favicon"
+              label="Favicon"
+              hint="Square icon for the browser tab · up to 1 MB · optional"
+              preview-class="size-10 rounded-lg object-cover"
+              @uploaded="onUpload"
+            />
+          </div>
         </div>
-      </div>
-
-      <div class="mt-5 grid gap-3 border-t border-ink-900/8 pt-4 sm:grid-cols-3">
-        <label class="block">
-          <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Logo URL</span>
-          <input v-model="form.logo_url" :disabled="!canManage" type="url" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-[11.5px] focus:border-brand-500 disabled:bg-slate-50" />
-        </label>
-        <label class="block">
-          <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Cover image URL</span>
-          <input v-model="form.cover_image_url" :disabled="!canManage" type="url" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-[11.5px] focus:border-brand-500 disabled:bg-slate-50" />
-        </label>
-        <label class="block">
-          <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Favicon URL</span>
-          <input v-model="form.favicon_url" :disabled="!canManage" type="url" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-[11.5px] focus:border-brand-500 disabled:bg-slate-50" />
-        </label>
       </div>
 
       <p v-if="error" role="alert" class="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700">
