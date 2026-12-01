@@ -4,14 +4,23 @@ import { ArrowRight, Menu, X } from 'lucide-vue-next'
 const open = ref(false)
 const route = useRoute()
 
-const links = [
+const isProviderPage = computed(() => route.path.startsWith('/for-logistics-businesses'))
+
+const links = computed(() => [
   { label: 'Send a package', to: '/#rate-search' },
   { label: 'How it works', to: '/#how-it-works' },
   { label: 'For logistics businesses', to: '/for-logistics-businesses' },
-  { label: 'FAQ', to: '/faq' },
-  { label: 'Privacy', to: '/privacy' },
-  { label: 'Terms', to: '/terms' },
-]
+  {
+    label: 'FAQ',
+    to: isProviderPage.value ? '/for-logistics-businesses#provider-faq' : '/#faq',
+  },
+])
+
+const primaryCta = computed(() =>
+  isProviderPage.value
+    ? { label: 'Get started free', to: '/register?mode=company' }
+    : { label: 'Compare rates', to: '/#rate-search' },
+)
 
 watch(
   () => route.fullPath,
@@ -38,7 +47,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <nav class="hidden items-center gap-1 lg:flex" aria-label="Primary">
         <NuxtLink
           v-for="link in links"
-          :key="link.to"
+          :key="link.label"
           :to="link.to"
           class="rounded-full px-3 py-2 text-[13px] font-medium text-ink-900/65 transition hover:bg-brand-50 hover:text-ink-900 dark:hover:bg-white/5"
         >
@@ -50,10 +59,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <ThemeToggle />
         <AppButton to="/login" variant="ghost">Sign in</AppButton>
         <NuxtLink
-          to="/#rate-search"
+          :to="primaryCta.to"
           class="inline-flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-[14px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(255,122,0,0.8)] transition hover:-translate-y-0.5 hover:bg-accent-400 hover:shadow-[0_16px_30px_-16px_rgba(255,122,0,0.9)]"
         >
-          Compare rates
+          {{ primaryCta.label }}
           <ArrowRight :size="15" />
         </NuxtLink>
       </div>
@@ -77,7 +86,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     <div v-show="open" id="mobile-menu" class="border-t border-ink-900/8 bg-canvas/95 backdrop-blur-xl lg:hidden">
       <nav class="mx-auto max-w-[1200px] px-5 py-3 sm:px-8" aria-label="Mobile">
         <ul class="divide-y divide-ink-900/6">
-          <li v-for="link in links" :key="link.to">
+          <li v-for="link in links" :key="link.label">
             <NuxtLink
               :to="link.to"
               class="flex items-center justify-between py-3 text-[15px] font-medium text-ink-900/80"
@@ -89,7 +98,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           </li>
         </ul>
         <div class="flex flex-col gap-2 pt-4 pb-2">
-          <AppButton to="/#rate-search" size="lg" block>Compare rates</AppButton>
+          <AppButton :to="primaryCta.to" size="lg" block>{{ primaryCta.label }}</AppButton>
           <AppButton to="/login" variant="secondary" size="lg" block>Sign in</AppButton>
         </div>
       </nav>

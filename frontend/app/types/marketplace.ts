@@ -28,6 +28,47 @@ export interface MarketplaceSearchPayload {
   sort?: 'cheapest' | 'fastest' | 'recommended' | 'rating' | 'pickup' | 'delivery'
 }
 
+export interface MarketplaceRoutePreview {
+  service_mode: 'pickup' | 'dropoff'
+  origin_zone_id: string
+  destination_zone_id: string
+  origin_label: string
+  destination_label: string
+  origin_lga: string
+  origin_state: string
+  destination_lga: string
+  destination_state: string
+}
+
+export interface MarketplaceCoverageProvider {
+  id: string
+  name: string
+  slug: string
+  logo_url: string
+  booking_slug: string
+  provider_rating: number
+  route_count: number
+  pickup_available: boolean
+  dropoff_available: boolean
+  dropoff_branches: string[]
+  estimated_pickup_hours: number | null
+  estimated_delivery_hours: number | null
+}
+
+export interface MarketplaceRouteCoverage {
+  route: {
+    origin_state: string
+    origin_city: string
+    destination_state: string
+    destination_city: string
+  }
+  providers: MarketplaceCoverageProvider[]
+  meta: {
+    provider_count: number
+    route_count: number
+  }
+}
+
 export interface MarketplaceQuote {
   quote_reference: string
   provider_id: string

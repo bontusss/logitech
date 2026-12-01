@@ -81,6 +81,7 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	v1.GET("/public/book/:slug/zone-routes", api.rateLimit("public-booking-zone-routes", 60), api.publicBookingZoneRoutes)
 	v1.GET("/public/zones", api.rateLimit("public-zones", 120), api.listGeoZones)
 	v1.GET("/public/zones/reachable", api.rateLimit("public-reachable-zones", 120), api.listReachableZones)
+	v1.GET("/public/marketplace/coverage", api.rateLimit("public-marketplace-coverage", 120), api.marketplaceCoverage)
 	v1.GET("/public/zones/dropoff-destinations", api.rateLimit("public-dropoff-zones", 120), api.listDropoffDestinationZones)
 	v1.POST("/public/book/:slug/reviews", api.rateLimit("public-booking-review", 5), api.optionalAuth(), api.submitPublicReview)
 	// Plunk workflow webhooks keep delivery/bounce state in the email outbox.
@@ -152,6 +153,12 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 
 	admin := authed.Group("/admin", api.requirePlatformAdmin())
 	admin.GET("/overview", api.adminOverview)
+	admin.GET("/businesses", api.listAdminBusinesses)
+	admin.GET("/businesses/:id", api.adminBusinessDetail)
+	admin.POST("/businesses/:id/approve", api.approveProvider)
+	admin.POST("/businesses/:id/suspend", api.suspendBusiness)
+	admin.POST("/businesses/:id/activate", api.activateBusiness)
+	admin.POST("/businesses/:id/branches/:branchId/status", api.setAdminBranchStatus)
 	admin.GET("/emails", api.listEmailJobs)
 	admin.GET("/emails/stats", api.adminEmailStats)
 	admin.GET("/emails/settings", api.adminEmailSettings)

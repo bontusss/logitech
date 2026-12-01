@@ -62,6 +62,8 @@ func TestPlunkMailerUsesBrandedTemplatesAndCategorySenders(t *testing.T) {
 	require.NoError(t, plunk.SendPasswordReset(ctx, "person@example.com", "reset-token"))
 	require.NoError(t, plunk.SendInvitation(ctx, "person@example.com", "Aba Freight", "invite-token"))
 	require.NoError(t, plunk.SendProviderApproved(ctx, "person@example.com", "Ada Obi", "Aba Freight"))
+	require.NoError(t, plunk.SendProviderSuspended(ctx, "person@example.com", "Ada Obi", "Aba Freight"))
+	require.NoError(t, plunk.SendProviderReactivated(ctx, "person@example.com", "Ada Obi", "Aba Freight"))
 	require.NoError(t, plunk.SendDriverWelcome(ctx, "driver@example.com", "David Driver", "Aba Freight", "https://bol.example/rider/private-token"))
 	require.NoError(t, plunk.SendBookingConfirmation(ctx, "customer@example.com", BookingEmail{
 		FullName: "Ada Obi", ProviderName: "Aba Freight",
@@ -88,7 +90,7 @@ func TestPlunkMailerUsesBrandedTemplatesAndCategorySenders(t *testing.T) {
 	require.NoError(t, plunk.StartProviderOnboarding(ctx, "person@example.com", "Ada Obi", "Aba Freight"))
 	require.NoError(t, plunk.CompleteProviderOnboarding(ctx, "person@example.com"))
 
-	require.Len(t, sent, 9)
+	require.Len(t, sent, 11)
 	for _, message := range sent {
 		require.Contains(t, message.Body, BrandNavy)
 		require.Contains(t, message.Body, BrandOrange)
@@ -116,6 +118,17 @@ func TestPlunkMailerUsesBrandedTemplatesAndCategorySenders(t *testing.T) {
 
 	approved := bySubject["Aba Freight is approved on BOL"]
 	require.Equal(t, SupportEmail, approved.From.Email)
+
+	suspended := bySubject["Aba Freight has been suspended on BOL"]
+	require.Equal(t, SupportEmail, suspended.From.Email)
+	require.Contains(t, suspended.Body, "Marketplace operations are paused")
+	require.Contains(t, suspended.Body, "https://bol.example/dashboard/company")
+	require.Contains(t, suspended.Body, SupportEmail)
+
+	reactivated := bySubject["Aba Freight is active on BOL again"]
+	require.Equal(t, SupportEmail, reactivated.From.Email)
+	require.Contains(t, reactivated.Body, "has been reactivated on BOL")
+	require.Contains(t, reactivated.Body, "https://bol.example/dashboard/company")
 
 	driver := bySubject["Welcome to Aba Freight — your driver portal is ready"]
 	require.Equal(t, SupportEmail, driver.From.Email)

@@ -59,6 +59,141 @@ func (q *Queries) ApproveCompany(ctx context.Context, id uuid.UUID) (Company, er
 	return i, err
 }
 
+const getAdminBusinessDeliveryStats = `-- name: GetAdminBusinessDeliveryStats :one
+SELECT
+  count(*)::bigint AS booking_count,
+  count(*) FILTER (WHERE status = 'delivered')::bigint AS delivered_count,
+  count(*) FILTER (WHERE status IN ('assigned', 'picked_up', 'in_transit'))::bigint AS active_count,
+  count(*) FILTER (
+    WHERE request_status = 'pending' AND status NOT IN ('delivered', 'cancelled')
+  )::bigint AS pending_count
+FROM deliveries
+WHERE company_id = $1
+`
+
+type GetAdminBusinessDeliveryStatsRow struct {
+	BookingCount   int64 `json:"booking_count"`
+	DeliveredCount int64 `json:"delivered_count"`
+	ActiveCount    int64 `json:"active_count"`
+	PendingCount   int64 `json:"pending_count"`
+}
+
+func (q *Queries) GetAdminBusinessDeliveryStats(ctx context.Context, companyID uuid.UUID) (GetAdminBusinessDeliveryStatsRow, error) {
+	row := q.db.QueryRow(ctx, getAdminBusinessDeliveryStats, companyID)
+	var i GetAdminBusinessDeliveryStatsRow
+	err := row.Scan(
+		&i.BookingCount,
+		&i.DeliveredCount,
+		&i.ActiveCount,
+		&i.PendingCount,
+	)
+	return i, err
+}
+
+const listAdminBusinesses = `-- name: ListAdminBusinesses :many
+SELECT
+  c.id,
+  c.name,
+  c.slug,
+  c.business_email,
+  c.phone,
+  c.cac_business_name,
+  c.state,
+  c.city,
+  c.status,
+  c.onboarding_status,
+  c.verified_at,
+  c.created_at,
+  u.full_name AS owner_name,
+  u.email AS owner_email,
+  (SELECT count(*) FROM branches b
+    WHERE b.company_id = c.id AND b.deleted_at IS NULL)::bigint AS branch_count,
+  (SELECT count(*) FROM deliveries d
+    WHERE d.company_id = c.id)::bigint AS booking_count
+FROM companies c
+JOIN users u ON u.id = c.owner_user_id
+WHERE c.deleted_at IS NULL
+  AND ($1::text = ''
+    OR c.name ILIKE '%' || $1 || '%'
+    OR c.business_email::text ILIKE '%' || $1 || '%'
+    OR COALESCE(c.cac_business_name, '') ILIKE '%' || $1 || '%'
+    OR COALESCE(c.city, '') ILIKE '%' || $1 || '%'
+    OR COALESCE(c.state, '') ILIKE '%' || $1 || '%'
+    OR u.full_name ILIKE '%' || $1 || '%'
+    OR u.email::text ILIKE '%' || $1 || '%')
+  AND ($2::text = '' OR c.status = $2)
+ORDER BY
+  CASE c.status
+    WHEN 'under_review' THEN 0
+    WHEN 'pending' THEN 1
+    WHEN 'suspended' THEN 2
+    WHEN 'rejected' THEN 3
+    ELSE 4
+  END,
+  c.created_at DESC
+`
+
+type ListAdminBusinessesParams struct {
+	Search string `json:"search"`
+	Status string `json:"status"`
+}
+
+type ListAdminBusinessesRow struct {
+	ID               uuid.UUID  `json:"id"`
+	Name             string     `json:"name"`
+	Slug             string     `json:"slug"`
+	BusinessEmail    string     `json:"business_email"`
+	Phone            string     `json:"phone"`
+	CacBusinessName  *string    `json:"cac_business_name"`
+	State            *string    `json:"state"`
+	City             *string    `json:"city"`
+	Status           string     `json:"status"`
+	OnboardingStatus string     `json:"onboarding_status"`
+	VerifiedAt       *time.Time `json:"verified_at"`
+	CreatedAt        time.Time  `json:"created_at"`
+	OwnerName        string     `json:"owner_name"`
+	OwnerEmail       string     `json:"owner_email"`
+	BranchCount      int64      `json:"branch_count"`
+	BookingCount     int64      `json:"booking_count"`
+}
+
+func (q *Queries) ListAdminBusinesses(ctx context.Context, arg ListAdminBusinessesParams) ([]ListAdminBusinessesRow, error) {
+	rows, err := q.db.Query(ctx, listAdminBusinesses, arg.Search, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAdminBusinessesRow{}
+	for rows.Next() {
+		var i ListAdminBusinessesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Slug,
+			&i.BusinessEmail,
+			&i.Phone,
+			&i.CacBusinessName,
+			&i.State,
+			&i.City,
+			&i.Status,
+			&i.OnboardingStatus,
+			&i.VerifiedAt,
+			&i.CreatedAt,
+			&i.OwnerName,
+			&i.OwnerEmail,
+			&i.BranchCount,
+			&i.BookingCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCustomerAccounts = `-- name: ListCustomerAccounts :many
 SELECT
   id, email, full_name, phone, status, email_verified_at, created_at, last_login_at
@@ -234,4 +369,60 @@ func (q *Queries) ListProviderCompanies(ctx context.Context) ([]ListProviderComp
 		return nil, err
 	}
 	return items, nil
+}
+
+const setCompanyStatus = `-- name: SetCompanyStatus :one
+UPDATE companies
+SET status = $1,
+    onboarding_status = $2,
+    verified_at = CASE
+      WHEN $1::text = 'verified' THEN COALESCE(verified_at, now())
+      ELSE verified_at
+    END,
+    updated_at = now()
+WHERE id = $3 AND deleted_at IS NULL
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls
+`
+
+type SetCompanyStatusParams struct {
+	Status           string    `json:"status"`
+	OnboardingStatus string    `json:"onboarding_status"`
+	ID               uuid.UUID `json:"id"`
+}
+
+func (q *Queries) SetCompanyStatus(ctx context.Context, arg SetCompanyStatusParams) (Company, error) {
+	row := q.db.QueryRow(ctx, setCompanyStatus, arg.Status, arg.OnboardingStatus, arg.ID)
+	var i Company
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.BusinessEmail,
+		&i.Phone,
+		&i.CacBusinessName,
+		&i.Country,
+		&i.State,
+		&i.City,
+		&i.Address,
+		&i.AcceptedItemCategories,
+		&i.ProhibitedItemCategories,
+		&i.Status,
+		&i.OnboardingStatus,
+		&i.OwnerUserID,
+		&i.VerifiedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.Description,
+		&i.CoverImageUrl,
+		&i.OperatingHours,
+		&i.WebsiteUrl,
+		&i.InstagramUrl,
+		&i.FacebookUrl,
+		&i.TwitterUrl,
+		&i.LinkedinUrl,
+		&i.YearEstablished,
+		&i.PhotoUrls,
+	)
+	return i, err
 }

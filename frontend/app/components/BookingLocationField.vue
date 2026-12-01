@@ -3,14 +3,18 @@ import { Check, Crosshair, Loader2, MapPin } from 'lucide-vue-next'
 
 export interface BookingLocation {
   address: string
-  latitude: number
-  longitude: number
+  latitude: number | null
+  longitude: number | null
 }
 
-const props = defineProps<{
-  label: string
-  modelValue: BookingLocation | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    label: string
+    modelValue: BookingLocation | null
+    allowFreeText?: boolean
+  }>(),
+  { allowFreeText: false },
+)
 const emit = defineEmits<{
   'update:modelValue': [value: BookingLocation | null]
 }>()
@@ -36,9 +40,21 @@ let suppressInputWatch = false
 
 onMounted(() => void loadMapProvider())
 
+const hasPin = computed(
+  () =>
+    props.modelValue !== null &&
+    props.modelValue.latitude !== null &&
+    props.modelValue.longitude !== null,
+)
+
 watch(input, (value) => {
   if (suppressInputWatch) return
-  emit('update:modelValue', null)
+  emit(
+    'update:modelValue',
+    props.allowFreeText && value.trim()
+      ? { address: value, latitude: null, longitude: null }
+      : null,
+  )
   error.value = ''
   suggestions.value = []
   open.value = false
@@ -175,8 +191,9 @@ function useCurrentLocation() {
       <Check v-else-if="modelValue" :size="15" class="absolute top-3.5 right-3 text-success-600" />
     </div>
     <div class="mt-1.5 flex items-center justify-between gap-2">
-      <p v-if="modelValue" class="text-[10px] font-medium text-success-700">Location verified · pin selected</p>
-      <p v-else class="text-[10px] text-slate-400">Choose a suggested place to set the map pin.</p>
+      <p v-if="hasPin" class="text-[10px] font-medium text-success-700">Location verified · pin selected</p>
+      <p v-else-if="modelValue?.address" class="text-[10px] font-medium text-accent-700">Address entered · exact pin is optional</p>
+      <p v-else class="text-[10px] text-slate-400">Choose a suggestion or type the address. A pin is optional.</p>
       <button
         type="button"
         class="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[var(--booking-primary)] disabled:opacity-50"
@@ -188,7 +205,10 @@ function useCurrentLocation() {
         Use my location
       </button>
     </div>
-    <div v-if="provider && modelValue" class="mt-2 space-y-1.5">
+    <div
+      v-if="provider && modelValue && modelValue.latitude !== null && modelValue.longitude !== null"
+      class="mt-2 space-y-1.5"
+    >
       <MapPinAdjuster
         :latitude="modelValue.latitude"
         :longitude="modelValue.longitude"

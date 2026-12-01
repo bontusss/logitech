@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowRight, BadgeCheck, PackageSearch, ShieldCheck, Sparkles } from 'lucide-vue-next'
 import type {
+  MarketplaceRouteCoverage,
+  MarketplaceRoutePreview,
   MarketplaceSearchPayload,
   MarketplaceSearchResponse,
 } from '~/types/marketplace'
@@ -11,7 +13,58 @@ const searchLoading = ref(false)
 const searchError = ref('')
 const searchResponse = ref<MarketplaceSearchResponse | null>(null)
 const searchPayload = ref<MarketplaceSearchPayload | null>(null)
+const routePreview = ref<MarketplaceRoutePreview | null>(null)
+const coverage = ref<MarketplaceRouteCoverage | null>(null)
+const coverageLoading = ref(false)
+const coverageError = ref('')
 let requestId = 0
+let routeRequestId = 0
+
+const searchStage = computed<'intro' | 'route' | 'results'>(() => {
+  if (searchResponse.value || searchLoading.value || searchError.value) return 'results'
+  if (routePreview.value) return 'route'
+  return 'intro'
+})
+
+async function loadCoverage(route: MarketplaceRoutePreview) {
+  const currentRequest = ++routeRequestId
+  coverageLoading.value = true
+  coverageError.value = ''
+  coverage.value = null
+  searchResponse.value = null
+  searchError.value = ''
+  try {
+    const params = new URLSearchParams({
+      service_mode: route.service_mode,
+      origin_zone_id: route.origin_zone_id,
+      destination_zone_id: route.destination_zone_id,
+    })
+    const response = await api<MarketplaceRouteCoverage>(
+      `/public/marketplace/coverage?${params.toString()}`,
+    )
+    if (currentRequest === routeRequestId) coverage.value = response
+  } catch (error: unknown) {
+    if (currentRequest === routeRequestId) {
+      coverageError.value = apiErrorMessage(error, 'Could not load route coverage.')
+    }
+  } finally {
+    if (currentRequest === routeRequestId) coverageLoading.value = false
+  }
+}
+
+function handleRoute(route: MarketplaceRoutePreview | null) {
+  routePreview.value = route
+  routeRequestId++
+  coverageLoading.value = false
+  coverage.value = null
+  coverageError.value = ''
+  searchResponse.value = null
+  searchPayload.value = null
+  searchError.value = ''
+  searchLoading.value = false
+  requestId++
+  if (route) void loadCoverage(route)
+}
 
 async function runSearch(payload: MarketplaceSearchPayload) {
   const currentRequest = ++requestId
@@ -79,13 +132,22 @@ async function runSearch(payload: MarketplaceSearchPayload) {
       </div>
 
       <div class="reveal reveal-2 mx-auto mt-9 grid max-w-[1080px] items-start gap-4 lg:grid-cols-2">
-        <ShippingRateSearch :loading="searchLoading" @search="runSearch" />
+        <ShippingRateSearch
+          :loading="searchLoading"
+          @route="handleRoute"
+          @search="runSearch"
+        />
         <div>
           <LiveRateComparison
             :loading="searchLoading"
             :error="searchError"
             :response="searchResponse"
             :search="searchPayload"
+            :stage="searchStage"
+            :route="routePreview"
+            :coverage="coverage"
+            :coverage-loading="coverageLoading"
+            :coverage-error="coverageError"
           />
           <div class="mt-4 flex flex-wrap items-center gap-2">
             <NuxtLink

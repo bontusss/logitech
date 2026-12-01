@@ -34,6 +34,71 @@ ORDER BY
   END,
   c.created_at DESC;
 
+-- name: ListAdminBusinesses :many
+SELECT
+  c.id,
+  c.name,
+  c.slug,
+  c.business_email,
+  c.phone,
+  c.cac_business_name,
+  c.state,
+  c.city,
+  c.status,
+  c.onboarding_status,
+  c.verified_at,
+  c.created_at,
+  u.full_name AS owner_name,
+  u.email AS owner_email,
+  (SELECT count(*) FROM branches b
+    WHERE b.company_id = c.id AND b.deleted_at IS NULL)::bigint AS branch_count,
+  (SELECT count(*) FROM deliveries d
+    WHERE d.company_id = c.id)::bigint AS booking_count
+FROM companies c
+JOIN users u ON u.id = c.owner_user_id
+WHERE c.deleted_at IS NULL
+  AND (sqlc.arg(search)::text = ''
+    OR c.name ILIKE '%' || sqlc.arg(search) || '%'
+    OR c.business_email::text ILIKE '%' || sqlc.arg(search) || '%'
+    OR COALESCE(c.cac_business_name, '') ILIKE '%' || sqlc.arg(search) || '%'
+    OR COALESCE(c.city, '') ILIKE '%' || sqlc.arg(search) || '%'
+    OR COALESCE(c.state, '') ILIKE '%' || sqlc.arg(search) || '%'
+    OR u.full_name ILIKE '%' || sqlc.arg(search) || '%'
+    OR u.email::text ILIKE '%' || sqlc.arg(search) || '%')
+  AND (sqlc.arg(status)::text = '' OR c.status = sqlc.arg(status))
+ORDER BY
+  CASE c.status
+    WHEN 'under_review' THEN 0
+    WHEN 'pending' THEN 1
+    WHEN 'suspended' THEN 2
+    WHEN 'rejected' THEN 3
+    ELSE 4
+  END,
+  c.created_at DESC;
+
+-- name: GetAdminBusinessDeliveryStats :one
+SELECT
+  count(*)::bigint AS booking_count,
+  count(*) FILTER (WHERE status = 'delivered')::bigint AS delivered_count,
+  count(*) FILTER (WHERE status IN ('assigned', 'picked_up', 'in_transit'))::bigint AS active_count,
+  count(*) FILTER (
+    WHERE request_status = 'pending' AND status NOT IN ('delivered', 'cancelled')
+  )::bigint AS pending_count
+FROM deliveries
+WHERE company_id = sqlc.arg(company_id);
+
+-- name: SetCompanyStatus :one
+UPDATE companies
+SET status = sqlc.arg(status),
+    onboarding_status = sqlc.arg(onboarding_status),
+    verified_at = CASE
+      WHEN sqlc.arg(status)::text = 'verified' THEN COALESCE(verified_at, now())
+      ELSE verified_at
+    END,
+    updated_at = now()
+WHERE id = sqlc.arg(id) AND deleted_at IS NULL
+RETURNING *;
+
 -- name: ApproveCompany :one
 UPDATE companies
 SET status = 'verified',

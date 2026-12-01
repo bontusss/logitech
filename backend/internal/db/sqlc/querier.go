@@ -70,6 +70,7 @@ type Querier interface {
 	DeleteRolePermissions(ctx context.Context, roleID uuid.UUID) error
 	ExpireMarketplaceQuotes(ctx context.Context) error
 	GetActiveCompanyMember(ctx context.Context, arg GetActiveCompanyMemberParams) (CompanyMember, error)
+	GetAdminBusinessDeliveryStats(ctx context.Context, companyID uuid.UUID) (GetAdminBusinessDeliveryStatsRow, error)
 	GetAnyCompanyMember(ctx context.Context, arg GetAnyCompanyMemberParams) (CompanyMember, error)
 	GetBookingForClaim(ctx context.Context, id uuid.UUID) (GetBookingForClaimRow, error)
 	GetBookingPageByCompany(ctx context.Context, companyID uuid.UUID) (BookingPage, error)
@@ -120,6 +121,7 @@ type Querier interface {
 	InsertMarketplaceQuote(ctx context.Context, arg InsertMarketplaceQuoteParams) (MarketplaceQuote, error)
 	InsertSavedQuote(ctx context.Context, arg InsertSavedQuoteParams) (CustomerSavedQuote, error)
 	LinkGoogleSubject(ctx context.Context, arg LinkGoogleSubjectParams) (User, error)
+	ListAdminBusinesses(ctx context.Context, arg ListAdminBusinessesParams) ([]ListAdminBusinessesRow, error)
 	ListBranchStaff(ctx context.Context, arg ListBranchStaffParams) ([]ListBranchStaffRow, error)
 	ListBranches(ctx context.Context, arg ListBranchesParams) ([]Branch, error)
 	ListBranchesForMember(ctx context.Context, arg ListBranchesForMemberParams) ([]Branch, error)
@@ -180,6 +182,7 @@ type Querier interface {
 	RevokeUserRefreshTokens(ctx context.Context, userID uuid.UUID) error
 	RotateRefreshToken(ctx context.Context, arg RotateRefreshTokenParams) error
 	SetBranchStatus(ctx context.Context, arg SetBranchStatusParams) (Branch, error)
+	SetCompanyStatus(ctx context.Context, arg SetCompanyStatusParams) (Company, error)
 	SetCompanyZoneRouteStatus(ctx context.Context, arg SetCompanyZoneRouteStatusParams) (PricingZoneRate, error)
 	SetDriverPortalTokenHash(ctx context.Context, arg SetDriverPortalTokenHashParams) error
 	SetDriverProfileStatus(ctx context.Context, arg SetDriverProfileStatusParams) (SetDriverProfileStatusRow, error)

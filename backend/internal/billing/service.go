@@ -110,96 +110,220 @@ func (s *Service) ListPlans(ctx context.Context, audience string, activeOnly boo
 	return plans, rows.Err()
 }
 
-// AdminSummary returns platform-wide analytics for the admin dashboard.
-func (s *Service) AdminSummary(ctx context.Context) (*AdminBillingSummary, error) {
-	var totalBusinesses int
-	var activeProviders int
-	var totalUsers int
-	var shipmentVolume int
-	var revenue int64
-	var activeSubs int
-	var pastDue int
+// AdminAnalytics returns platform-wide marketplace, revenue, growth and
+// operational statistics for the admin dashboard. from is inclusive and to is
+// exclusive, so callers can pass a date range without end-of-day ambiguity.
+// Counts come from the live tables rather than cached figures so the dashboard
+// can be trusted after an approval, booking or payment.
+func (s *Service) AdminAnalytics(ctx context.Context, from, to time.Time) (*AdminAnalytics, error) {
+	var analytics AdminAnalytics
 
-	// Total businesses (companies)
-	err := s.DB.QueryRow(ctx, `SELECT count(*) FROM companies`).Scan(&totalBusinesses)
-	if err != nil {
-		totalBusinesses = 0
+	// Short ranges get daily points, medium ranges weekly points, and longer
+	// ranges monthly points. This keeps the growth panel readable at any span.
+	days := int(to.Sub(from).Hours() / 24)
+	bucket := "month"
+	interval := "1 month"
+	switch {
+	case days <= 14:
+		bucket = "day"
+		interval = "1 day"
+	case days <= 120:
+		bucket = "week"
+		interval = "1 week"
 	}
 
-	// Active providers (verified companies with active subscriptions)
-	err = s.DB.QueryRow(ctx, `
-		SELECT count(*) FROM companies c
-		JOIN billing_subscriptions s ON s.company_id = c.id
-		WHERE c.status = 'verified' AND s.status = 'active'
-	`).Scan(&activeProviders)
-	if err != nil {
-		activeProviders = 0
+	analytics.Period = AdminAnalyticsPeriod{
+		From:   from.Format("2006-01-02"),
+		To:     to.AddDate(0, 0, -1).Format("2006-01-02"),
+		Bucket: bucket,
 	}
 
-	// Total registered active users
-	err = s.DB.QueryRow(ctx, `SELECT count(*) FROM users WHERE status = 'active'`).Scan(&totalUsers)
+	var deliveredInPeriod int
+	var cancelledInPeriod int
+	err := s.DB.QueryRow(ctx, `
+		SELECT
+			(SELECT count(*) FROM companies WHERE deleted_at IS NULL),
+			(SELECT count(*) FROM users
+				WHERE deleted_at IS NULL AND status = 'active' AND account_type <> 'platform'),
+			(SELECT count(*) FROM companies
+				WHERE deleted_at IS NULL AND status = 'verified'),
+			(SELECT count(*) FROM users
+				WHERE deleted_at IS NULL AND status = 'active' AND account_type = 'customer'),
+			(SELECT count(*) FROM deliveries
+				WHERE created_at >= $1 AND created_at < $2),
+			(SELECT COALESCE(sum(amount_paid), 0)::float8 FROM billing_invoices
+				WHERE status = 'paid' AND paid_at >= $1 AND paid_at < $2),
+			(SELECT count(*) FROM billing_subscriptions WHERE status = 'active'),
+			(SELECT count(*) FROM billing_subscriptions WHERE status IN ('past_due', 'unpaid')),
+			(SELECT count(*) FROM deliveries
+				WHERE request_status = 'pending' AND status NOT IN ('delivered', 'cancelled')),
+			(SELECT count(*) FROM deliveries
+				WHERE status IN ('assigned', 'picked_up', 'in_transit')),
+			(SELECT count(DISTINCT e.delivery_id) FROM delivery_timeline_events e
+				WHERE e.status = 'delivered' AND e.created_at >= $1 AND e.created_at < $2),
+			(SELECT count(DISTINCT e.delivery_id) FROM delivery_timeline_events e
+				WHERE e.status = 'cancelled' AND e.created_at >= $1 AND e.created_at < $2),
+			(SELECT count(*) FROM delivery_issues WHERE status = 'open'),
+			(SELECT COALESCE(sum(d.delivery_price_minor), 0)::float8 / 100.0 FROM deliveries d
+				WHERE d.status = 'delivered' AND EXISTS (
+					SELECT 1 FROM delivery_timeline_events e
+					WHERE e.delivery_id = d.id AND e.status = 'delivered'
+						AND e.created_at >= $1 AND e.created_at < $2
+				)),
+			(SELECT COALESCE(avg(d.delivery_price_minor), 0)::float8 / 100.0 FROM deliveries d
+				WHERE d.status = 'delivered' AND EXISTS (
+					SELECT 1 FROM delivery_timeline_events e
+					WHERE e.delivery_id = d.id AND e.status = 'delivered'
+						AND e.created_at >= $1 AND e.created_at < $2
+				))
+	`, from, to).Scan(
+		&analytics.Summary.BusinessCount,
+		&analytics.Summary.UserCount,
+		&analytics.Summary.ActiveProviderCount,
+		&analytics.Summary.ShipperCount,
+		&analytics.Summary.BookingCount,
+		&analytics.Summary.RevenueInPeriod,
+		&analytics.Summary.ActiveSubscriptionCount,
+		&analytics.Summary.PastDueSubscriptionCount,
+		&analytics.Operations.PendingRequests,
+		&analytics.Operations.ActiveDeliveries,
+		&deliveredInPeriod,
+		&cancelledInPeriod,
+		&analytics.Operations.OpenIssues,
+		&analytics.Operations.DeliveryValueInPeriod,
+		&analytics.Operations.AverageDeliveryPrice,
+	)
 	if err != nil {
-		totalUsers = 0
+		return nil, fmt.Errorf("load admin analytics: %w", err)
 	}
 
-	// Shipment volume this month (completed deliveries)
-	err = s.DB.QueryRow(ctx, `
-		SELECT count(*) FROM delivery_records
-		WHERE status = 'completed'
-		AND created_at >= date_trunc('month', now)
-	`).Scan(&shipmentVolume)
-	if err != nil {
-		shipmentVolume = 0
+	analytics.Operations.DeliveredInPeriod = deliveredInPeriod
+	analytics.Operations.CancelledInPeriod = cancelledInPeriod
+	if deliveredInPeriod+cancelledInPeriod > 0 {
+		analytics.Operations.CompletionRate = float64(deliveredInPeriod) /
+			float64(deliveredInPeriod+cancelledInPeriod) * 100
 	}
 
-	// Revenue from successful invoices this month
-	err = s.DB.QueryRow(ctx, `
-		SELECT COALESCE(sum(amount_paid), 0)::numeric
-		FROM billing_invoices
-		WHERE status = 'paid'
-		AND paid_at >= date_trunc('month', now)
-	`).Scan(&revenue)
+	rows, err := s.DB.Query(ctx, `
+		WITH bounds AS (
+			SELECT $1::timestamptz AS from_ts, $2::timestamptz AS to_ts
+		),
+		buckets AS (
+			SELECT
+				GREATEST(gs, b.from_ts) AS bucket_start,
+				LEAST(gs + $3::interval, b.to_ts) AS bucket_end
+			FROM bounds b
+			CROSS JOIN LATERAL generate_series(
+				CASE WHEN $4::text = 'month' THEN date_trunc('month', b.from_ts) ELSE b.from_ts END,
+				b.to_ts - interval '1 second',
+				$3::interval
+			) gs
+		)
+		SELECT
+			to_char(bucket_start, 'YYYY-MM-DD'),
+			(SELECT count(*) FROM companies c
+				WHERE c.deleted_at IS NULL
+					AND c.created_at >= bucket_start
+					AND c.created_at < bucket_end),
+			(SELECT count(*) FROM users u
+				WHERE u.deleted_at IS NULL AND u.account_type = 'customer'
+					AND u.created_at >= bucket_start
+					AND u.created_at < bucket_end),
+			(SELECT count(*) FROM deliveries d
+				WHERE d.created_at >= bucket_start
+					AND d.created_at < bucket_end),
+			(SELECT count(DISTINCT e.delivery_id) FROM delivery_timeline_events e
+				WHERE e.status = 'delivered'
+					AND e.created_at >= bucket_start
+					AND e.created_at < bucket_end),
+			(SELECT COALESCE(sum(bi.amount_paid), 0)::float8 FROM billing_invoices bi
+				WHERE bi.status = 'paid'
+					AND bi.paid_at >= bucket_start
+					AND bi.paid_at < bucket_end)
+		FROM buckets
+		ORDER BY bucket_start
+	`, from, to, interval, bucket)
 	if err != nil {
-		revenue = 0
+		return nil, fmt.Errorf("load admin growth: %w", err)
+	}
+	defer rows.Close()
+
+	analytics.Growth = make([]AdminGrowthPoint, 0, 12)
+	for rows.Next() {
+		var point AdminGrowthPoint
+		if err := rows.Scan(
+			&point.Start,
+			&point.BusinessCount,
+			&point.ShipperCount,
+			&point.BookingCount,
+			&point.DeliveredCount,
+			&point.Revenue,
+		); err != nil {
+			return nil, fmt.Errorf("scan admin growth: %w", err)
+		}
+		if start, err := time.Parse("2006-01-02", point.Start); err == nil {
+			switch bucket {
+			case "day":
+				point.Label = start.Format("2 Jan 2006")
+			case "week":
+				point.Label = "Wk of " + start.Format("2 Jan 2006")
+			default:
+				point.Label = start.Format("Jan 2006")
+			}
+		}
+		analytics.Growth = append(analytics.Growth, point)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read admin growth: %w", err)
 	}
 
-	// Active subscriptions (provider subscriptions currently active)
-	err = s.DB.QueryRow(ctx, `
-		SELECT count(*) FROM billing_subscriptions
-		WHERE provider = 'bachs' AND status = 'active'
-	`).Scan(&activeSubs)
-	if err != nil {
-		activeSubs = 0
-	}
-
-	// Past due subscriptions
-	err = s.DB.QueryRow(ctx, `
-		SELECT count(*) FROM billing_subscriptions
-		WHERE status IN ('past_due', 'unpaid')
-	`).Scan(&pastDue)
-	if err != nil {
-		pastDue = 0
-	}
-
-	return &AdminBillingSummary{
-		TotalBusinesses:     totalBusinesses,
-		ActiveProviders:     activeProviders,
-		TotalUsers:          totalUsers,
-		ShipmentVolume:      shipmentVolume,
-		MonthlyRevenue:      FormatMoney(revenue, "NGN"),
-		ActiveSubscriptions: activeSubs,
-		PastDueSubscriptions: pastDue,
-	}, err
+	return &analytics, nil
 }
 
-type AdminBillingSummary struct {
-	TotalBusinesses     int
-	ActiveProviders     int
-	TotalUsers          int
-	ShipmentVolume      int
-	MonthlyRevenue      string
-	ActiveSubscriptions int
-	PastDueSubscriptions int
+// AdminAnalytics is the platform-wide dashboard payload.
+type AdminAnalytics struct {
+	Period     AdminAnalyticsPeriod     `json:"period"`
+	Summary    AdminAnalyticsSummary    `json:"summary"`
+	Operations AdminAnalyticsOperations `json:"operations"`
+	Growth     []AdminGrowthPoint       `json:"growth"`
+}
+
+type AdminAnalyticsPeriod struct {
+	From   string `json:"from"`
+	To     string `json:"to"`
+	Bucket string `json:"bucket"`
+}
+
+type AdminAnalyticsSummary struct {
+	BusinessCount            int     `json:"business_count"`
+	UserCount                int     `json:"user_count"`
+	ActiveProviderCount      int     `json:"active_provider_count"`
+	ShipperCount             int     `json:"shipper_count"`
+	BookingCount             int     `json:"booking_count"`
+	RevenueInPeriod          float64 `json:"revenue_in_period"`
+	ActiveSubscriptionCount  int     `json:"active_subscription_count"`
+	PastDueSubscriptionCount int     `json:"past_due_subscription_count"`
+}
+
+type AdminAnalyticsOperations struct {
+	PendingRequests       int     `json:"pending_requests"`
+	ActiveDeliveries      int     `json:"active_deliveries"`
+	DeliveredInPeriod     int     `json:"delivered_in_period"`
+	CancelledInPeriod     int     `json:"cancelled_in_period"`
+	OpenIssues            int     `json:"open_issues"`
+	CompletionRate        float64 `json:"completion_rate"`
+	DeliveryValueInPeriod float64 `json:"delivery_value_in_period"`
+	AverageDeliveryPrice  float64 `json:"average_delivery_price"`
+}
+
+type AdminGrowthPoint struct {
+	Start          string  `json:"start"`
+	Label          string  `json:"label"`
+	BusinessCount  int     `json:"business_count"`
+	ShipperCount   int     `json:"shipper_count"`
+	BookingCount   int     `json:"booking_count"`
+	DeliveredCount int     `json:"delivered_count"`
+	Revenue        float64 `json:"revenue"`
 }
 
 // PlanByCode returns an active or inactive plan by its stable code.

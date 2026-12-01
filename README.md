@@ -378,18 +378,24 @@ the HttpOnly access cookie. Company routes accept `X-Company-Id`.
 | POST | `/invitations/:token/accept` | accept invitation (session optional) |
 | GET | `/public/branding` | host/query resolved public branding |
 | GET | `/public/companies/:subdomain` | public company profile |
+| GET | `/public/marketplace/coverage` | providers and route options for a pickup/drop-off lane; no prices until package details are supplied |
 | GET | `/public/manifest` | company-branded PWA manifest |
 
 ### Platform administration
 
 Platform routes require a signed-in account whose `account_type` is `platform`. `admin` and
-`super_admin` can approve providers; `support` is read-only. Creating admin accounts is
-restricted to `super_admin`.
+`super_admin` can approve, suspend and reactivate businesses and change branch status; `support`
+is read-only. Creating admin accounts is restricted to `super_admin`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/admin/overview` | customers, provider companies and admin accounts |
-| POST | `/admin/providers/:id/approve` | verify a provider company |
+| GET | `/admin/overview` | customers, provider companies, admin accounts and platform analytics; accepts optional `from` and `to` dates (`YYYY-MM-DD`, inclusive) |
+| GET | `/admin/businesses` | search and filter registered businesses with owner, branch and booking counts; accepts `q` and `status` |
+| GET | `/admin/businesses/:id` | business profile, owner, settings, branding, subdomain, branches, team and delivery stats |
+| POST | `/admin/businesses/:id/approve` | verify a business (alias: `/admin/providers/:id/approve`) |
+| POST | `/admin/businesses/:id/suspend` | suspend a business |
+| POST | `/admin/businesses/:id/activate` | reactivate a suspended business |
+| POST | `/admin/businesses/:id/branches/:branchId/status` | set a branch to `active` or `inactive` |
 | POST | `/admin/admins` | create an `admin` or `support` account (super admin only) |
 
 ### Company workspace

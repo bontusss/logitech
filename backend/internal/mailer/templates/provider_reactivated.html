@@ -1,0 +1,9 @@
+{{define "provider_reactivated"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;">Good news — <strong>{{.CompanyName}}</strong> has been reactivated on BOL. Your team can use the marketplace again, including your public booking page and incoming booking requests.</p>
+<p style="margin:0 0 24px;">Take a moment to check that your rates, routes and branches are up to date so shippers see the right information.</p>
+<p style="margin:0 0 24px;">
+  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Open your dashboard</a>
+</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">Questions? Reply to this email and our team will help.</p>
+{{end}}

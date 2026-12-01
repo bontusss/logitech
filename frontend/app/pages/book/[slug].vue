@@ -698,10 +698,6 @@ function nextStep() {
       error.value = 'Choose the hub option for this destination zone.'
       return
     }
-    if (!form.pickup || !form.dropoff) {
-      error.value = 'Choose both the pickup and delivery addresses from the map suggestions to confirm their pins.'
-      return
-    }
   } else if (currentStep.value === 1) {
     if (!form.category) {
       error.value = 'Choose a package type to continue.'
@@ -1296,7 +1292,7 @@ const bookingCode = computed(() => bookingReference.value
                   <span class="booking-icon-tile flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200"><MapPin :size="18" /></span>
                   <div>
                     <h2 class="text-[16px] font-bold tracking-tight">Where is it going?</h2>
-                    <p class="mt-1 text-[11.5px] leading-5 text-slate-500">Pick a destination zone this provider serves, then pin the actual pickup and delivery addresses.</p>
+                    <p class="mt-1 text-[11.5px] leading-5 text-slate-500">Pick a destination zone this provider serves. Exact addresses come later and map pins are optional.</p>
                   </div>
                 </div>
                 <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold tracking-wide text-slate-500 uppercase sm:inline dark:bg-white/10 dark:text-slate-300">Step 1 of 5</span>
@@ -1362,12 +1358,6 @@ const bookingCode = computed(() => bookingReference.value
                   </p>
                 </div>
 
-                <div class="booking-soft mt-4 space-y-4 rounded-2xl border p-3.5 sm:p-4">
-                  <BookingLocationField v-model="form.pickup" label="Actual pickup address" />
-                  <div class="h-px bg-slate-200 dark:bg-white/10" />
-                  <BookingLocationField v-model="form.dropoff" label="Actual delivery address" />
-                </div>
-
                 <div v-if="routeSelected" class="booking-soft mt-4 rounded-2xl border p-3.5 sm:p-4">
                   <p class="text-[11px] font-semibold text-slate-800 dark:text-slate-100">Route price</p>
                   <p class="mt-1 text-[10px] leading-5 text-slate-500">
@@ -1381,13 +1371,8 @@ const bookingCode = computed(() => bookingReference.value
               </template>
 
               <template v-else>
-                <div class="booking-soft mt-5 space-y-4 rounded-2xl border p-3.5 sm:p-4">
-                  <BookingLocationField v-model="form.pickup" label="Pickup location" />
-                  <div class="h-px bg-slate-200 dark:bg-white/10" />
-                  <BookingLocationField v-model="form.dropoff" label="Drop-off location" />
-                </div>
                 <div v-if="!routeLoadError" class="mt-4 flex items-start gap-2 rounded-xl bg-brand-50 px-3 py-2.5 text-[10.5px] leading-5 text-brand-700">
-                  <BadgeCheck :size="14" class="mt-0.5 shrink-0" /> This provider has not published zone routes yet. Search and select an address suggestion to verify each map pin.
+                  <BadgeCheck :size="14" class="mt-0.5 shrink-0" /> This provider has not published zone routes yet. You can continue with the city or add an exact address in the next steps.
                 </div>
               </template>
             </div>
@@ -1467,6 +1452,19 @@ const bookingCode = computed(() => bookingReference.value
                 </div>
                 <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold tracking-wide text-slate-500 uppercase sm:inline dark:bg-white/10 dark:text-slate-300">Step 3 of 5</span>
               </div>
+              <div class="booking-soft mt-5 space-y-4 rounded-2xl border p-3.5 sm:p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-[11px] font-semibold text-slate-800 dark:text-slate-100">Exact pickup and delivery addresses <span class="font-normal text-slate-400">· optional</span></p>
+                    <p class="mt-1 text-[10px] leading-4 text-slate-500">Add a map pin if you have one. You can continue with the route city if not.</p>
+                  </div>
+                  <MapPin :size="14" class="mt-0.5 shrink-0 text-slate-400" />
+                </div>
+                <BookingLocationField v-model="form.pickup" label="Pickup address" allow-free-text />
+                <div class="h-px bg-slate-200 dark:bg-white/10" />
+                <BookingLocationField v-model="form.dropoff" label="Delivery address" allow-free-text />
+              </div>
+
               <div class="mt-5 grid gap-5 md:grid-cols-2">
                 <section class="rounded-2xl border p-3.5 sm:p-4" :style="{ background: `${primary}0d`, borderColor: `${primary}26` }">
                   <p class="mb-3 inline-flex items-center gap-1.5 text-[11px] font-bold" :style="{ color: primary }"><Send :size="13" /> Sender</p>

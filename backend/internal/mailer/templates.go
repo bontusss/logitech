@@ -106,6 +106,18 @@ var emailDefinitions = map[string]emailDefinition{
 		body:      "provider_approved",
 		sender:    senderSupport,
 	},
+	"provider_suspended": {
+		subject:   "{{.CompanyName}} has been suspended on BOL",
+		preheader: "Marketplace operations are paused while the suspension is in place.",
+		body:      "provider_suspended",
+		sender:    senderSupport,
+	},
+	"provider_reactivated": {
+		subject:   "{{.CompanyName}} is active on BOL again",
+		preheader: "Your team can use the marketplace again.",
+		body:      "provider_reactivated",
+		sender:    senderSupport,
+	},
 	"driver_welcome": {
 		subject:   "Welcome to {{.CompanyName}} — your driver portal is ready",
 		preheader: "Your delivery assignments live in one private portal.",

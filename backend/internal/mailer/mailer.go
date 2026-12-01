@@ -49,6 +49,8 @@ type Mailer interface {
 	SendPasswordReset(ctx context.Context, to, token string) error
 	SendInvitation(ctx context.Context, to, companyName, token string) error
 	SendProviderApproved(ctx context.Context, to, fullName, companyName string) error
+	SendProviderSuspended(ctx context.Context, to, fullName, companyName string) error
+	SendProviderReactivated(ctx context.Context, to, fullName, companyName string) error
 	SendDriverWelcome(ctx context.Context, to, fullName, companyName, portalURL string) error
 	SendBookingConfirmation(ctx context.Context, to string, email BookingEmail) error
 	SendBookingRequestAlert(ctx context.Context, to string, email BookingRequestEmail) error
@@ -94,6 +96,16 @@ func (m *LogMailer) SendInvitation(_ context.Context, to, companyName, token str
 
 func (m *LogMailer) SendProviderApproved(_ context.Context, to, fullName, companyName string) error {
 	m.Logger.Info("provider approval email", "to", to, "name", fullName, "company", companyName)
+	return nil
+}
+
+func (m *LogMailer) SendProviderSuspended(_ context.Context, to, fullName, companyName string) error {
+	m.Logger.Warn("provider suspension email", "to", to, "name", fullName, "company", companyName)
+	return nil
+}
+
+func (m *LogMailer) SendProviderReactivated(_ context.Context, to, fullName, companyName string) error {
+	m.Logger.Info("provider reactivation email", "to", to, "name", fullName, "company", companyName)
 	return nil
 }
 
@@ -244,6 +256,24 @@ func (m *PlunkMailer) SendProviderApproved(ctx context.Context, to, fullName, co
 		CompanyName: companyName,
 		Link:        m.AppURL + "/dashboard/company",
 	}, "provider_approved")
+}
+
+func (m *PlunkMailer) SendProviderSuspended(ctx context.Context, to, fullName, companyName string) error {
+	return m.send(ctx, to, EmailData{
+		FullName:    fullName,
+		FirstName:   FirstName(fullName),
+		CompanyName: companyName,
+		Link:        m.AppURL + "/dashboard/company",
+	}, "provider_suspended")
+}
+
+func (m *PlunkMailer) SendProviderReactivated(ctx context.Context, to, fullName, companyName string) error {
+	return m.send(ctx, to, EmailData{
+		FullName:    fullName,
+		FirstName:   FirstName(fullName),
+		CompanyName: companyName,
+		Link:        m.AppURL + "/dashboard/company",
+	}, "provider_reactivated")
 }
 
 func (m *PlunkMailer) SendDriverWelcome(ctx context.Context, to, fullName, companyName, portalURL string) error {

@@ -301,3 +301,20 @@ export const HOME_FAQ_QUESTIONS = [
   'What happens after I submit a booking request?',
   'Who is responsible for a damaged or missing item?',
 ]
+
+/**
+ * Questions shown in the FAQ block on the provider landing page.
+ * Only answers that reflect shipped functionality belong here.
+ */
+export const PROVIDER_FAQ_QUESTIONS = [
+  'How does a logistics company join BOL?',
+  'What do I need before I can receive bookings?',
+  'How do zone routes work?',
+  'Can I choose the final price when I accept a request?',
+  'How do drivers receive assignments?',
+  'Can I have more than one branch or team member?',
+  'How much does BOL cost?',
+  'Is the delivery fee paid to BOL?',
+  'Does BOL verify my business documents automatically?',
+  'Can I cancel or change my plan?',
+]

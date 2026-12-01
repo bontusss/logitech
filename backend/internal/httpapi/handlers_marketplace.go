@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -343,6 +344,129 @@ func summarizeProviderRoutes(rows []db.ListMarketplaceProviderRoutesRow) (servic
 		})
 	}
 	return services, coverage, lanes
+}
+
+// marketplaceCoverage previews which providers and route options serve a lane.
+// It deliberately returns no prices: prices depend on package details and are
+// only quoted once the shipper has supplied them.
+func (a *API) marketplaceCoverage(c *gin.Context) {
+	serviceMode := strings.TrimSpace(c.Query("service_mode"))
+	if serviceMode == "" {
+		serviceMode = "pickup"
+	}
+	if serviceMode != "pickup" && serviceMode != "dropoff" {
+		fail(c, http.StatusBadRequest, "invalid_service_mode", "Choose pickup or drop-off.")
+		return
+	}
+	originID, err := uuid.Parse(c.Query("origin_zone_id"))
+	if err != nil {
+		fail(c, http.StatusBadRequest, "invalid_zone", "Choose a pickup or drop-off zone.")
+		return
+	}
+	destinationID, err := uuid.Parse(c.Query("destination_zone_id"))
+	if err != nil {
+		fail(c, http.StatusBadRequest, "invalid_zone", "Choose a destination zone.")
+		return
+	}
+
+	origin, err := a.svc.Q.GetGeoZone(c.Request.Context(), originID)
+	if err != nil {
+		fail(c, http.StatusUnprocessableEntity, "invalid_zone", "That origin zone is not available.")
+		return
+	}
+	destination, err := a.svc.Q.GetGeoZone(c.Request.Context(), destinationID)
+	if err != nil {
+		fail(c, http.StatusUnprocessableEntity, "invalid_zone", "That destination zone is not available.")
+		return
+	}
+
+	rows, err := a.svc.Q.ListMarketplaceZoneRoutesForLane(c.Request.Context(), db.ListMarketplaceZoneRoutesForLaneParams{
+		ServiceMode:       serviceMode,
+		OriginZoneID:      originID,
+		DestinationZoneID: destinationID,
+	})
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+
+	type providerCoverage struct {
+		ID                     string   `json:"id"`
+		Name                   string   `json:"name"`
+		Slug                   string   `json:"slug"`
+		LogoURL                string   `json:"logo_url"`
+		BookingSlug            string   `json:"booking_slug"`
+		ProviderRating         float64  `json:"provider_rating"`
+		RouteCount             int      `json:"route_count"`
+		PickupAvailable        bool     `json:"pickup_available"`
+		DropoffAvailable       bool     `json:"dropoff_available"`
+		DropoffBranches        []string `json:"dropoff_branches"`
+		EstimatedPickupHours   *float64 `json:"estimated_pickup_hours"`
+		EstimatedDeliveryHours *float64 `json:"estimated_delivery_hours"`
+	}
+
+	byCompany := make(map[string]*providerCoverage)
+	branchSets := make(map[string]map[string]bool)
+	for _, row := range rows {
+		provider := zoneProviderFromRow(row)
+		item, ok := byCompany[provider.CompanyID]
+		if !ok {
+			item = &providerCoverage{
+				ID:             provider.CompanyID,
+				Name:           provider.CompanyName,
+				Slug:           provider.CompanySlug,
+				LogoURL:        provider.LogoURL,
+				BookingSlug:    provider.BookingSlug,
+				ProviderRating: provider.ProviderRating,
+			}
+			byCompany[provider.CompanyID] = item
+			branchSets[provider.CompanyID] = make(map[string]bool)
+		}
+		item.RouteCount++
+		item.PickupAvailable = item.PickupAvailable || provider.PickupAvailable
+		item.DropoffAvailable = item.DropoffAvailable || provider.DropoffAvailable
+		if provider.DropoffBranchName != "" {
+			branchSets[provider.CompanyID][provider.DropoffBranchName] = true
+		}
+		if provider.EstimatedPickupHours != nil &&
+			(item.EstimatedPickupHours == nil || *provider.EstimatedPickupHours < *item.EstimatedPickupHours) {
+			value := *provider.EstimatedPickupHours
+			item.EstimatedPickupHours = &value
+		}
+		if provider.EstimatedDeliveryHours != nil &&
+			(item.EstimatedDeliveryHours == nil || *provider.EstimatedDeliveryHours < *item.EstimatedDeliveryHours) {
+			value := *provider.EstimatedDeliveryHours
+			item.EstimatedDeliveryHours = &value
+		}
+	}
+
+	providers := make([]providerCoverage, 0, len(byCompany))
+	for _, item := range byCompany {
+		branches := make([]string, 0, len(branchSets[item.ID]))
+		for branch := range branchSets[item.ID] {
+			branches = append(branches, branch)
+		}
+		slices.Sort(branches)
+		item.DropoffBranches = branches
+		providers = append(providers, *item)
+	}
+	slices.SortFunc(providers, func(a, b providerCoverage) int {
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+
+	c.JSON(http.StatusOK, gin.H{
+		"route": gin.H{
+			"origin_state":      origin.State,
+			"origin_city":       origin.Lga,
+			"destination_state": destination.State,
+			"destination_city":  destination.Lga,
+		},
+		"providers": providers,
+		"meta": gin.H{
+			"provider_count": len(providers),
+			"route_count":    len(rows),
+		},
+	})
 }
 
 func (a *API) marketplaceSearch(c *gin.Context) {

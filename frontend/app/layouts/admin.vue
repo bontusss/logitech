@@ -43,6 +43,13 @@ const initials = computed(() => {
             Overview
           </NuxtLink>
           <NuxtLink
+            to="/admin/businesses"
+            class="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition"
+            :class="route.path.startsWith('/admin/businesses') ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
+          >
+            Businesses
+          </NuxtLink>
+          <NuxtLink
             to="/admin/emails"
             class="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition"
             :class="route.path === '/admin/emails' ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"

@@ -1,51 +1,49 @@
 <script setup lang="ts">
-import { ArrowRight, Linkedin, Instagram, Twitter } from 'lucide-vue-next'
+import { ArrowRight, MessageCircle } from 'lucide-vue-next'
 
 const year = new Date().getFullYear()
 const { demoUrl, whatsappUrl } = useSiteConfig()
 
 const columns = [
   {
-    title: 'For shippers',
+    title: 'Send a parcel',
     links: [
-      { label: 'Compare delivery options', to: '/#rate-search' },
-      { label: 'How it works', to: '/#how-it-works' },
-      { label: 'Questions & answers', to: '/faq' },
+      { label: 'Compare delivery rates', to: '/#rate-search' },
+      { label: 'How BOL works', to: '/#how-it-works' },
+      { label: 'What is available today', to: '/#features' },
+      { label: 'Shipper questions', to: '/#faq' },
+      { label: 'Create a shipper account', to: '/register' },
     ],
   },
   {
     title: 'For logistics businesses',
     links: [
-      { label: 'Explore the platform', to: '/for-logistics-businesses' },
-      { label: 'Branches & staff', to: '/for-logistics-businesses#features' },
-      { label: 'Rates & routes', to: '/for-logistics-businesses#pricing' },
-      { label: 'Book a demo', to: demoUrl.value },
+      { label: 'Provider overview', to: '/for-logistics-businesses' },
+      { label: 'Your booking page', to: '/for-logistics-businesses#booking-page' },
+      { label: 'Requests & dispatch', to: '/for-logistics-businesses#operations' },
+      { label: 'Provider pricing', to: '/for-logistics-businesses#pricing' },
+      { label: 'Provider questions', to: '/for-logistics-businesses#provider-faq' },
     ],
   },
   {
-    title: 'Company',
+    title: 'Company & support',
     links: [
-      { label: 'Logistics businesses', to: '/for-logistics-businesses' },
       { label: 'Sign in', to: '/login' },
+      { label: 'Create an account', to: '/register' },
       { label: 'Register your company', to: '/register?mode=company' },
-      { label: 'Contact', to: 'mailto:hello@basedonlogistics.com' },
+      { label: 'Book a demo', to: demoUrl.value },
+      { label: 'Contact support', to: 'mailto:hello@basedonlogistics.com' },
     ],
   },
   {
-    title: 'Help',
+    title: 'Legal',
     links: [
-      { label: 'FAQ', to: '/faq' },
-      { label: 'Support', to: 'mailto:hello@basedonlogistics.com' },
-      { label: 'Terms of Service', to: '/terms' },
       { label: 'Privacy Policy', to: '/privacy' },
+      { label: 'Terms of Use', to: '/terms' },
+      { label: 'Shipper FAQ', to: '/#faq' },
+      { label: 'Provider FAQ', to: '/for-logistics-businesses#provider-faq' },
     ],
   },
-]
-
-const socials = [
-  { label: 'X', to: 'https://x.com', icon: Twitter },
-  { label: 'LinkedIn', to: 'https://linkedin.com/company/bol-platform', icon: Linkedin },
-  { label: 'Instagram', to: 'https://instagram.com/bol_platform', icon: Instagram },
 ]
 </script>
 
@@ -53,41 +51,50 @@ const socials = [
   <footer id="contact" class="relative border-t border-white/10 bg-ink-950 text-white">
     <div aria-hidden="true" class="h-px w-full bg-gradient-to-r from-transparent via-accent-500/70 to-transparent" />
     <div aria-hidden="true" class="pointer-events-none absolute -top-24 right-10 size-72 rounded-full bg-accent-500/10 blur-3xl" />
+
     <div class="relative mx-auto max-w-[1200px] px-5 py-14 sm:px-8">
-      <div class="grid gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)]">
+      <div class="grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2.1fr)]">
         <div>
           <AppLogo :size="36" tone="light" />
-          <p class="mt-5 max-w-[330px] text-[14.5px] leading-[1.65] text-white/45">
-            A clearer way to find delivery routes across Nigeria.
+          <p class="mt-5 max-w-[340px] text-[14.5px] leading-[1.65] text-white/45">
+            A Nigerian logistics marketplace. Compare published prices from providers, book the one
+            that fits, and track the parcel to the door.
           </p>
 
           <div class="mt-6 space-y-1.5 text-[13.5px] text-white/45">
             <p>
-              <a
-                href="mailto:hello@basedonlogistics.com"
-                class="transition hover:text-white"
-              >
+              <a href="mailto:hello@basedonlogistics.com" class="transition hover:text-white">
                 hello@basedonlogistics.com
               </a>
             </p>
             <p>Lagos, Nigeria</p>
             <p v-if="whatsappUrl">
-              <a :href="whatsappUrl" target="_blank" rel="noopener noreferrer" class="transition hover:text-white">
+              <a
+                :href="whatsappUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 transition hover:text-white"
+              >
+                <MessageCircle :size="13" />
                 Chat with us on WhatsApp
               </a>
             </p>
           </div>
 
-          <div class="mt-6 flex gap-2">
-            <a
-              v-for="social in socials"
-              :key="social.label"
-              :href="social.to"
-              :aria-label="`${social.label} (opens in new tab)`"
-              class="flex size-9 items-center justify-center rounded-xl border border-white/12 bg-white/5 text-white/50 transition hover:-translate-y-0.5 hover:border-accent-500/50 hover:bg-accent-500/15 hover:text-white"
+          <div class="mt-6 flex flex-wrap gap-2">
+            <NuxtLink
+              to="/#rate-search"
+              class="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/65 transition hover:border-accent-500/50 hover:text-white"
             >
-              <component :is="social.icon" :size="15" />
-            </a>
+              Compare rates
+              <ArrowRight :size="12" />
+            </NuxtLink>
+            <NuxtLink
+              to="/for-logistics-businesses"
+              class="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/65 transition hover:border-accent-500/50 hover:text-white"
+            >
+              I run logistics
+            </NuxtLink>
           </div>
         </div>
 
@@ -99,26 +106,23 @@ const socials = [
             </p>
             <ul class="mt-4 space-y-2.5">
               <li v-for="link in column.links" :key="link.label">
-                <NuxtLink :to="link.to" class="text-[13px] text-white/55 transition hover:text-white">{{ link.label }}</NuxtLink>
+                <NuxtLink :to="link.to" class="text-[13px] text-white/55 transition hover:text-white">
+                  {{ link.label }}
+                </NuxtLink>
               </li>
             </ul>
           </div>
         </div>
       </div>
 
-      <div
-        class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between"
-      >
+      <div class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-[12.5px] text-white/35">
           © {{ year }} based on logistics (BOL). All rights reserved.
         </p>
-        <div class="flex items-center gap-4 text-[12.5px] text-white/35">
-          <a href="/terms" class="transition hover:text-white">Terms</a>
-          <a href="/privacy" class="transition hover:text-white">Privacy</a>
-          <AppButton to="#top" variant="ghost" size="sm" class="rounded-full border border-white/10 text-white/55 hover:bg-white/10 hover:text-white">
-            Back to top
-            <ArrowRight :size="13" class="-rotate-90" />
-          </AppButton>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-white/35">
+          <NuxtLink to="/terms" class="transition hover:text-white">Terms of Use</NuxtLink>
+          <NuxtLink to="/privacy" class="transition hover:text-white">Privacy Policy</NuxtLink>
+          <NuxtLink to="/#faq" class="transition hover:text-white">FAQ</NuxtLink>
         </div>
       </div>
     </div>

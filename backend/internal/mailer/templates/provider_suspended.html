@@ -1,0 +1,9 @@
+{{define "provider_suspended"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;"><strong>{{.CompanyName}}</strong> has been suspended on BOL. Marketplace operations are paused while the suspension is in place, so new bookings and your public booking page are unavailable.</p>
+<p style="margin:0 0 24px;">If you believe this is a mistake, or you need help resolving it, reply to this email or contact <a href="mailto:{{.SupportEmail}}" style="color:#16375f;text-decoration:underline;">{{.SupportEmail}}</a>. Our team can explain what is needed to reactivate the business.</p>
+<p style="margin:0 0 24px;">
+  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Open your dashboard</a>
+</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">Your account data remains safe while the business is suspended.</p>
+{{end}}
