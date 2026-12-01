@@ -72,17 +72,14 @@ func (req marketplaceSearchInput) toRouteRequest() (service.MarketplaceRouteRequ
 	if serviceMode == "" {
 		serviceMode = "pickup"
 	}
-	if !validCoordinatePair(req.DestinationLatitude, req.DestinationLongitude) {
-		return service.MarketplaceRouteRequest{}, errors.New("Pin the exact destination location on the map.")
-	}
+	// Zone routes are matched on zones, not coordinates, so an exact map pin is
+	// optional here. Pins are only carried along as search metadata and can be
+	// collected later during booking.
 	if strings.TrimSpace(req.OriginZoneID) == "" {
 		if serviceMode == "dropoff" {
 			return service.MarketplaceRouteRequest{}, errors.New("Choose the zone where you will drop off the parcel.")
 		}
 		return service.MarketplaceRouteRequest{}, errors.New("Choose a pickup zone.")
-	}
-	if serviceMode == "pickup" && !validCoordinatePair(req.OriginLatitude, req.OriginLongitude) {
-		return service.MarketplaceRouteRequest{}, errors.New("Pin the exact pickup location on the map.")
 	}
 
 	category := strings.TrimSpace(req.Category)

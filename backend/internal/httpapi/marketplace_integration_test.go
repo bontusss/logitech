@@ -159,6 +159,19 @@ func TestMarketplaceSearchSelectionAndOwnership(t *testing.T) {
 	require.Equal(t, "door-to-door", results.Quotes[0].DeliveryMethod)
 	require.Equal(t, "active", results.Quotes[0].Status)
 
+	// Exact map pins are optional: zone routes are matched on the selected
+	// zones, so a search without coordinates still quotes.
+	noPinSearch := map[string]any{
+		"service_mode":        "pickup",
+		"origin_zone_id":      originGeoZone,
+		"destination_zone_id": destinationGeoZone,
+		"weight_kg":           2,
+		"category":            "other",
+	}
+	noPinResults := marketplaceSearch(t, env, noPinSearch)
+	require.Len(t, noPinResults.Quotes, 1)
+	require.Equal(t, int64(500_000), noPinResults.Quotes[0].TotalPriceMinor)
+
 	reference := results.Quotes[0].QuoteReference
 
 	// A drop-off search starts at the hub zone the sender is willing to visit
@@ -433,7 +446,8 @@ func TestMarketplaceRejectsInvalidAndExpiredQuotes(t *testing.T) {
 	})
 	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
 
-	// A destination pin is required for both service modes.
+	// A missing destination pin is not an error. The search is zone-based, so
+	// the request fails on the missing drop-off zone instead.
 	rec = do(t, env.router, http.MethodPost, "/api/v1/marketplace/search", "", "", map[string]any{
 		"service_mode":        "dropoff",
 		"destination_zone_id": "00000000-0000-0000-0000-000000000002",
@@ -441,6 +455,7 @@ func TestMarketplaceRejectsInvalidAndExpiredQuotes(t *testing.T) {
 		"weight_kg":           2,
 	})
 	require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "Choose the zone where you will drop off the parcel.")
 
 	rec = do(t, env.router, http.MethodGet, "/api/v1/marketplace/quotes/BOL-MKT-MISSING", "", "", nil)
 	require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
