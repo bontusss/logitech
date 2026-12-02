@@ -10,5 +10,16 @@ export function useSiteConfig() {
 
   const whatsappHref = computed(() => whatsappUrl.value)
 
-  return { demoUrl, whatsappUrl, whatsappHref }
+  const socialLinks = computed(() =>
+    [
+      { label: 'WhatsApp channel', href: config.public.socialWhatsappChannel },
+      { label: 'Instagram', href: config.public.socialInstagram },
+      { label: 'TikTok', href: config.public.socialTiktok },
+      { label: 'Facebook', href: config.public.socialFacebook },
+      { label: 'X', href: config.public.socialX },
+      { label: 'LinkedIn', href: config.public.socialLinkedin },
+    ].map((link) => ({ label: link.label, href: (link.href as string) || '' })),
+  )
+
+  return { demoUrl, whatsappUrl, whatsappHref, socialLinks }
 }

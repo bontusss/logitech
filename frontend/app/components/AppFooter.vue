@@ -1,50 +1,42 @@
 <script setup lang="ts">
-import { ArrowRight, MessageCircle } from 'lucide-vue-next'
+import { MessageCircle } from 'lucide-vue-next'
 
 const year = new Date().getFullYear()
-const { demoUrl, whatsappUrl } = useSiteConfig()
+const { whatsappUrl, socialLinks } = useSiteConfig()
 
-const columns = [
+const columns = computed(() => [
   {
-    title: 'Send a parcel',
+    title: 'Send goods',
     links: [
-      { label: 'Compare delivery rates', to: '/#rate-search' },
-      { label: 'How BOL works', to: '/#how-it-works' },
-      { label: 'What is available today', to: '/#features' },
-      { label: 'Shipper questions', to: '/#faq' },
-      { label: 'Create a shipper account', to: '/register' },
+      { label: 'Check price', to: '/#rate-search' },
+      { label: 'How it works', to: '/#how-it-works' },
+      { label: 'FAQs', to: '/#faq' },
+      { label: 'Create a free account', to: '/register' },
     ],
   },
   {
-    title: 'For logistics businesses',
+    title: 'Logistics companies',
     links: [
-      { label: 'Provider overview', to: '/for-logistics-businesses' },
-      { label: 'Your booking page', to: '/for-logistics-businesses#booking-page' },
-      { label: 'Requests & dispatch', to: '/for-logistics-businesses#operations' },
-      { label: 'Provider pricing', to: '/for-logistics-businesses#pricing' },
-      { label: 'Provider questions', to: '/for-logistics-businesses#provider-faq' },
+      { label: 'List your company on BOL', to: '/for-logistics-businesses' },
+      { label: 'Questions from companies', to: '/for-logistics-businesses#provider-faq' },
     ],
   },
   {
-    title: 'Company & support',
+    title: 'Company',
     links: [
+      { label: 'Contact us', to: 'mailto:hello@basedonlogistics.com' },
+      ...(whatsappUrl.value ? [{ label: 'Chat on WhatsApp', to: whatsappUrl.value }] : []),
       { label: 'Sign in', to: '/login' },
-      { label: 'Create an account', to: '/register' },
-      { label: 'Register your company', to: '/register?mode=company' },
-      { label: 'Book a demo', to: demoUrl.value },
-      { label: 'Contact support', to: 'mailto:hello@basedonlogistics.com' },
     ],
   },
   {
     title: 'Legal',
     links: [
-      { label: 'Privacy Policy', to: '/privacy' },
       { label: 'Terms of Use', to: '/terms' },
-      { label: 'Shipper FAQ', to: '/#faq' },
-      { label: 'Provider FAQ', to: '/for-logistics-businesses#provider-faq' },
+      { label: 'Privacy Policy', to: '/privacy' },
     ],
   },
-]
+])
 </script>
 
 <template>
@@ -57,8 +49,7 @@ const columns = [
         <div>
           <AppLogo :size="36" tone="light" />
           <p class="mt-5 max-w-[340px] text-[14.5px] leading-[1.65] text-white/45">
-            A Nigerian logistics marketplace. Compare published prices from providers, book the one
-            that fits, and track the parcel to the door.
+            Anything based on logistics, sort it on BOL.
           </p>
 
           <div class="mt-6 space-y-1.5 text-[13.5px] text-white/45">
@@ -82,19 +73,23 @@ const columns = [
           </div>
 
           <div class="mt-6 flex flex-wrap gap-2">
-            <NuxtLink
-              to="/#rate-search"
-              class="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/65 transition hover:border-accent-500/50 hover:text-white"
-            >
-              Compare rates
-              <ArrowRight :size="12" />
-            </NuxtLink>
-            <NuxtLink
-              to="/for-logistics-businesses"
-              class="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/65 transition hover:border-accent-500/50 hover:text-white"
-            >
-              I run logistics
-            </NuxtLink>
+            <template v-for="social in socialLinks" :key="social.label">
+              <a
+                v-if="social.href"
+                :href="social.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/65 transition hover:border-accent-500/50 hover:text-white"
+              >
+                {{ social.label }}
+              </a>
+              <span
+                v-else
+                class="inline-flex items-center rounded-full border border-white/10 px-3 py-1.5 text-[12px] font-semibold text-white/35"
+              >
+                {{ social.label }}
+              </span>
+            </template>
           </div>
         </div>
 
@@ -106,7 +101,11 @@ const columns = [
             </p>
             <ul class="mt-4 space-y-2.5">
               <li v-for="link in column.links" :key="link.label">
-                <NuxtLink :to="link.to" class="text-[13px] text-white/55 transition hover:text-white">
+                <NuxtLink
+                  :to="link.to"
+                  :target="link.to.startsWith('http') ? '_blank' : undefined"
+                  class="text-[13px] text-white/55 transition hover:text-white"
+                >
                   {{ link.label }}
                 </NuxtLink>
               </li>
@@ -122,7 +121,6 @@ const columns = [
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-white/35">
           <NuxtLink to="/terms" class="transition hover:text-white">Terms of Use</NuxtLink>
           <NuxtLink to="/privacy" class="transition hover:text-white">Privacy Policy</NuxtLink>
-          <NuxtLink to="/#faq" class="transition hover:text-white">FAQ</NuxtLink>
         </div>
       </div>
     </div>
