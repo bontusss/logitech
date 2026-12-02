@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, BadgeCheck, CircleDollarSign, MapPinned, PhoneOff, Search, Wallet } from 'lucide-vue-next'
+import { ArrowLeft, BadgeCheck, CircleDollarSign, MapPinned, Search, Wallet } from 'lucide-vue-next'
 
 // Set by the sign-up page when someone picks "I run a logistics company"
 const route = useRoute()
@@ -10,12 +10,12 @@ if (route.path.startsWith('/register') && route.query.mode === 'company') audien
 const panel = computed(() =>
   audience.value === 'company'
     ? {
-        title: 'Get more customers.',
+        title: 'Get more customers for your logistics business.',
         accent: 'Make more money.',
         points: [
-          { icon: Search, text: 'Businesses looking for your routes find you on BOL' },
-          { icon: PhoneOff, text: 'Take more bookings without more phone calls' },
-          { icon: Wallet, text: 'Free to join while we’re starting' },
+          { icon: Search, text: 'Get bookings from businesses sending goods on your routes' },
+          { icon: Wallet, text: 'See every booking and what you’ve earned in one place' },
+          { icon: BadgeCheck, text: 'No cost to join' },
         ],
       }
     : {
@@ -24,7 +24,6 @@ const panel = computed(() =>
         points: [
           { icon: CircleDollarSign, text: 'See the price first' },
           { icon: MapPinned, text: 'Track it till it reaches' },
-          { icon: BadgeCheck, text: 'Know who is carrying your goods' },
         ],
       },
 )
