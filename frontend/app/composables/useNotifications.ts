@@ -15,6 +15,20 @@ interface PushConfig {
   public_key: string
 }
 
+export interface NotificationPreferences {
+  in_app: boolean
+  push: boolean
+  email: boolean
+  whatsapp: boolean
+}
+
+const defaultPreferences = (): NotificationPreferences => ({
+  in_app: true,
+  push: true,
+  email: true,
+  whatsapp: true,
+})
+
 const POLL_INTERVAL = 60_000
 
 function urlBase64ToUint8Array(base64: string) {
@@ -39,6 +53,8 @@ export function useNotifications() {
   const pushPublicKey = useState<string>('notifications.pushPublicKey', () => '')
   const pushSubscribed = useState<boolean>('notifications.pushSubscribed', () => false)
   const permission = useState<NotificationPermission>('notifications.permission', () => 'default')
+  const preferences = useState<NotificationPreferences>('notifications.preferences', defaultPreferences)
+  const savingPreferences = useState<boolean>('notifications.savingPreferences', () => false)
 
   let pollTimer: ReturnType<typeof setInterval> | null = null
   let started = false
@@ -85,6 +101,28 @@ export function useNotifications() {
       unread.value = 0
     } catch {
       // Leave state unchanged when the request fails.
+    }
+  }
+
+  async function loadPreferences(): Promise<void> {
+    try {
+      const data = await api<{ preferences: NotificationPreferences }>('/notifications/preferences')
+      preferences.value = data.preferences
+    } catch {
+      preferences.value = defaultPreferences()
+    }
+  }
+
+  async function savePreferences(next: NotificationPreferences): Promise<void> {
+    savingPreferences.value = true
+    try {
+      const data = await api<{ preferences: NotificationPreferences }>('/notifications/preferences', {
+        method: 'PUT',
+        body: next,
+      })
+      preferences.value = data.preferences
+    } finally {
+      savingPreferences.value = false
     }
   }
 
@@ -187,10 +225,14 @@ export function useNotifications() {
     pushEnabled,
     pushSubscribed,
     permission,
+    preferences,
+    savingPreferences,
     load,
     refreshCount,
     markRead,
     markAllRead,
+    loadPreferences,
+    savePreferences,
     loadPushConfig,
     enablePush,
     disablePush,

@@ -21,9 +21,34 @@ configuration; browser push needs a VAPID key pair and a secure origin.
 | `GET` | `/api/v1/notifications/unread-count` | Unread count only |
 | `POST` | `/api/v1/notifications/read` | Mark one notification read (`{ "id": "..." }`) |
 | `POST` | `/api/v1/notifications/read-all` | Mark everything read |
+| `GET` | `/api/v1/notifications/preferences` | Channel preferences |
+| `PUT` | `/api/v1/notifications/preferences` | Update in-app, push, email or WhatsApp |
 | `GET` | `/api/v1/notifications/push/config` | Push enabled flag and public VAPID key |
 | `POST` | `/api/v1/notifications/push/subscribe` | Save a browser subscription |
 | `DELETE` | `/api/v1/notifications/push/subscribe` | Remove a subscription |
+
+## Per-user channel preferences
+
+Each user chooses which channels BOL may use: **in-app**, **push**, **email**
+and **WhatsApp**. Every channel defaults to on until the user saves a change.
+Preferences are available from `/dashboard/notifications` or the API.
+
+How each channel is applied:
+
+- **In-app** — when off, the event is not written to the bell or notifications
+  page.
+- **Push** — when off, no browser push is sent for that user's subscriptions.
+- **Email** and **WhatsApp** — gate the user-targeted booking confirmations and
+  delivery updates (including review requests). Security and account-access
+  messages such as verification, password reset, invitations and account
+  status are always sent.
+- The provider's shared business email for a new booking request is a
+  company-level address, not an individual's; it is not controlled by a single
+  user's preference. Provider staff still control their own in-app and push
+  alerts for the same event.
+
+A notification is only stored or pushed when at least one of in-app/push is
+on; email and WhatsApp are handled by the event's own notifier.
 
 ## Generate the VAPID key pair
 

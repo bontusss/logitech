@@ -120,6 +120,8 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	authed.GET("/notifications/unread-count", api.notificationUnreadCount)
 	authed.POST("/notifications/read", api.markNotificationRead)
 	authed.POST("/notifications/read-all", api.markAllNotificationsRead)
+	authed.GET("/notifications/preferences", api.notificationPreferences)
+	authed.PUT("/notifications/preferences", api.updateNotificationPreferences)
 	authed.GET("/notifications/push/config", api.notificationPushConfig)
 	authed.POST("/notifications/push/subscribe", api.subscribePushNotifications)
 	authed.DELETE("/notifications/push/subscribe", api.unsubscribePushNotifications)

@@ -62,49 +62,57 @@ func trackingDetails(appURL string, code *string) (string, string) {
 // notifyBookingCreated sends the confirmation for a booking made while signed
 // in. Anonymous booking-page requests are confirmed when the customer claims
 // the booking. Email and WhatsApp both go through their shared notifier.
-func (a *API) notifyBookingCreated(ctx context.Context, to, phone, fullName, providerName string, delivery db.Delivery, currency string) {
+func (a *API) notifyBookingCreated(ctx context.Context, userID uuid.UUID, to, phone, fullName, providerName string, delivery db.Delivery, currency string) {
 	code, trackingURL := trackingDetails(a.cfg.AppURL, delivery.TrackingCode)
 	amount := ""
 	if delivery.DeliveryPriceMinor > 0 {
 		amount = mailer.FormatAmount(delivery.DeliveryPriceMinor, currency)
 	}
-	a.notifyBookingConfirmation(ctx, to, mailer.BookingEmail{
-		FullName:       fullName,
-		ProviderName:   providerName,
-		TrackingCode:   code,
-		TrackingURL:    trackingURL,
-		PickupAddress:  delivery.PickupAddress,
-		DropoffAddress: delivery.DropoffAddress,
-		PriceMinor:     delivery.DeliveryPriceMinor,
-		Currency:       currency,
-	})
-	a.svc.SendWhatsAppBookingConfirmation(ctx, phone, whatsapp.BookingConfirmation{
-		FullName:       fullName,
-		ProviderName:   providerName,
-		TrackingCode:   code,
-		TrackingURL:    trackingURL,
-		PickupAddress:  delivery.PickupAddress,
-		DropoffAddress: delivery.DropoffAddress,
-		Amount:         amount,
-	})
+	if a.svc.Notifications.AllowsChannel(ctx, userID, "email") {
+		a.notifyBookingConfirmation(ctx, to, mailer.BookingEmail{
+			FullName:       fullName,
+			ProviderName:   providerName,
+			TrackingCode:   code,
+			TrackingURL:    trackingURL,
+			PickupAddress:  delivery.PickupAddress,
+			DropoffAddress: delivery.DropoffAddress,
+			PriceMinor:     delivery.DeliveryPriceMinor,
+			Currency:       currency,
+		})
+	}
+	if a.svc.Notifications.AllowsChannel(ctx, userID, "whatsapp") {
+		a.svc.SendWhatsAppBookingConfirmation(ctx, phone, whatsapp.BookingConfirmation{
+			FullName:       fullName,
+			ProviderName:   providerName,
+			TrackingCode:   code,
+			TrackingURL:    trackingURL,
+			PickupAddress:  delivery.PickupAddress,
+			DropoffAddress: delivery.DropoffAddress,
+			Amount:         amount,
+		})
+	}
 }
 
 // notifyClaimedBooking confirms a booking that was created anonymously and has
 // now been linked to a customer account.
-func (a *API) notifyClaimedBooking(ctx context.Context, to, phone, fullName, providerName string, code *string) {
+func (a *API) notifyClaimedBooking(ctx context.Context, userID uuid.UUID, to, phone, fullName, providerName string, code *string) {
 	trackingCode, trackingURL := trackingDetails(a.cfg.AppURL, code)
-	a.notifyBookingConfirmation(ctx, to, mailer.BookingEmail{
-		FullName:     fullName,
-		ProviderName: providerName,
-		TrackingCode: trackingCode,
-		TrackingURL:  trackingURL,
-	})
-	a.svc.SendWhatsAppBookingConfirmation(ctx, phone, whatsapp.BookingConfirmation{
-		FullName:     fullName,
-		ProviderName: providerName,
-		TrackingCode: trackingCode,
-		TrackingURL:  trackingURL,
-	})
+	if a.svc.Notifications.AllowsChannel(ctx, userID, "email") {
+		a.notifyBookingConfirmation(ctx, to, mailer.BookingEmail{
+			FullName:     fullName,
+			ProviderName: providerName,
+			TrackingCode: trackingCode,
+			TrackingURL:  trackingURL,
+		})
+	}
+	if a.svc.Notifications.AllowsChannel(ctx, userID, "whatsapp") {
+		a.svc.SendWhatsAppBookingConfirmation(ctx, phone, whatsapp.BookingConfirmation{
+			FullName:     fullName,
+			ProviderName: providerName,
+			TrackingCode: trackingCode,
+			TrackingURL:  trackingURL,
+		})
+	}
 }
 
 func (a *API) notifyBookingConfirmation(ctx context.Context, to string, email mailer.BookingEmail) {
@@ -271,7 +279,12 @@ func (a *API) notifyDeliveryStatus(ctx context.Context, companyID, deliveryID uu
 			Data:  map[string]any{"delivery_id": deliveryID, "status": status, "tracking_code": code},
 		})
 	}
-	if strings.TrimSpace(email) != "" {
+	emailAllowed, whatsappAllowed := true, true
+	if customerID != nil {
+		emailAllowed = a.svc.Notifications.AllowsChannel(ctx, *customerID, "email")
+		whatsappAllowed = a.svc.Notifications.AllowsChannel(ctx, *customerID, "whatsapp")
+	}
+	if emailAllowed && strings.TrimSpace(email) != "" {
 		// Reviews live on the provider's public booking page, so a delivered
 		// delivery without one falls back to the standard delivered update.
 		if status == "delivered" && strings.TrimSpace(bookingPageSlug) != "" {
@@ -296,15 +309,17 @@ func (a *API) notifyDeliveryStatus(ctx context.Context, companyID, deliveryID uu
 		}
 	}
 
-	a.svc.SendWhatsAppDeliveryStatus(ctx, phone, whatsapp.DeliveryUpdate{
-		FullName:       fullName,
-		ProviderName:   providerName,
-		TrackingCode:   code,
-		TrackingURL:    trackingURL,
-		Status:         status,
-		PickupAddress:  pickupAddress,
-		DropoffAddress: dropoffAddress,
-	})
+	if whatsappAllowed {
+		a.svc.SendWhatsAppDeliveryStatus(ctx, phone, whatsapp.DeliveryUpdate{
+			FullName:       fullName,
+			ProviderName:   providerName,
+			TrackingCode:   code,
+			TrackingURL:    trackingURL,
+			Status:         status,
+			PickupAddress:  pickupAddress,
+			DropoffAddress: dropoffAddress,
+		})
+	}
 }
 
 func deliveryStatusNotification(status string) (title, body string) {

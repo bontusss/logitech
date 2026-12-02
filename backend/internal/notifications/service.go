@@ -13,6 +13,7 @@ import (
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -44,6 +45,18 @@ type Subscription struct {
 	Auth     string
 }
 
+// Preferences controls which channels a user wants notification content on.
+type Preferences struct {
+	InApp    bool `json:"in_app"`
+	Push     bool `json:"push"`
+	Email    bool `json:"email"`
+	WhatsApp bool `json:"whatsapp"`
+}
+
+func defaultPreferences() Preferences {
+	return Preferences{InApp: true, Push: true, Email: true, WhatsApp: true}
+}
+
 type Service struct {
 	DB              *pgxpool.Pool
 	Log             *slog.Logger
@@ -70,8 +83,63 @@ func (s *Service) PushEnabled() bool {
 	return s != nil && s.VAPIDPublicKey != "" && s.VAPIDPrivateKey != ""
 }
 
-// Create stores a notification and asynchronously pushes it to the user's
-// subscribed browsers.
+// Preferences returns the user's channel preferences, defaulting every channel
+// to on when the user has not saved any.
+func (s *Service) Preferences(ctx context.Context, userID uuid.UUID) (Preferences, error) {
+	preferences := defaultPreferences()
+	err := s.DB.QueryRow(ctx, `
+		SELECT in_app, push, email, whatsapp FROM notification_preferences
+		WHERE user_id = $1`, userID).
+		Scan(&preferences.InApp, &preferences.Push, &preferences.Email, &preferences.WhatsApp)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return defaultPreferences(), nil
+	}
+	if err != nil {
+		return preferences, err
+	}
+	return preferences, nil
+}
+
+func (s *Service) SavePreferences(ctx context.Context, userID uuid.UUID, preferences Preferences) error {
+	_, err := s.DB.Exec(ctx, `
+		INSERT INTO notification_preferences (user_id, in_app, push, email, whatsapp)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (user_id) DO UPDATE SET
+			in_app = EXCLUDED.in_app,
+			push = EXCLUDED.push,
+			email = EXCLUDED.email,
+			whatsapp = EXCLUDED.whatsapp,
+			updated_at = now()`,
+		userID, preferences.InApp, preferences.Push, preferences.Email, preferences.WhatsApp)
+	return err
+}
+
+// AllowsChannel reports whether a user accepts notifications on a channel. It
+// fails open so a preference lookup problem never drops a message.
+func (s *Service) AllowsChannel(ctx context.Context, userID uuid.UUID, channel string) bool {
+	if userID == uuid.Nil {
+		return true
+	}
+	preferences, err := s.Preferences(ctx, userID)
+	if err != nil {
+		return true
+	}
+	switch channel {
+	case "in_app":
+		return preferences.InApp
+	case "push":
+		return preferences.Push
+	case "email":
+		return preferences.Email
+	case "whatsapp":
+		return preferences.WhatsApp
+	default:
+		return true
+	}
+}
+
+// Create honours the user's channel preferences: it stores the in-app row only
+// when in-app is enabled and sends Web Push only when push is enabled.
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, input Input) (*Notification, error) {
 	if userID == uuid.Nil {
 		return nil, errors.New("notifications: missing user")
@@ -91,7 +159,16 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, input Input) (*N
 		}
 	}
 
+	preferences, err := s.Preferences(ctx, userID)
+	if err != nil {
+		preferences = defaultPreferences()
+	}
+	if !preferences.InApp && !preferences.Push {
+		return nil, nil
+	}
+
 	notification := Notification{
+		ID:     uuid.New(),
 		UserID: userID,
 		Kind:   kind,
 		Title:  title,
@@ -99,18 +176,23 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, input Input) (*N
 		URL:    strings.TrimSpace(input.URL),
 		Data:   data,
 	}
-	err := s.DB.QueryRow(ctx, `
-		INSERT INTO notifications (user_id, kind, title, body, url, data)
-		VALUES ($1, $2, $3, $4, $5, $6)
-		RETURNING id, created_at`,
-		notification.UserID, notification.Kind, notification.Title,
-		notification.Body, notification.URL, notification.Data,
-	).Scan(&notification.ID, &notification.CreatedAt)
-	if err != nil {
-		return nil, err
+
+	if preferences.InApp {
+		err = s.DB.QueryRow(ctx, `
+			INSERT INTO notifications (user_id, kind, title, body, url, data)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			RETURNING id, created_at`,
+			notification.UserID, notification.Kind, notification.Title,
+			notification.Body, notification.URL, notification.Data,
+		).Scan(&notification.ID, &notification.CreatedAt)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		notification.CreatedAt = time.Now()
 	}
 
-	if s.PushEnabled() {
+	if preferences.Push && s.PushEnabled() {
 		go s.push(context.WithoutCancel(ctx), &notification)
 	}
 	return &notification, nil

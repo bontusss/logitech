@@ -344,7 +344,7 @@ func (a *API) claimPublicBooking(c *gin.Context) {
 		a.svc.Log.Warn("could not load the provider for the booking confirmation", "company_id", booking.CompanyID, "error", compErr)
 	} else {
 		providerName = company.Name
-		a.notifyClaimedBooking(ctx, user.Email, stringValue(user.Phone), user.FullName, company.Name, booking.TrackingCode)
+		a.notifyClaimedBooking(ctx, user.ID, user.Email, stringValue(user.Phone), user.FullName, company.Name, booking.TrackingCode)
 	}
 	a.notifyBookingClaimed(ctx, user.ID, providerName, reference, booking.TrackingCode)
 

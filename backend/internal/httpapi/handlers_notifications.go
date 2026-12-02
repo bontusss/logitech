@@ -94,6 +94,62 @@ func (a *API) markAllNotificationsRead(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"read": true})
 }
 
+func (a *API) notificationPreferences(c *gin.Context) {
+	user, ok := currentUser(c)
+	if !ok {
+		fail(c, http.StatusUnauthorized, "unauthenticated", "Sign in to continue.")
+		return
+	}
+	preferences, err := a.svc.Notifications.Preferences(c.Request.Context(), user.ID)
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"preferences": preferences})
+}
+
+func (a *API) updateNotificationPreferences(c *gin.Context) {
+	user, ok := currentUser(c)
+	if !ok {
+		fail(c, http.StatusUnauthorized, "unauthenticated", "Sign in to continue.")
+		return
+	}
+	var req struct {
+		InApp    *bool `json:"in_app"`
+		Push     *bool `json:"push"`
+		Email    *bool `json:"email"`
+		WhatsApp *bool `json:"whatsapp"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, http.StatusBadRequest, "invalid_preferences", "Choose which channels you want to use.")
+		return
+	}
+
+	ctx := c.Request.Context()
+	preferences, err := a.svc.Notifications.Preferences(ctx, user.ID)
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+	if req.InApp != nil {
+		preferences.InApp = *req.InApp
+	}
+	if req.Push != nil {
+		preferences.Push = *req.Push
+	}
+	if req.Email != nil {
+		preferences.Email = *req.Email
+	}
+	if req.WhatsApp != nil {
+		preferences.WhatsApp = *req.WhatsApp
+	}
+	if err := a.svc.Notifications.SavePreferences(ctx, user.ID, preferences); err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"preferences": preferences})
+}
+
 // notificationPushConfig reports whether Web Push is configured and exposes
 // the public VAPID key the browser needs to subscribe.
 func (a *API) notificationPushConfig(c *gin.Context) {

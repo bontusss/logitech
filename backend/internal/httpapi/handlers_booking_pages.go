@@ -661,7 +661,7 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		UserAgent:  c.Request.UserAgent(),
 	})
 	if customer != nil {
-		a.notifyBookingCreated(c.Request.Context(), customer.Email, stringValue(customer.Phone), customer.FullName, page.PublicName, delivery, page.Currency)
+		a.notifyBookingCreated(c.Request.Context(), customer.ID, customer.Email, stringValue(customer.Phone), customer.FullName, page.PublicName, delivery, page.Currency)
 	}
 	a.notifyProviderBookingRequest(c.Request.Context(), page.BusinessEmail, page.PublicName, delivery, page.Currency)
 	booking := gin.H{
