@@ -5,7 +5,7 @@ useSeoMeta({
     'See what each logistics company charges, pick one, and track your goods till they reach. For shop owners and online sellers in Nigeria.',
   ogTitle: 'Find the right logistics company for your goods.',
   ogDescription:
-    'See what each company charges, pick one, and track your goods till they reach.',
+    'See what each logistics company charges, pick one, and track your goods till they reach.',
 })
 </script>
 

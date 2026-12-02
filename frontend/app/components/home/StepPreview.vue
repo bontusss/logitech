@@ -16,6 +16,7 @@ const statuses = [
 
 <template>
   <div
+    v-reveal
     class="mb-4 h-[132px] overflow-hidden rounded-[14px] border border-ink-900/8 bg-canvas p-3 text-left dark:border-white/10"
     aria-hidden="true"
   >
@@ -30,10 +31,15 @@ const statuses = [
         <span
           v-for="size in sizes"
           :key="size"
-          class="rounded-full px-2.5 py-1 text-[11px] font-bold"
+          class="relative rounded-full px-2.5 py-1 text-[11px] font-bold"
           :class="size === 'Medium' ? 'bg-ink-900 text-surface' : 'border border-ink-900/10 bg-surface text-ink-900/60'"
         >
           {{ size }}
+          <span
+            v-if="size === 'Medium'"
+            style="--d: 0.9s"
+            class="m-unpick absolute inset-0 flex items-center justify-center rounded-full border border-ink-900/10 bg-surface text-ink-900/60"
+          >{{ size }}</span>
         </span>
       </div>
     </div>
@@ -42,9 +48,13 @@ const statuses = [
       <div
         v-for="company in companies"
         :key="company.name"
-        class="mb-1.5 flex items-center justify-between rounded-[9px] bg-surface px-2.5 py-1 text-[12px]"
-        :class="company.picked ? 'border-2 border-ink-900' : 'border border-ink-900/8 dark:border-white/10'"
+        class="relative mb-1.5 flex items-center justify-between rounded-[9px] border border-ink-900/8 bg-surface px-2.5 py-1 text-[12px] dark:border-white/10"
       >
+        <span
+          v-if="company.picked"
+          style="--d: 1s"
+          class="m-pop pointer-events-none absolute -inset-px rounded-[9px] border-2 border-ink-900"
+        />
         <span>
           <b>{{ company.name }}</b>
           <span class="ml-1 rounded-full bg-accent-50 px-1.5 py-0.5 text-[10px] font-bold text-accent-700 dark:bg-accent-400/10 dark:text-accent-300">
@@ -58,19 +68,20 @@ const statuses = [
     <div v-else class="flex items-start justify-between gap-2">
       <div>
         <div
-          v-for="status in statuses"
+          v-for="(status, index) in statuses"
           :key="status.label"
           class="mb-2 flex items-center gap-2 text-[12px]"
           :class="status.done ? 'font-bold text-ink-900' : 'text-ink-900/45'"
         >
           <span
             class="size-3 rounded-full"
-            :class="status.done ? 'bg-accent-500' : 'border-2 border-ink-900/20'"
+            :class="status.done ? 'm-pop bg-accent-500' : 'border-2 border-ink-900/20'"
+            :style="{ '--d': `${0.6 + index * 0.35}s` }"
           />
           {{ status.label }}
         </div>
       </div>
-      <span class="rounded-full bg-success-100 px-2 py-0.5 text-[10.5px] font-bold text-success-700 dark:bg-success-500/15 dark:text-success-200">
+      <span style="--d: 1.5s" class="m-pop rounded-full bg-success-100 px-2 py-0.5 text-[10.5px] font-bold text-success-700 dark:bg-[#064e3b] dark:text-[#a7f3d0]">
         Chioma can see this
       </span>
     </div>

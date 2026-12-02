@@ -5,6 +5,7 @@ useSeoMeta({
     'The terms that govern accounts, provider listings, bookings, quotes and shipment responsibilities on the BOL Nigerian logistics marketplace.',
 })
 
+// Open items for the lawyer. Not shown on the page.
 const reviewNotes = [
   'Insert the registered company name, RC number and registered address for the contracting BOL entity.',
   'Confirm the governing law and the courts that will hear disputes, including whether Lagos State is the agreed venue.',
@@ -12,6 +13,13 @@ const reviewNotes = [
   'Confirm claim windows for lost or damaged parcels, and the provider terms that apply to them.',
   'Confirm the refund, cancellation and failed-collection policy with finance and operations before relying on it.',
   'Have Nigerian counsel review the payment, consumer-protection and dispute clauses.',
+]
+
+const summary = [
+  'BOL helps you find a logistics company, book it and track your goods. The logistics company carries your goods, not BOL.',
+  'The logistics company sets the price and is responsible for your goods from pickup until delivery.',
+  'For now you pay the logistics company directly. BOL does not hold your money.',
+  'Describe your goods honestly, and don’t send anything illegal or dangerous.',
 ]
 
 const prohibitedItems = [
@@ -28,6 +36,7 @@ const prohibitedItems = [
   <LegalPage
     title="Terms of Use"
     intro="These terms govern the BOL marketplace. They explain what BOL does, what shippers and logistics providers are responsible for, and how bookings, prices and disputes are handled."
+    :summary="summary"
     :review-notes="reviewNotes"
   >
     <section>
@@ -42,14 +51,10 @@ const prohibitedItems = [
         You must be at least 18 years old and able to enter into a binding contract under Nigerian
         law. If you do not agree to these terms, do not use BOL.
       </p>
-      <p class="legal-note">
-        Confirmation needed: the registered legal entity, RC number, registered address and
-        contracting details for BOL must be inserted here before these terms are final.
-      </p>
     </section>
 
     <section>
-      <h2>2. What BOL is — and what it is not</h2>
+      <h2>2. What BOL is, and what it is not</h2>
       <p>
         BOL is a marketplace and software platform. It lets logistics providers publish their
         service coverage and prices, receive booking requests, manage delivery operations and give
@@ -172,7 +177,7 @@ const prohibitedItems = [
       <h2>5. Shipper terms</h2>
       <ul>
         <li>
-          Describe the package accurately — contents, category, weight, dimensions and value. A
+          Describe the package accurately: contents, category, weight, dimensions and value. A
           provider may reprice or refuse a parcel that differs materially from the declaration.
         </li>
         <li>Package the parcel appropriately for the journey and the item inside it.</li>
@@ -246,11 +251,6 @@ const prohibitedItems = [
         shipper should contact the provider directly. Any cancellation, failed-collection or return
         charge is set by the provider and should be communicated before it is applied.
       </p>
-      <p class="legal-note">
-        Confirmation needed: adopt and publish a standard cancellation window, failed-collection fee
-        position and return-to-sender process. The platform currently allows cancellation only where
-        the booking state permits it; it does not define a universal commercial cancellation policy.
-      </p>
     </section>
 
     <section>
@@ -286,12 +286,8 @@ const prohibitedItems = [
         issue, but BOL does not adjudicate the provider’s liability or pay carrier claims.
       </p>
       <p>
-        No insurance product is offered through BOL today. Any insurance mentioned on a plan or
-        roadmap is planned and is not available until it is released with a licensed partner.
-      </p>
-      <p class="legal-note">
-        Confirmation needed: agree a claim notification window, the evidence a provider must keep,
-        and how a provider’s liability is described in its own terms.
+        No insurance product is offered through BOL today. If insurance is offered in future, it
+        will come from a licensed partner and will be explained before you choose it.
       </p>
     </section>
 
@@ -352,11 +348,6 @@ const prohibitedItems = [
         misconduct, death or personal injury caused by negligence, or any liability that cannot be
         limited by law.
       </p>
-      <p class="legal-note">
-        Confirmation needed: decide whether a specific liability cap applies to BOL (for example a
-        multiple of fees paid in the previous twelve months) and have counsel confirm it is
-        enforceable in Nigeria.
-      </p>
     </section>
 
     <section>
@@ -398,19 +389,13 @@ const prohibitedItems = [
         If that fails, the courts of Nigeria have jurisdiction, subject to any right you have to bring
         a claim in another permitted forum.
       </p>
-      <p class="legal-note">
-        Confirmation needed: confirm whether the parties will agree to the exclusive jurisdiction of
-        the courts of Lagos State, and whether mediation or arbitration should be a required first
-        step.
-      </p>
     </section>
 
     <section>
       <h2>20. Contact</h2>
       <p>
         Questions about these terms can be sent to
-        <a href="mailto:hello@basedonlogistics.com">hello@basedonlogistics.com</a> or by post to
-        BOL (based on logistics), Lagos, Nigeria. Include your account email and, where relevant, the
+        <a href="mailto:hello@basedonlogistics.com">hello@basedonlogistics.com</a> . Include your account email and, where relevant, the
         tracking code so we can find the right record.
       </p>
     </section>

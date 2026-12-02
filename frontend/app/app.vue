@@ -1,6 +1,6 @@
 <script setup lang="ts">
 useHead({
-  titleTemplate: (title) => (title ? `${title} · BOL` : 'based on logistics (BOL)'),
+  titleTemplate: (title) => (title ? `${title} · BOL` : 'BOL'),
 })
 </script>
 

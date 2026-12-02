@@ -1,0 +1,87 @@
+/* Scroll-in animations. Everything here only applies once JavaScript has added
+   .motion-ready to <html> (see plugins/motion.ts), and never for reduced motion. */
+
+@keyframes m-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes m-pop { 0% { opacity: 0; transform: translateY(10px) scale(0.92); } 70% { opacity: 1; transform: translateY(0) scale(1.03); } 100% { opacity: 1; transform: none; } }
+@keyframes m-drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes m-buzz {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70% { transform: translateX(-4px) rotate(-1deg); }
+  20%, 40%, 60%, 80% { transform: translateX(4px) rotate(1deg); }
+}
+@keyframes m-ring {
+  0%, 100% { transform: rotate(0); }
+  10%, 30%, 50% { transform: rotate(-14deg); }
+  20%, 40%, 60% { transform: rotate(14deg); }
+  70% { transform: rotate(0); }
+}
+@keyframes m-pulse { from { box-shadow: 0 0 0 0 rgba(255, 122, 0, 0.55); } to { box-shadow: 0 0 0 18px rgba(255, 122, 0, 0); } }
+@keyframes m-flow { from { background-position: 0 0; } to { background-position: 28px 0; } }
+@keyframes m-flow-y { from { background-position: 0 0; } to { background-position: 0 18px; } }
+@keyframes m-draw { to { stroke-dashoffset: 0; } }
+@keyframes m-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes m-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes m-stamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-20deg); }
+  60% { opacity: 1; transform: scale(0.94) rotate(-6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-8deg); }
+}
+@keyframes m-slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.motion-ready .m-rise,
+.motion-ready .m-pop,
+.motion-ready .m-drop,
+.motion-ready .m-slide-in,
+.motion-ready .m-fade,
+.motion-ready .m-stamp { opacity: 0; }
+
+.motion-ready .in-view .m-rise, .motion-ready .m-rise.in-view { animation: m-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both; }
+.motion-ready .in-view .m-pop, .motion-ready .m-pop.in-view { animation: m-pop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both; }
+.motion-ready .in-view .m-drop { animation: m-drop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both; }
+.motion-ready .in-view .m-slide-in { animation: m-slide-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both; }
+.motion-ready .in-view .m-fade, .motion-ready .m-fade.in-view { animation: m-fade 0.6s ease var(--d, 0s) both; }
+.motion-ready .in-view .m-stamp, .motion-ready .m-stamp.in-view { animation: m-stamp 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) var(--d, 0s) both; }
+
+/* A row that appears, then buzzes like a phone on vibrate */
+.motion-ready .in-view .m-buzz { animation: m-pop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both, m-buzz 0.55s ease calc(var(--d, 0s) + 0.5s) 1; }
+.motion-ready .m-buzz { opacity: 0; }
+/* A row that drops in from the top, then buzzes */
+.motion-ready .in-view .m-drop-buzz { animation: m-drop 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both, m-buzz 0.5s ease calc(var(--d, 0s) + 0.45s) 1; }
+.motion-ready .m-drop-buzz { opacity: 0; }
+
+/* Phones ringing one after another */
+.motion-ready .in-view .m-ring { animation: m-ring 0.9s ease var(--d, 0s) 2; }
+.motion-ready .in-view .m-pulse { animation: m-pulse 0.9s ease-out var(--d, 0s) 2; }
+.motion-ready .in-view .m-flow { animation: m-flow 0.9s linear 0s 3; }
+.motion-ready .in-view .m-flow-y { animation: m-flow-y 0.9s linear 0s 3; }
+
+/* Lines that draw themselves (SVG paths and lines need pathLength="1") */
+.motion-ready .m-draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.motion-ready .in-view .m-draw { animation: m-draw 0.9s ease var(--d, 0s) forwards; }
+
+/* Bars that fill from the left, and dotted lines that grow downward */
+.motion-ready .m-fill { transform: scaleX(0); transform-origin: left; }
+.motion-ready .in-view .m-fill { animation: m-fill 0.5s ease var(--d, 0s) both; }
+.motion-ready .m-grow-y { transform: scaleY(0); transform-origin: top; }
+.motion-ready .in-view .m-grow-y { animation: m-grow-y 0.35s ease var(--d, 0s) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-ready * { animation: none !important; }
+}
+
+/* A cover that fades away, so whatever is under it looks "picked" */
+@keyframes m-unpick { from { opacity: 1; } to { opacity: 0; } }
+.motion-ready .in-view .m-unpick { animation: m-unpick 0.3s ease var(--d, 0s) both; }
+.m-unpick { opacity: 0; }
+.motion-ready .m-unpick { opacity: 1; }
+
+/* On phones the call chain runs top to bottom, so the dashes flow downward */
+@media (max-width: 639px) {
+  .motion-ready .in-view .m-flow { animation-name: m-flow-y; }
+}
+
+/* About page: the story picture that stays pinned on desktop swaps with a quick fade */
+.story-art-enter-active, .story-art-leave-active { transition: opacity 0.25s ease, transform 0.25s ease; }
+.story-art-enter-from { opacity: 0; transform: translateY(10px); }
+.story-art-leave-to { opacity: 0; transform: translateY(-10px); }

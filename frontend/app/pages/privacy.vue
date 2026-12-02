@@ -5,6 +5,14 @@ useSeoMeta({
     'How BOL collects, uses, shares, stores and protects personal data across its Nigerian logistics marketplace, in line with the Nigeria Data Protection Act 2023.',
 })
 
+// Open items for the lawyer. Not shown on the page.
+const summary = [
+  'We collect what we need to run BOL: your account details, the bookings you make, and basic information about how the site is used.',
+  'We share booking details only with the logistics company you book, and with services that help us run BOL.',
+  'We don’t sell your personal data.',
+  'You can ask to see, correct or delete your data by emailing hello@basedonlogistics.com.',
+]
+
 const reviewNotes = [
   'Insert the registered company name, RC number and registered business address for the BOL entity.',
   'Confirm the hosting and storage region used for the database, file uploads and backups.',
@@ -18,14 +26,15 @@ const reviewNotes = [
   <LegalPage
     title="Privacy Policy"
     intro="This policy explains what personal data BOL collects when you use the marketplace, why we collect it, who we share it with and the choices you have. It applies to shippers, receivers, logistics providers and their staff."
+    :summary="summary"
     :review-notes="reviewNotes"
   >
     <section>
       <h2>1. Who we are and what this policy covers</h2>
       <p>
-        BOL (based on logistics) is a Nigerian logistics marketplace operated from Lagos, Nigeria.
+        BOL is a Nigerian logistics marketplace, a product of Bolapp Technologies.
         BOL provides the marketplace, public booking pages, tracking and the workspace that
-        logistics companies use to manage bookings. A logistics provider — not BOL — carries the
+        logistics companies use to manage bookings. A logistics provider, not BOL, carries the
         parcel you book.
       </p>
       <p>
@@ -33,10 +42,6 @@ const reviewNotes = [
         related support channels. It does not cover a provider’s own records or a third-party site
         you reach from BOL. Where a provider handles your parcel, that provider is also responsible
         for the personal data it needs to complete the delivery.
-      </p>
-      <p class="legal-note">
-        BOL processes personal data in line with the Nigeria Data Protection Act 2023 (NDPA), its
-        subsidiary regulations and guidance from the Nigeria Data Protection Commission (NDPC).
       </p>
     </section>
 
@@ -46,7 +51,7 @@ const reviewNotes = [
       <h3>Account and identity data</h3>
       <ul>
         <li>Name, email address, phone number and password (stored as a one-way hash).</li>
-        <li>Account type — shipper/customer or logistics company — and account status.</li>
+        <li>Account type (shipper/customer or logistics company) and account status.</li>
         <li>
           If you sign in with Google, the identifier, name and email address Google returns to us.
           We do not receive your Google password.
@@ -78,8 +83,8 @@ const reviewNotes = [
       <h3>Payment data</h3>
       <ul>
         <li>
-          Delivery payment records that a provider chooses to record — for example cash, POS or bank
-          transfer — including the amount and payment status.
+          Delivery payment records that a provider chooses to record, for example cash, POS or bank
+          transfer, including the amount and payment status.
         </li>
         <li>
           BOL does not hold the delivery fee paid to a provider. Delivery funds move between the
@@ -109,7 +114,7 @@ const reviewNotes = [
         <li>Let providers manage requests, drivers, branches, staff and payment records.</li>
         <li>Investigate support reports, fraud, abuse and security incidents.</li>
         <li>Improve the product, measure reliability and understand which features are used.</li>
-        <li>Send service messages, and — where permitted — product updates you can opt out of.</li>
+        <li>Send service messages and, where permitted, product updates you can opt out of.</li>
         <li>Meet legal, tax, accounting and regulatory obligations.</li>
       </ul>
 
@@ -178,10 +183,6 @@ const reviewNotes = [
         confidentiality, security and data-protection terms. You can ask us for more information
         about the safeguards that apply to a specific transfer.
       </p>
-      <p class="legal-note">
-        Confirmation needed: list the specific countries and storage regions used by the database,
-        object storage and email providers, and attach the transfer mechanism relied on for each.
-      </p>
     </section>
 
     <section>
@@ -212,10 +213,6 @@ const reviewNotes = [
           suppression record.
         </li>
       </ul>
-      <p class="legal-note">
-        Confirmation needed: replace this working guide with the approved retention schedule,
-        including exact periods for bookings, invoices, audit logs and backups.
-      </p>
     </section>
 
     <section>
@@ -251,10 +248,6 @@ const reviewNotes = [
         detail for us to identify your account. We may ask you to verify your identity. We aim to
         respond within the period required by the NDPA. If we cannot fulfil a request, we will explain
         why.
-      </p>
-      <p class="legal-note">
-        Confirmation needed: insert the appointed Data Protection Officer’s name and contact
-        details, and the internal response timeline, before publication.
       </p>
     </section>
 
