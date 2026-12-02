@@ -94,6 +94,9 @@ docker exec app_postgres createdb -U app appdb_test
 | `TURNSTILE_SECRET` | Cloudflare Turnstile secret; when set, protected forms are gated on Siteverify |
 | `TURNSTILE_HOSTNAMES` | Optional comma-separated hostnames accepted by Siteverify (defaults to `APP_URL`'s host; supports `*.example.com`) |
 | `NUXT_PUBLIC_TURNSTILE_SITE_KEY` | Browser Turnstile site key (public; defaults to the project widget) |
+| `VAPID_PUBLIC_KEY` | Web Push public key (generate with `go run ./cmd/vapidgen`); empty disables PWA push. See [docs/notifications.md](docs/notifications.md) |
+| `VAPID_PRIVATE_KEY` | Web Push private key; keep server-side and out of source control |
+| `VAPID_SUBJECT` | VAPID contact for push services, `mailto:` address or URL (default `mailto:support@bolapp.ng`) |
 | `PLUNK_PUBLIC_KEY` | Optional; only needed for browser-side Plunk event tracking |
 | `WHATSAPP_PROVIDER` | Active WhatsApp backend: `meta` (Cloud API, default) or `waha` (self-hosted). See [docs/whatsapp.md](docs/whatsapp.md) |
 | `WHATSAPP_RETRY_LIMIT` | Extra send attempts after the first failure (default 2, exponential backoff) |
