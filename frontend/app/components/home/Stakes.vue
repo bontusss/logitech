@@ -24,11 +24,12 @@ const lines = [
       <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div>
           <SectionEyebrow label="Sending goods today" tone="light" class="max-sm:mx-auto max-sm:flex max-sm:w-fit" />
-          <ul class="mt-6 grid gap-3">
+          <ul v-reveal class="mt-6 grid gap-3">
             <li
-              v-for="line in lines"
+              v-for="(line, index) in lines"
               :key="line.text"
-              class="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-5"
+              :style="{ '--d': `${index * 0.15}s` }"
+              class="m-rise flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-5"
             >
               <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-500/15 text-accent-300">
                 <component :is="line.icon" :size="17" />

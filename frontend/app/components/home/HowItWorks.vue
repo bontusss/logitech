@@ -28,11 +28,12 @@ const steps = [
     <div class="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-24">
       <SectionHeading eyebrow="How it works" title="Send it in three steps." align="center" />
 
-      <ol class="mt-10 grid gap-3 sm:grid-cols-3">
+      <ol v-reveal class="mt-10 grid gap-3 sm:grid-cols-3">
         <li
           v-for="(step, index) in steps"
           :key="step.title"
-          class="site-card relative rounded-2xl border p-6 max-sm:text-center"
+          :style="{ '--d': `${index * 0.15}s` }"
+          class="m-rise site-card relative rounded-2xl border p-6 max-sm:text-center"
         >
           <HomeStepPreview :step="(index + 1) as 1 | 2 | 3" />
           <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-3">

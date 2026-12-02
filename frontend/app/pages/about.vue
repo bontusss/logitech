@@ -36,6 +36,23 @@ const founders = [
   { first: 'Ukandu', last: 'Ikwechegh' },
 ]
 
+// Which story is in the middle of the screen, so the pinned picture (desktop) can match it
+const activeStory = ref(0)
+const storyEls = ref<HTMLElement[]>([])
+let storyObserver: IntersectionObserver | null = null
+onMounted(() => {
+  storyObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) activeStory.value = Number((entry.target as HTMLElement).dataset.index)
+      }
+    },
+    { rootMargin: '-45% 0px -45% 0px' },
+  )
+  storyEls.value.forEach((el) => storyObserver?.observe(el))
+})
+onBeforeUnmount(() => storyObserver?.disconnect())
+
 const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 uppercase dark:text-accent-300'
 </script>
 
@@ -44,7 +61,7 @@ const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 upperca
     <!-- Top -->
     <section class="marketing-hero relative overflow-hidden">
       <div class="relative mx-auto grid max-w-[1200px] items-center gap-12 px-5 pt-12 pb-16 sm:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16 lg:pt-20 lg:pb-24">
-        <div class="max-lg:text-center">
+        <div v-reveal class="m-rise max-lg:text-center">
           <p :class="eyebrow">About BOL</p>
           <h1 class="mt-4 text-[clamp(2.6rem,6.4vw,5rem)] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance">
             Sending goods shouldn’t be <span class="text-accent-500">this stressful.</span>
@@ -69,30 +86,53 @@ const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 upperca
             We kept hearing the same story.
           </h2>
         </div>
-        <article
-          v-for="story in stories"
-          :key="story.number"
-          class="grid gap-4 border-t border-ink-900/10 py-8 lg:grid-cols-[220px_1fr_300px] lg:gap-12 lg:py-11"
-        >
-          <div class="flex items-baseline gap-3 lg:block">
-            <div class="text-[40px] leading-none font-extrabold tracking-[-0.04em] text-accent-500 lg:text-[56px]">{{ story.number }}</div>
-            <div class="text-[12px] font-bold tracking-[0.12em] text-ink-900/55 uppercase lg:mt-2.5 lg:text-[13px]">{{ story.label }}</div>
+        <div class="lg:grid lg:grid-cols-[1fr_320px] lg:gap-12">
+          <div>
+            <article
+              v-for="(story, index) in stories"
+              :key="story.number"
+              ref="storyEls"
+              :data-index="index"
+              class="grid gap-4 border-t border-ink-900/10 py-8 lg:grid-cols-[200px_1fr] lg:gap-10 lg:py-14"
+            >
+              <div class="flex items-baseline gap-3 lg:block">
+                <div
+                  class="text-[40px] leading-none font-extrabold tracking-[-0.04em] transition-colors duration-300 lg:text-[56px]"
+                  :class="activeStory === index ? 'text-accent-500' : 'text-accent-500 lg:text-ink-900/15'"
+                >
+                  {{ story.number }}
+                </div>
+                <div class="text-[12px] font-bold tracking-[0.12em] text-ink-900/55 uppercase lg:mt-2.5 lg:text-[13px]">{{ story.label }}</div>
+              </div>
+              <p
+                class="text-[17px] leading-[1.7] transition-colors duration-300 lg:text-[21px]"
+                :class="activeStory === index ? 'text-ink-900/80' : 'text-ink-900/80 lg:text-ink-900/40'"
+              >
+                {{ story.text }}
+              </p>
+              <AboutStoryArt :kind="story.art" class="mt-2 lg:hidden" />
+            </article>
           </div>
-          <p class="text-[17px] leading-[1.7] text-ink-900/80 lg:text-[21px]">{{ story.text }}</p>
-          <AboutStoryArt :kind="story.art" class="mt-2 lg:mt-0" />
-        </article>
+          <div class="hidden border-t border-ink-900/10 lg:block">
+            <div class="sticky top-[38vh] pt-14">
+              <Transition name="story-art" mode="out-in">
+                <AboutStoryArt :key="activeStory" :kind="stories[activeStory]!.art" />
+              </Transition>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- The call chain -->
     <section class="bg-[#0b1f44] text-white">
       <div class="mx-auto max-w-[1000px] px-5 py-12 text-center sm:px-8 lg:py-24">
-        <p class="text-[25px] leading-[1.3] font-extrabold tracking-[-0.02em] lg:text-[38px] lg:leading-[1.25]">
+        <p v-reveal class="m-rise text-[25px] leading-[1.3] font-extrabold tracking-[-0.02em] lg:text-[38px] lg:leading-[1.25]">
           Once the goods leave the shop, nobody can see them. So the customer calls the seller, the
           seller calls the company, and everyone is waiting on a phone call.
         </p>
         <AboutCallChain />
-        <p class="mt-10 text-[22px] font-extrabold text-accent-500 lg:mt-14 lg:text-[30px]">That’s why we built BOL.</p>
+        <p v-reveal style="--d: 2.6s" class="m-fade mt-10 text-[22px] font-extrabold text-accent-500 lg:mt-14 lg:text-[30px]">That’s why we built BOL.</p>
       </div>
     </section>
 
@@ -100,7 +140,7 @@ const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 upperca
     <section class="bg-canvas">
       <div class="mx-auto grid max-w-[1200px] items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:py-24">
         <div>
-          <div class="max-lg:text-center">
+          <div v-reveal class="m-rise max-lg:text-center">
             <p :class="eyebrow">What BOL does</p>
             <h2 class="mt-3 text-[clamp(1.9rem,3.8vw,2.75rem)] leading-[1.1] font-extrabold tracking-[-0.03em]">One place everyone can see.</h2>
           </div>
@@ -129,7 +169,7 @@ const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 upperca
     <!-- Founders + where we are now -->
     <section class="bg-surface">
       <div class="mx-auto grid max-w-[1200px] items-end gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_0.7fr] lg:gap-16 lg:py-20">
-        <div class="max-lg:text-center">
+        <div v-reveal class="m-rise max-lg:text-center">
           <p :class="eyebrow">Who’s behind BOL</p>
           <div class="mt-6 flex flex-col lg:flex-row">
             <div
@@ -145,7 +185,7 @@ const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 upperca
             </div>
           </div>
         </div>
-        <div class="rounded-[22px] bg-accent-50 p-6 dark:bg-accent-400/10">
+        <div v-reveal style="--d: 0.2s" class="m-rise rounded-[22px] bg-accent-50 p-6 dark:bg-accent-400/10">
           <div class="flex items-center gap-2.5">
             <MapPin :size="20" class="text-accent-700 dark:text-accent-300" />
             <p :class="eyebrow">Where we are now</p>
@@ -162,7 +202,7 @@ const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 upperca
     <section class="bg-surface px-4 pb-14 sm:px-8 lg:pb-20">
       <div class="relative mx-auto max-w-[1200px] overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-[#123560] via-[#0b1f44] to-[#07162f] px-6 py-10 text-center text-white ring-1 ring-white/10 sm:py-14">
         <div aria-hidden="true" class="absolute inset-0 grid-paper-light opacity-50" />
-        <div class="relative">
+        <div v-reveal class="m-rise relative">
           <h2 class="text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.12] font-extrabold tracking-[-0.03em]">Do you have goods to send?</h2>
           <div class="mt-6 flex justify-center">
             <AppButton to="/#rate-search" size="lg" class="max-sm:w-full">

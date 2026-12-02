@@ -25,11 +25,12 @@ const cards = [
 
 <template>
   <section class="border-t border-ink-900/10 bg-surface">
-    <div class="mx-auto grid max-w-[1200px] gap-3 px-5 py-16 sm:grid-cols-3 sm:px-8 sm:py-20">
+    <div v-reveal class="mx-auto grid max-w-[1200px] gap-3 px-5 py-16 sm:grid-cols-3 sm:px-8 sm:py-20">
       <article
-        v-for="card in cards"
+        v-for="(card, index) in cards"
         :key="card.title"
-        class="site-card rounded-2xl border p-6 max-sm:text-center"
+        :style="{ '--d': `${index * 0.12}s` }"
+        class="m-rise site-card rounded-2xl border p-6 max-sm:text-center"
       >
         <IconTile :tone="card.tone" class="max-sm:mx-auto">
           <component :is="card.icon" :size="18" />
