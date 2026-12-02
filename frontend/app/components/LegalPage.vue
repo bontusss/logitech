@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { AlertTriangle, Mail } from 'lucide-vue-next'
+import { Mail } from 'lucide-vue-next'
 
 withDefaults(
   defineProps<{
     title: string
     intro: string
     updated?: string
-    reviewNotes: string[]
+    // A few plain lines shown at the top, for people who won't read the whole page
+    summary: string[]
+    // Open items for the lawyer. Kept with the page but never shown to visitors.
+    reviewNotes?: string[]
   }>(),
-  { updated: '1 December 2026' },
+  { updated: '2 December 2026', reviewNotes: () => [] },
 )
 </script>
 
@@ -21,37 +24,21 @@ withDefaults(
         <h1 class="mt-4 text-[clamp(2.2rem,5vw,3.6rem)] leading-[1] font-semibold tracking-[-0.05em] text-balance">
           {{ title }}
         </h1>
-        <p class="mt-4 max-w-[680px] text-[15px] leading-[1.7] text-ink-900/60">
+        <p class="mt-4 max-w-[680px] text-[17px] leading-[1.65] text-ink-900/65">
           {{ intro }}
         </p>
-        <p class="mt-5 text-[11.5px] font-medium text-ink-900/40">
-          Last updated: {{ updated }} · based on logistics (BOL), Lagos, Nigeria
+        <p class="mt-5 text-[13px] font-medium text-ink-900/50">
+          Last updated: {{ updated }} · BOL, a product of Bolapp Technologies, Nigeria
         </p>
 
-        <div class="mt-7 rounded-2xl border border-accent-200/70 bg-accent-50/70 p-4 sm:p-5 dark:border-accent-400/20 dark:bg-accent-400/10">
-          <div class="flex items-start gap-3">
-            <AlertTriangle :size="17" class="mt-0.5 shrink-0 text-accent-700 dark:text-accent-300" />
-            <div>
-              <p class="text-[12px] font-semibold text-accent-800 dark:text-accent-200">
-                Draft for business and legal confirmation
-              </p>
-              <p class="mt-1 text-[11.5px] leading-relaxed text-accent-800/80 dark:text-accent-200/80">
-                This document describes how BOL operates today. It is not legal advice and is
-                published for review. The items below still need confirmation before this policy is
-                treated as final.
-              </p>
-              <ul class="mt-2.5 space-y-1.5">
-                <li
-                  v-for="note in reviewNotes"
-                  :key="note"
-                  class="flex gap-2 text-[11.5px] leading-relaxed text-accent-800/80 dark:text-accent-200/80"
-                >
-                  <span class="mt-[6px] size-1 shrink-0 rounded-full bg-accent-600" />
-                  {{ note }}
-                </li>
-              </ul>
-            </div>
-          </div>
+        <div class="mt-7 rounded-2xl border border-ink-900/10 bg-surface p-5 sm:p-6 dark:border-white/10">
+          <p class="text-[12px] font-bold tracking-[0.14em] text-accent-700 uppercase dark:text-accent-300">The short version</p>
+          <ul class="mt-3 space-y-2">
+            <li v-for="line in summary" :key="line" class="flex gap-2.5 text-[15px] leading-relaxed text-ink-900/75">
+              <span class="mt-[9px] size-1.5 shrink-0 rounded-full bg-accent-500" />
+              {{ line }}
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -69,8 +56,8 @@ withDefaults(
             <Mail :size="15" />
           </IconTile>
           <div>
-            <p class="text-[13px] font-semibold">Questions about this document?</p>
-            <p class="mt-0.5 text-[12px] text-ink-900/55">Email the team and we will point you to the right answer.</p>
+            <p class="text-[15px] font-semibold">Questions about this document?</p>
+            <p class="mt-0.5 text-[13.5px] text-ink-900/55">Email the team and we will point you to the right answer.</p>
           </div>
         </div>
         <a
@@ -87,7 +74,7 @@ withDefaults(
 <style>
 .legal-prose {
   color: color-mix(in srgb, var(--color-ink-900) 78%, transparent);
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   line-height: 1.75;
 }
 
@@ -97,7 +84,7 @@ withDefaults(
 
 .legal-prose h2 {
   color: var(--color-ink-900);
-  font-size: 1.1875rem;
+  font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -105,9 +92,9 @@ withDefaults(
 
 .legal-prose h3 {
   color: var(--color-ink-900);
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
 }
 
 .legal-prose p {

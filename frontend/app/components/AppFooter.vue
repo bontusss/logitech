@@ -59,7 +59,6 @@ const columns = computed(() => [
                 hello@basedonlogistics.com
               </a>
             </p>
-            <p>Lagos, Nigeria</p>
             <p v-if="whatsappUrl">
               <a
                 :href="whatsappUrl"
