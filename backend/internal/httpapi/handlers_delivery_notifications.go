@@ -68,7 +68,7 @@ func (a *API) notifyBookingCreated(ctx context.Context, userID uuid.UUID, to, ph
 	if delivery.DeliveryPriceMinor > 0 {
 		amount = mailer.FormatAmount(delivery.DeliveryPriceMinor, currency)
 	}
-	if a.svc.Notifications.AllowsChannel(ctx, userID, "email") {
+	if a.svc.Notifications.Allows(ctx, userID, "bookings", "email") {
 		a.notifyBookingConfirmation(ctx, to, mailer.BookingEmail{
 			FullName:       fullName,
 			ProviderName:   providerName,
@@ -80,7 +80,7 @@ func (a *API) notifyBookingCreated(ctx context.Context, userID uuid.UUID, to, ph
 			Currency:       currency,
 		})
 	}
-	if a.svc.Notifications.AllowsChannel(ctx, userID, "whatsapp") {
+	if a.svc.Notifications.Allows(ctx, userID, "bookings", "whatsapp") {
 		a.svc.SendWhatsAppBookingConfirmation(ctx, phone, whatsapp.BookingConfirmation{
 			FullName:       fullName,
 			ProviderName:   providerName,
@@ -97,7 +97,7 @@ func (a *API) notifyBookingCreated(ctx context.Context, userID uuid.UUID, to, ph
 // now been linked to a customer account.
 func (a *API) notifyClaimedBooking(ctx context.Context, userID uuid.UUID, to, phone, fullName, providerName string, code *string) {
 	trackingCode, trackingURL := trackingDetails(a.cfg.AppURL, code)
-	if a.svc.Notifications.AllowsChannel(ctx, userID, "email") {
+	if a.svc.Notifications.Allows(ctx, userID, "bookings", "email") {
 		a.notifyBookingConfirmation(ctx, to, mailer.BookingEmail{
 			FullName:     fullName,
 			ProviderName: providerName,
@@ -105,7 +105,7 @@ func (a *API) notifyClaimedBooking(ctx context.Context, userID uuid.UUID, to, ph
 			TrackingURL:  trackingURL,
 		})
 	}
-	if a.svc.Notifications.AllowsChannel(ctx, userID, "whatsapp") {
+	if a.svc.Notifications.Allows(ctx, userID, "bookings", "whatsapp") {
 		a.svc.SendWhatsAppBookingConfirmation(ctx, phone, whatsapp.BookingConfirmation{
 			FullName:     fullName,
 			ProviderName: providerName,
@@ -131,20 +131,32 @@ func (a *API) notifyProviderBookingRequest(ctx context.Context, to, companyName 
 		return
 	}
 	code, _ := trackingDetails(a.cfg.AppURL, delivery.TrackingCode)
-	if err := a.svc.Mailer.SendBookingRequestAlert(ctx, to, mailer.BookingRequestEmail{
-		CompanyName:     companyName,
-		CustomerName:    delivery.SenderName,
-		CustomerPhone:   delivery.SenderPhone,
-		PickupAddress:   delivery.PickupAddress,
-		DropoffAddress:  delivery.DropoffAddress,
-		PackageCategory: delivery.PackageCategory,
-		WeightKg:        numericToFloat64(delivery.WeightKg),
-		PriceMinor:      delivery.DeliveryPriceMinor,
-		Currency:        currency,
-		TrackingCode:    code,
-		RequestsURL:     strings.TrimRight(a.cfg.AppURL, "/") + "/dashboard/requests",
-	}); err != nil {
-		a.log.Error("could not send booking request alert", "tracking_code", code, "error", err)
+
+	// The business address is company-level, so the owner decides whether it is
+	// used, while every member still controls their own in-app and push alerts.
+	emailAllowed := true
+	var ownerID uuid.UUID
+	if err := a.svc.DB.QueryRow(ctx, `SELECT owner_user_id FROM companies WHERE id = $1`, delivery.CompanyID).Scan(&ownerID); err != nil {
+		a.log.Warn("could not load the company owner for the booking alert", "company_id", delivery.CompanyID, "error", err)
+	} else {
+		emailAllowed = a.svc.Notifications.Allows(ctx, ownerID, "bookings", "email")
+	}
+	if emailAllowed {
+		if err := a.svc.Mailer.SendBookingRequestAlert(ctx, to, mailer.BookingRequestEmail{
+			CompanyName:     companyName,
+			CustomerName:    delivery.SenderName,
+			CustomerPhone:   delivery.SenderPhone,
+			PickupAddress:   delivery.PickupAddress,
+			DropoffAddress:  delivery.DropoffAddress,
+			PackageCategory: delivery.PackageCategory,
+			WeightKg:        numericToFloat64(delivery.WeightKg),
+			PriceMinor:      delivery.DeliveryPriceMinor,
+			Currency:        currency,
+			TrackingCode:    code,
+			RequestsURL:     strings.TrimRight(a.cfg.AppURL, "/") + "/dashboard/requests",
+		}); err != nil {
+			a.log.Error("could not send booking request alert", "tracking_code", code, "error", err)
+		}
 	}
 
 	body := delivery.SenderName + " · " + delivery.PickupAddress + " → " + delivery.DropoffAddress
@@ -281,8 +293,8 @@ func (a *API) notifyDeliveryStatus(ctx context.Context, companyID, deliveryID uu
 	}
 	emailAllowed, whatsappAllowed := true, true
 	if customerID != nil {
-		emailAllowed = a.svc.Notifications.AllowsChannel(ctx, *customerID, "email")
-		whatsappAllowed = a.svc.Notifications.AllowsChannel(ctx, *customerID, "whatsapp")
+		emailAllowed = a.svc.Notifications.Allows(ctx, *customerID, "deliveries", "email")
+		whatsappAllowed = a.svc.Notifications.Allows(ctx, *customerID, "deliveries", "whatsapp")
 	}
 	if emailAllowed && strings.TrimSpace(email) != "" {
 		// Reviews live on the provider's public booking page, so a delivered

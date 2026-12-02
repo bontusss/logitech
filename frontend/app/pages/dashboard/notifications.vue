@@ -39,6 +39,13 @@ const channels = [
   { key: 'whatsapp' as const, label: 'WhatsApp', hint: 'Booking and delivery updates on WhatsApp.' },
 ]
 
+const categories = [
+  { key: 'bookings' as const, label: 'Bookings', hint: 'New requests and claimed bookings.' },
+  { key: 'deliveries' as const, label: 'Deliveries', hint: 'Status changes on your shipments.' },
+  { key: 'support' as const, label: 'Support', hint: 'Support reports and provider replies.' },
+  { key: 'account' as const, label: 'Account', hint: 'Account and company updates.' },
+]
+
 const form = reactive<NotificationPreferences>({ ...preferences.value })
 
 watch(
@@ -188,18 +195,39 @@ function formatTime(value: string) {
           </label>
         </li>
       </ul>
-      <div class="flex items-center justify-end gap-3 border-t border-ink-900/8 px-4 py-3 dark:border-white/10">
-        <span v-if="preferencesSaved" class="text-[10.5px] font-medium text-success-700 dark:text-success-300">Preferences saved</span>
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
-          :disabled="working === 'preferences' || savingPreferences"
-          @click="persistPreferences"
-        >
-          <Save :size="12" /> {{ working === 'preferences' || savingPreferences ? 'Saving…' : 'Save preferences' }}
-        </button>
-      </div>
     </section>
+
+    <section class="mt-4 overflow-hidden rounded-2xl border border-ink-900/10 bg-surface">
+      <div class="border-b border-ink-900/8 px-4 py-3 dark:border-white/10">
+        <h2 class="text-[12.5px] font-semibold">What you get notified about</h2>
+        <p class="mt-0.5 text-[10.5px] text-ink-900/45">Turn a category off to stop its notifications on every channel.</p>
+      </div>
+      <ul class="divide-y divide-ink-900/6 dark:divide-white/5">
+        <li v-for="category in categories" :key="category.key" class="flex items-center justify-between gap-3 px-4 py-3">
+          <div class="min-w-0">
+            <p class="text-[11.5px] font-semibold">{{ category.label }}</p>
+            <p class="mt-0.5 text-[10.5px] text-ink-900/45">{{ category.hint }}</p>
+          </div>
+          <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+            <input v-model="form[category.key]" type="checkbox" class="peer sr-only" />
+            <span class="h-5 w-9 rounded-full bg-ink-900/15 transition peer-checked:bg-brand-600 dark:bg-white/15" />
+            <span class="absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow-sm transition peer-checked:translate-x-4" />
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <div class="mt-4 flex items-center justify-end gap-3">
+      <span v-if="preferencesSaved" class="text-[10.5px] font-medium text-success-700 dark:text-success-300">Preferences saved</span>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
+        :disabled="working === 'preferences' || savingPreferences"
+        @click="persistPreferences"
+      >
+        <Save :size="12" /> {{ working === 'preferences' || savingPreferences ? 'Saving…' : 'Save preferences' }}
+      </button>
+    </div>
 
     <p v-if="error" role="alert" class="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-[12px] text-red-700">
       <CircleAlert :size="14" class="mt-0.5 shrink-0" /> {{ error }}

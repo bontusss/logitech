@@ -115,10 +115,14 @@ func (a *API) updateNotificationPreferences(c *gin.Context) {
 		return
 	}
 	var req struct {
-		InApp    *bool `json:"in_app"`
-		Push     *bool `json:"push"`
-		Email    *bool `json:"email"`
-		WhatsApp *bool `json:"whatsapp"`
+		InApp      *bool `json:"in_app"`
+		Push       *bool `json:"push"`
+		Email      *bool `json:"email"`
+		WhatsApp   *bool `json:"whatsapp"`
+		Bookings   *bool `json:"bookings"`
+		Deliveries *bool `json:"deliveries"`
+		Support    *bool `json:"support"`
+		Account    *bool `json:"account"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_preferences", "Choose which channels you want to use.")
@@ -142,6 +146,18 @@ func (a *API) updateNotificationPreferences(c *gin.Context) {
 	}
 	if req.WhatsApp != nil {
 		preferences.WhatsApp = *req.WhatsApp
+	}
+	if req.Bookings != nil {
+		preferences.Bookings = *req.Bookings
+	}
+	if req.Deliveries != nil {
+		preferences.Deliveries = *req.Deliveries
+	}
+	if req.Support != nil {
+		preferences.Support = *req.Support
+	}
+	if req.Account != nil {
+		preferences.Account = *req.Account
 	}
 	if err := a.svc.Notifications.SavePreferences(ctx, user.ID, preferences); err != nil {
 		a.handleServiceError(c, err)

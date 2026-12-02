@@ -45,16 +45,52 @@ type Subscription struct {
 	Auth     string
 }
 
-// Preferences controls which channels a user wants notification content on.
+// Preferences controls which categories and channels a user wants notification
+// content on.
 type Preferences struct {
-	InApp    bool `json:"in_app"`
-	Push     bool `json:"push"`
-	Email    bool `json:"email"`
-	WhatsApp bool `json:"whatsapp"`
+	InApp      bool `json:"in_app"`
+	Push       bool `json:"push"`
+	Email      bool `json:"email"`
+	WhatsApp   bool `json:"whatsapp"`
+	Bookings   bool `json:"bookings"`
+	Deliveries bool `json:"deliveries"`
+	Support    bool `json:"support"`
+	Account    bool `json:"account"`
 }
 
 func defaultPreferences() Preferences {
-	return Preferences{InApp: true, Push: true, Email: true, WhatsApp: true}
+	return Preferences{
+		InApp: true, Push: true, Email: true, WhatsApp: true,
+		Bookings: true, Deliveries: true, Support: true, Account: true,
+	}
+}
+
+// categoryForKind maps a notification kind to the user-facing preference
+// category it belongs to.
+func categoryForKind(kind string) string {
+	switch kind {
+	case "booking", "booking_request", "booking_claimed":
+		return "bookings"
+	case "delivery", "delivery_status":
+		return "deliveries"
+	case "support", "support_report":
+		return "support"
+	default:
+		return "account"
+	}
+}
+
+func categoryEnabled(preferences Preferences, category string) bool {
+	switch category {
+	case "bookings":
+		return preferences.Bookings
+	case "deliveries":
+		return preferences.Deliveries
+	case "support":
+		return preferences.Support
+	default:
+		return preferences.Account
+	}
 }
 
 type Service struct {
@@ -88,9 +124,11 @@ func (s *Service) PushEnabled() bool {
 func (s *Service) Preferences(ctx context.Context, userID uuid.UUID) (Preferences, error) {
 	preferences := defaultPreferences()
 	err := s.DB.QueryRow(ctx, `
-		SELECT in_app, push, email, whatsapp FROM notification_preferences
+		SELECT in_app, push, email, whatsapp, bookings, deliveries, support, account
+		FROM notification_preferences
 		WHERE user_id = $1`, userID).
-		Scan(&preferences.InApp, &preferences.Push, &preferences.Email, &preferences.WhatsApp)
+		Scan(&preferences.InApp, &preferences.Push, &preferences.Email, &preferences.WhatsApp,
+			&preferences.Bookings, &preferences.Deliveries, &preferences.Support, &preferences.Account)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return defaultPreferences(), nil
 	}
@@ -102,27 +140,36 @@ func (s *Service) Preferences(ctx context.Context, userID uuid.UUID) (Preference
 
 func (s *Service) SavePreferences(ctx context.Context, userID uuid.UUID, preferences Preferences) error {
 	_, err := s.DB.Exec(ctx, `
-		INSERT INTO notification_preferences (user_id, in_app, push, email, whatsapp)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO notification_preferences
+			(user_id, in_app, push, email, whatsapp, bookings, deliveries, support, account)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		ON CONFLICT (user_id) DO UPDATE SET
 			in_app = EXCLUDED.in_app,
 			push = EXCLUDED.push,
 			email = EXCLUDED.email,
 			whatsapp = EXCLUDED.whatsapp,
+			bookings = EXCLUDED.bookings,
+			deliveries = EXCLUDED.deliveries,
+			support = EXCLUDED.support,
+			account = EXCLUDED.account,
 			updated_at = now()`,
-		userID, preferences.InApp, preferences.Push, preferences.Email, preferences.WhatsApp)
+		userID, preferences.InApp, preferences.Push, preferences.Email, preferences.WhatsApp,
+		preferences.Bookings, preferences.Deliveries, preferences.Support, preferences.Account)
 	return err
 }
 
-// AllowsChannel reports whether a user accepts notifications on a channel. It
+// Allows reports whether a user wants a category delivered on a channel. It
 // fails open so a preference lookup problem never drops a message.
-func (s *Service) AllowsChannel(ctx context.Context, userID uuid.UUID, channel string) bool {
+func (s *Service) Allows(ctx context.Context, userID uuid.UUID, category, channel string) bool {
 	if userID == uuid.Nil {
 		return true
 	}
 	preferences, err := s.Preferences(ctx, userID)
 	if err != nil {
 		return true
+	}
+	if !categoryEnabled(preferences, category) {
+		return false
 	}
 	switch channel {
 	case "in_app":
@@ -162,6 +209,9 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, input Input) (*N
 	preferences, err := s.Preferences(ctx, userID)
 	if err != nil {
 		preferences = defaultPreferences()
+	}
+	if !categoryEnabled(preferences, categoryForKind(kind)) {
+		return nil, nil
 	}
 	if !preferences.InApp && !preferences.Push {
 		return nil, nil

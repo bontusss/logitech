@@ -29,9 +29,24 @@ configuration; browser push needs a VAPID key pair and a secure origin.
 
 ## Per-user channel preferences
 
-Each user chooses which channels BOL may use: **in-app**, **push**, **email**
-and **WhatsApp**. Every channel defaults to on until the user saves a change.
-Preferences are available from `/dashboard/notifications` or the API.
+Each user chooses which channels BOL may use (**in-app**, **push**, **email**,
+**WhatsApp**) and which categories they want (**bookings**, **deliveries**,
+**support**, **account**). Everything defaults to on until the user saves a
+change. Preferences are available from `/dashboard/notifications` or the API.
+
+Categories map from notification kinds:
+
+| Category | Kinds |
+| --- | --- |
+| `bookings` | `booking_request`, `booking_claimed`, `booking` |
+| `deliveries` | `delivery_status`, `delivery` |
+| `support` | `support_report`, `support` |
+| `account` | everything else |
+
+A category turned off suppresses its notifications on every channel, including
+the user's booking and delivery emails/WhatsApp messages. Security and
+account-access messages such as verification, password reset, invitations and
+account status are always sent.
 
 How each channel is applied:
 
@@ -39,16 +54,15 @@ How each channel is applied:
   page.
 - **Push** — when off, no browser push is sent for that user's subscriptions.
 - **Email** and **WhatsApp** — gate the user-targeted booking confirmations and
-  delivery updates (including review requests). Security and account-access
-  messages such as verification, password reset, invitations and account
-  status are always sent.
+  delivery updates (including review requests).
 - The provider's shared business email for a new booking request is a
-  company-level address, not an individual's; it is not controlled by a single
-  user's preference. Provider staff still control their own in-app and push
+  company-level address, so it follows the **company owner's** `bookings` and
+  `email` preferences. Provider staff still control their own in-app and push
   alerts for the same event.
 
-A notification is only stored or pushed when at least one of in-app/push is
-on; email and WhatsApp are handled by the event's own notifier.
+A notification is only stored or pushed when its category is on and at least
+one of in-app/push is on; email and WhatsApp are handled by the event's own
+notifier.
 
 ## Generate the VAPID key pair
 

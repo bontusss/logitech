@@ -20,6 +20,10 @@ export interface NotificationPreferences {
   push: boolean
   email: boolean
   whatsapp: boolean
+  bookings: boolean
+  deliveries: boolean
+  support: boolean
+  account: boolean
 }
 
 const defaultPreferences = (): NotificationPreferences => ({
@@ -27,6 +31,10 @@ const defaultPreferences = (): NotificationPreferences => ({
   push: true,
   email: true,
   whatsapp: true,
+  bookings: true,
+  deliveries: true,
+  support: true,
+  account: true,
 })
 
 const POLL_INTERVAL = 60_000
