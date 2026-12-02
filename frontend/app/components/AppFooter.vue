@@ -24,6 +24,7 @@ const columns = computed(() => [
   {
     title: 'Company',
     links: [
+      { label: 'About us', to: '/about' },
       { label: 'Contact us', to: 'mailto:hello@basedonlogistics.com' },
       ...(whatsappUrl.value ? [{ label: 'Chat on WhatsApp', to: whatsappUrl.value }] : []),
       { label: 'Sign in', to: '/login' },
@@ -116,7 +117,7 @@ const columns = computed(() => [
 
       <div class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-[12.5px] text-white/35">
-          © {{ year }} based on logistics (BOL). All rights reserved.
+          © {{ year }} BOL. A product of Bolapp Technologies. All rights reserved.
         </p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-white/35">
           <NuxtLink to="/terms" class="transition hover:text-white">Terms of Use</NuxtLink>
