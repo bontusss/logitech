@@ -22,7 +22,7 @@ const messages = [
       <div
         v-for="message in messages"
         :key="message.time"
-        class="max-w-[85%] self-start rounded-[10px] bg-white px-2.5 pt-1.5 pb-1 text-[13.5px] text-[#111b21] shadow-[0_1px_1px_rgba(0,0,0,0.08)]"
+        class="max-w-[85%] self-start rounded-[10px] bg-[#fff] px-2.5 pt-1.5 pb-1 text-[13.5px] text-[#111b21] shadow-[0_1px_1px_rgba(0,0,0,0.08)]"
       >
         {{ message.text }}
         <div class="mt-0.5 text-right text-[10.5px] text-[#667781]">{{ message.time }}</div>
@@ -34,7 +34,7 @@ const messages = [
         </svg>
         You called Eastway Express 4 times. No answer.
       </div>
-      <div class="max-w-[85%] self-start rounded-[10px] bg-white px-2.5 pt-1.5 pb-1 text-[13.5px] text-[#111b21] shadow-[0_1px_1px_rgba(0,0,0,0.08)]">
+      <div class="max-w-[85%] self-start rounded-[10px] bg-[#fff] px-2.5 pt-1.5 pb-1 text-[13.5px] text-[#111b21] shadow-[0_1px_1px_rgba(0,0,0,0.08)]">
         Please I need it today o. Has it reached??
         <div class="mt-0.5 text-right text-[10.5px] text-[#667781]">2:15 pm</div>
       </div>

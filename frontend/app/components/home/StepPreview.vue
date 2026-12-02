@@ -70,7 +70,7 @@ const statuses = [
           {{ status.label }}
         </div>
       </div>
-      <span class="rounded-full bg-success-100 px-2 py-0.5 text-[10.5px] font-bold text-success-700 dark:bg-success-500/15 dark:text-success-200">
+      <span class="rounded-full bg-success-100 px-2 py-0.5 text-[10.5px] font-bold text-success-700 dark:bg-[#064e3b] dark:text-[#a7f3d0]">
         Chioma can see this
       </span>
     </div>
