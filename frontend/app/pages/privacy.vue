@@ -83,12 +83,12 @@ const reviewNotes = [
       <h3>Payment data</h3>
       <ul>
         <li>
-          Delivery payment records that a provider chooses to record, for example cash, POS or bank
-          transfer, including the amount and payment status.
+          Payment records for bookings: the amount, the payment status and a reference from our
+          payment partner.
         </li>
         <li>
-          BOL does not hold the delivery fee paid to a provider. Delivery funds move between the
-          shipper and the provider.
+          Card and bank details are handled by our licensed payment partner. BOL does not store your
+          card number.
         </li>
       </ul>
 
