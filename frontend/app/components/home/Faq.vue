@@ -12,7 +12,7 @@ const faqs = [
   },
   {
     question: 'How will I know where my goods are?',
-    answer: 'Follow every step on BOL: picked up, on the way, arrived. You’ll get a notification at each step, and the person receiving gets the same updates once you add their number.',
+    answer: 'You’ll get updated at each step: picked up, on the way, delivered. Updates come to you by email, on your BOL dashboard and as notifications on your phone. Share the tracking link with your customer on WhatsApp so they can follow it too.',
   },
   {
     question: 'What if my goods get lost or damaged?',
@@ -20,7 +20,7 @@ const faqs = [
   },
   {
     question: 'How do I pay?',
-    answer: 'During our early testing, you pay the logistics company directly. Soon you’ll pay on BOL when you book, and choose who pays: you, or the person receiving. If the person receiving pays, they pay before the goods are picked up. No cash and no transfers to anyone’s personal account.',
+    answer: 'On BOL, when you book. You choose who pays: you, or the person receiving. If the person receiving pays, they pay before the goods are picked up. No cash and no transfers to anyone’s personal account.',
   },
   {
     question: 'Can someone pick it up from my shop?',
