@@ -2,7 +2,8 @@
 import { LogIn } from 'lucide-vue-next'
 
 definePageMeta({ layout: 'auth' })
-useSeoMeta({ title: 'Sign in', description: 'Sign in to your BOL logistics workspace.' })
+useSeoMeta({ title: 'Sign in', description: 'Sign in to BOL to book, pay and track your goods from one place.' })
+useState<'sender' | 'company'>('auth-audience').value = 'sender'
 
 const route = useRoute()
 const { login } = useAuth()
@@ -64,10 +65,10 @@ async function submit() {
       </p>
     </div>
     <h1 class="mt-4 text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.035em]">
-      Sign in to your workspace
+      Sign in to BOL
     </h1>
     <p class="mt-2.5 text-[13.5px] font-medium leading-relaxed text-ink-900/65">
-      Manage your company, branches and onboarding.
+      Book, pay and track your goods from one place.
     </p>
 
     <p

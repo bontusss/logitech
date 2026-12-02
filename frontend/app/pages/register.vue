@@ -11,7 +11,10 @@ useSeoMeta({
 const route = useRoute()
 const { registerCustomer, registerCompany, setupCompany: setupGoogleCompany, fetchMe, companies } = useAuth()
 
-const mode = ref<'customer' | 'company'>('customer')
+// ?mode=company opens straight on the logistics company tab
+const mode = ref<'customer' | 'company'>(route.query.mode === 'company' ? 'company' : 'customer')
+const audience = useState<'sender' | 'company'>('auth-audience', () => 'sender')
+audience.value = mode.value === 'company' ? 'company' : 'sender'
 const error = ref('')
 const pending = ref(false)
 const googleSetup = ref(false)
@@ -21,6 +24,7 @@ const turnstile = ref<{ reset: () => void } | null>(null)
 
 watch(mode, () => {
   turnstileToken.value = ''
+  audience.value = mode.value === 'company' ? 'company' : 'sender'
 })
 
 const customer = reactive({ full_name: '', email: '', phone: '', password: '' })
@@ -127,32 +131,34 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
       </p>
     </div>
     <h1 class="mt-4 text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.035em]">
-      {{ googleSetup ? 'Finish your company setup' : 'Create your BOL account' }}
+      {{ googleSetup ? 'Finish your company setup' : 'Create your free BOL account' }}
     </h1>
     <p class="mt-2.5 text-[13.5px] font-medium leading-relaxed text-ink-900/65">
       {{ googleSetup
         ? 'Your Google account is connected. Add your company details to open your workspace.'
-        : 'Ship with logistics providers, or bring your own company onto the platform.' }}
+        : mode === 'company'
+          ? 'Put your company where businesses are looking for logistics.'
+          : 'Book, pay and track your goods from one place.' }}
     </p>
 
     <div v-if="!googleSetup" class="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-ink-900/10 bg-canvas p-1.5">
       <button
         type="button"
-        class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[12px] font-semibold transition"
+        class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-[12.5px] leading-tight font-semibold transition"
         :class="mode === 'customer' ? 'bg-accent-500 text-white shadow-sm' : 'text-ink-900/55 hover:bg-surface hover:text-ink-900'"
         @click="mode = 'customer'"
       >
         <ShoppingBag :size="14" />
-        Shipper
+        I’m sending goods
       </button>
       <button
         type="button"
-        class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[12px] font-semibold transition"
+        class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-[12.5px] leading-tight font-semibold transition"
         :class="mode === 'company' ? 'bg-accent-500 text-white shadow-sm' : 'text-ink-900/55 hover:bg-surface hover:text-ink-900'"
         @click="mode = 'company'"
       >
         <Building2 :size="14" />
-        Logistics company
+        I run a logistics company
       </button>
     </div>
 
@@ -224,7 +230,7 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
 
       <SubmitButton
         :pending="pending"
-        label="Create customer account"
+        label="Create free account"
         pending-label="Creating account…"
       />
     </form>

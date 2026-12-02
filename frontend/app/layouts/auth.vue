@@ -1,11 +1,40 @@
 <script setup lang="ts">
-import { ShieldCheck, Truck, Users } from 'lucide-vue-next'
+import { ArrowLeft, BadgeCheck, CircleDollarSign, MapPinned, PhoneOff, Search, Wallet } from 'lucide-vue-next'
 
-const highlights = [
-  { icon: Truck, text: 'Built for Nigerian intercity routes' },
-  { icon: Users, text: 'Separate company workspaces and permissions' },
-  { icon: ShieldCheck, text: 'Marketplace bookings and operations together' },
-]
+// Set by the sign-up page when someone picks "I run a logistics company"
+const route = useRoute()
+const audience = useState<'sender' | 'company'>('auth-audience', () => 'sender')
+// The layout draws before the page, so read the link straight away too
+if (route.path.startsWith('/register') && route.query.mode === 'company') audience.value = 'company'
+
+const panel = computed(() =>
+  audience.value === 'company'
+    ? {
+        title: 'Get more customers.',
+        accent: 'Make more money.',
+        points: [
+          { icon: Search, text: 'Businesses looking for your routes find you on BOL' },
+          { icon: PhoneOff, text: 'Take more bookings without more phone calls' },
+          { icon: Wallet, text: 'Free to join while we’re starting' },
+        ],
+      }
+    : {
+        title: 'Find the right logistics company',
+        accent: 'for your goods.',
+        points: [
+          { icon: CircleDollarSign, text: 'See the price first' },
+          { icon: MapPinned, text: 'Track it till it reaches' },
+          { icon: BadgeCheck, text: 'Know who is carrying your goods' },
+        ],
+      },
+)
+
+// Back to wherever they came from (a booking, the homepage), or the homepage
+const router = useRouter()
+function goBack() {
+  if (import.meta.client && window.history.length > 1) router.back()
+  else navigateTo('/')
+}
 </script>
 
 <template>
@@ -15,26 +44,21 @@ const highlights = [
       <div aria-hidden="true" class="pointer-events-none absolute -bottom-28 -left-16 size-80 rounded-full bg-[#2b5c96]/25 blur-3xl" />
 
       <div class="relative">
-        <NuxtLink to="/" aria-label="based on logistics — home">
+        <NuxtLink to="/" aria-label="BOL home">
           <AppLogo :size="38" tone="light" />
         </NuxtLink>
       </div>
 
       <div class="relative max-w-md">
-        <SectionEyebrow tone="light" label="Logistics, connected" />
-        <h1 class="mt-4 text-[clamp(1.9rem,3vw,2.5rem)] leading-[1.08] font-semibold tracking-[-0.04em] text-white">
-          Run your operations.
-          <span class="block text-accent-300">Reach more customers.</span>
+        <h1 class="text-[clamp(2rem,3.2vw,2.75rem)] leading-[1.06] font-semibold tracking-[-0.04em] text-white">
+          {{ panel.title }}
+          <span class="block text-accent-300">{{ panel.accent }}</span>
         </h1>
-        <p class="mt-4 text-[14px] font-medium leading-[1.7] text-white/65">
-          One workspace for branches, staff, shipments, pricing and marketplace bookings — and one
-          marketplace for the customers who need them moved.
-        </p>
-        <ul class="mt-7 space-y-2.5">
+        <ul class="mt-8 space-y-2.5">
           <li
-            v-for="item in highlights"
+            v-for="item in panel.points"
             :key="item.text"
-            class="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-[12px] font-semibold text-white/80 backdrop-blur-sm"
+            class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-3 text-[14px] font-semibold text-white/85 backdrop-blur-sm"
           >
             <IconTile tone="on-dark" size="sm" rounded="lg">
               <component :is="item.icon" :size="16" :stroke-width="2.1" />
@@ -45,29 +69,29 @@ const highlights = [
       </div>
 
       <div class="relative flex items-center justify-between text-[11px] font-medium text-white/50">
-        <span>© {{ new Date().getFullYear() }} based on logistics</span>
-        <NuxtLink to="/" class="rounded-full px-2.5 py-1 transition hover:bg-white/10 hover:text-white">
-          Back to site
-        </NuxtLink>
+        <span>© {{ new Date().getFullYear() }} BOL</span>
       </div>
     </aside>
 
     <div class="flex min-h-dvh flex-col">
       <header class="flex items-center justify-between px-5 py-5 lg:hidden">
-        <NuxtLink to="/" aria-label="based on logistics — home">
+        <button type="button" class="inline-flex items-center gap-1.5 rounded-full py-1 text-[14px] font-semibold text-ink-900/75 hover:text-ink-900" @click="goBack">
+          <ArrowLeft :size="16" />
+          Back
+        </button>
+        <NuxtLink to="/" aria-label="BOL home">
           <AppLogo :size="32" />
         </NuxtLink>
-        <div class="flex items-center gap-2">
-          <ThemeToggle />
-          <NuxtLink to="/" class="rounded-full px-2.5 py-1 text-[12px] font-medium text-ink-900/70 hover:text-ink-900">
-            Back to site
-          </NuxtLink>
-        </div>
+        <ThemeToggle />
       </header>
 
       <main class="auth-main flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
         <div class="w-full max-w-[460px]">
-          <div class="mb-3 hidden justify-end lg:flex">
+          <div class="mb-3 hidden items-center justify-between lg:flex">
+            <button type="button" class="inline-flex items-center gap-1.5 rounded-full py-1 text-[14px] font-semibold text-ink-900/70 hover:text-ink-900" @click="goBack">
+              <ArrowLeft :size="16" />
+              Back
+            </button>
             <ThemeToggle />
           </div>
           <div class="auth-panel overflow-hidden rounded-3xl border">
@@ -80,7 +104,7 @@ const highlights = [
       </main>
 
       <footer class="px-5 pb-6 text-center text-[11px] text-ink-900/35 sm:px-8">
-        Secure workspace access · based on logistics (BOL)
+        Secure sign-in · BOL
       </footer>
     </div>
   </div>
