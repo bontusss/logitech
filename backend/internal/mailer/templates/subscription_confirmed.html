@@ -1,9 +1,0 @@
-{{define "subscription_confirmed"}}
-<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
-<p style="margin:0 0 16px;">Your <strong>{{.PlanName}}</strong> plan is active. Your payment of <strong>{{.Amount}}</strong> was confirmed.</p>
-<p style="margin:0 0 16px;">{{with .BillingDate}}Your next billing date is <strong>{{.}}</strong>. We will email you before the renewal.{{end}}</p>
-<p style="margin:0 0 24px;">
-  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Open billing</a>
-</p>
-<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">You can change or cancel your plan at any time from your billing page.</p>
-{{end}}

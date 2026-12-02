@@ -1,0 +1,1 @@
+-- Billing tables were removed and cannot be restored by this migration.

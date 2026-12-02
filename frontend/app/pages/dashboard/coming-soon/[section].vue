@@ -5,7 +5,6 @@ import {
   CircleCheck,
   ClipboardList,
   CreditCard,
-  Settings,
   Sparkles,
   Truck,
 } from 'lucide-vue-next'
@@ -47,12 +46,6 @@ const sections: Record<
     description: 'Create and publish the delivery rates customers can use to plan their shipments.',
     icon: ClipboardList,
     iconClass: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200',
-  },
-  billing: {
-    title: 'Billing',
-    description: 'Manage your plan, invoices and payment methods.',
-    icon: Settings,
-    iconClass: 'bg-accent-100 text-accent-700 dark:bg-accent-400/15 dark:text-accent-200',
   },
 }
 

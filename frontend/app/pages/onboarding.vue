@@ -9,8 +9,6 @@ import {
   Loader2,
   MailCheck,
   MapPin,
-  MessageCircle,
-  Palette,
   Send,
   ShieldCheck,
   Building2,
@@ -33,15 +31,11 @@ const error = ref('')
 const success = ref('')
 const step = ref(0)
 const devToken = ref('')
-const whatsappCode = ref('')
-const sendingWhatsAppCode = ref(false)
-const verifyingWhatsAppCode = ref(false)
 
 const steps = [
   { label: 'Business', icon: Building2 },
   { label: 'Contact', icon: UserRound },
   { label: 'Location', icon: MapPin },
-  { label: 'Branding', icon: Palette },
   { label: 'CAC', icon: ShieldCheck },
 ] as const
 
@@ -58,11 +52,6 @@ const form = reactive({
   state: '',
   city: '',
   address: '',
-  primary_color: '#2b4bff',
-  secondary_color: '#0a1220',
-  logo_url: '',
-  favicon_url: '',
-  cover_image_url: '',
 })
 
 onMounted(async () => {
@@ -94,58 +83,11 @@ async function load() {
       state: data.company.state ?? '',
       city: data.company.city ?? '',
       address: data.company.address ?? '',
-      primary_color: data.branding.primary_color,
-      secondary_color: data.branding.secondary_color,
-      logo_url: data.branding.logo_url ?? '',
-      favicon_url: data.branding.favicon_url ?? '',
-      cover_image_url: data.branding.cover_image_url ?? '',
     })
   } catch (err) {
     error.value = apiErrorMessage(err, 'Could not load your company.')
   } finally {
     loading.value = false
-  }
-}
-
-async function sendWhatsAppCode() {
-  if (!isValidNigerianPhone(form.contact_phone)) {
-    error.value = 'Enter a valid Nigerian phone number before requesting a WhatsApp code.'
-    return
-  }
-  sendingWhatsAppCode.value = true
-  error.value = ''
-  success.value = ''
-  try {
-    const response = await api<{ verified: boolean; message: string }>('/auth/whatsapp/send-code', {
-      method: 'POST',
-      body: { phone: form.contact_phone },
-    })
-    await fetchMe()
-    success.value = response.message
-  } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not send a WhatsApp verification code.')
-  } finally {
-    sendingWhatsAppCode.value = false
-  }
-}
-
-async function verifyWhatsAppCode() {
-  verifyingWhatsAppCode.value = true
-  error.value = ''
-  success.value = ''
-  try {
-    const response = await api<{ verified: boolean; message: string }>('/auth/whatsapp/verify-code', {
-      method: 'POST',
-      body: { code: whatsappCode.value },
-    })
-    await fetchMe()
-    form.contact_phone = user.value?.phone ?? form.contact_phone
-    whatsappCode.value = ''
-    success.value = response.message
-  } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not verify this WhatsApp number.')
-  } finally {
-    verifyingWhatsAppCode.value = false
   }
 }
 
@@ -190,7 +132,7 @@ async function saveCurrentStep(): Promise<boolean> {
           address: form.address,
         },
       })
-    } else if (step.value === 4) {
+    } else if (step.value === 3) {
       if (form.cac_business_name.trim().length < 2) {
         error.value = 'Enter the business name exactly as it is registered with the CAC.'
         return false
@@ -198,17 +140,6 @@ async function saveCurrentStep(): Promise<boolean> {
       await api('/companies/me', {
         method: 'PATCH',
         body: { cac_business_name: form.cac_business_name.trim() },
-      })
-    } else if (step.value === 3) {
-      await api('/companies/me/branding', {
-        method: 'PATCH',
-        body: {
-          primary_color: form.primary_color,
-          secondary_color: form.secondary_color,
-          logo_url: form.logo_url,
-          favicon_url: form.favicon_url,
-          cover_image_url: form.cover_image_url,
-        },
       })
     }
     success.value = 'Saved.'
@@ -260,9 +191,6 @@ const verifyLink = computed(() =>
 const statusLabel = computed(() =>
   (detail.value?.company.status ?? 'pending').replace('_', ' '),
 )
-const whatsappVerified = computed(() =>
-  Boolean(user.value?.whatsapp_verified && user.value.phone === form.contact_phone),
-)
 </script>
 
 <template>
@@ -285,13 +213,6 @@ const whatsappVerified = computed(() =>
             <span class="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-ink-900/75 capitalize shadow-sm dark:border-white/10 dark:bg-white/10">
               <span class="size-1.5 rounded-full bg-accent-500" />
               {{ statusLabel }}
-            </span>
-            <span
-              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm"
-              :class="whatsappVerified ? 'border-success-200/80 bg-success-50 text-success-700 dark:border-success-500/20 dark:bg-success-500/10 dark:text-success-200' : 'border-accent-200/80 bg-accent-50 text-accent-800 dark:border-accent-400/20 dark:bg-accent-400/10 dark:text-accent-200'"
-            >
-              <MessageCircle :size="12" />
-              WhatsApp {{ whatsappVerified ? 'verified' : 'optional' }}
             </span>
           </div>
         </div>
@@ -395,46 +316,6 @@ const whatsappVerified = computed(() =>
             </label>
             <div class="dash-soft sm:col-span-2 rounded-xl border p-3.5">
               <p class="flex items-center gap-1.5 text-[12px] font-semibold">
-                <MessageCircle :size="14" :class="whatsappVerified ? 'text-success-700 dark:text-success-200' : 'text-accent-700 dark:text-accent-300'" />
-                {{ whatsappVerified ? 'WhatsApp number verified' : 'WhatsApp number (optional)' }}
-              </p>
-              <p class="mt-1 text-[11.5px] leading-relaxed text-ink-900/60">
-                Optional. Verify this number to receive delivery notifications on WhatsApp. You can
-                skip this step and add a number later from settings.
-              </p>
-              <div v-if="!whatsappVerified" class="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  :disabled="sendingWhatsAppCode || !isValidNigerianPhone(form.contact_phone)"
-                  class="rounded-xl border border-slate-200 bg-canvas px-3 py-2 text-[11.5px] font-semibold transition hover:border-slate-300 disabled:opacity-50 dark:border-white/10 dark:bg-white/5"
-                  @click="sendWhatsAppCode"
-                >
-                  {{ sendingWhatsAppCode ? 'Sending…' : 'Send WhatsApp code' }}
-                </button>
-                <form class="flex flex-1 gap-2" @submit.prevent="verifyWhatsAppCode">
-                  <input
-                    v-model="whatsappCode"
-                    inputmode="numeric"
-                    autocomplete="one-time-code"
-                    maxlength="6"
-                    pattern="[0-9]{6}"
-                    required
-                    aria-label="WhatsApp verification code"
-                    placeholder="6-digit code"
-                    class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-canvas px-3 py-2 text-[11.5px] transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5"
-                  />
-                  <button
-                    type="submit"
-                    :disabled="verifyingWhatsAppCode || whatsappCode.length !== 6"
-                    class="rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-3 py-2 text-[11.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
-                  >
-                    {{ verifyingWhatsAppCode ? 'Verifying…' : 'Verify' }}
-                  </button>
-                </form>
-              </div>
-            </div>
-            <div class="dash-soft sm:col-span-2 rounded-xl border p-3.5">
-              <p class="flex items-center gap-1.5 text-[12px] font-semibold">
                 <MailCheck :size="14" :class="user?.email_verified ? 'text-success-700 dark:text-success-200' : 'text-accent-700 dark:text-accent-300'" />
                 {{ user?.email_verified ? 'Email verified' : 'Email not verified yet' }}
               </p>
@@ -471,62 +352,7 @@ const whatsappVerified = computed(() =>
             </label>
           </div>
 
-          <!-- Step 4: branding -->
-          <div v-else-if="step === 3" class="mt-5 grid gap-3.5 sm:grid-cols-2">
-            <label class="block">
-              <span class="mb-1.5 block text-[11px] font-semibold text-ink-900/65">Primary colour</span>
-              <div class="flex items-center gap-2">
-                <input v-model="form.primary_color" type="color" class="size-10 cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-white/10" />
-                <input v-model="form.primary_color" type="text" class="w-full rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 font-mono text-[12.5px] uppercase transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5" />
-              </div>
-            </label>
-            <label class="block">
-              <span class="mb-1.5 block text-[11px] font-semibold text-ink-900/65">Secondary colour</span>
-              <div class="flex items-center gap-2">
-                <input v-model="form.secondary_color" type="color" class="size-10 cursor-pointer rounded-xl border border-slate-200 bg-white p-1 dark:border-white/10" />
-                <input v-model="form.secondary_color" type="text" class="w-full rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 font-mono text-[12.5px] uppercase transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5" />
-              </div>
-            </label>
-            <div class="dash-soft sm:col-span-2 space-y-4 rounded-xl border p-4">
-              <p class="text-[11px] font-semibold tracking-[0.14em] text-ink-900/45 uppercase">Brand assets (optional)</p>
-              <ImageUploadField
-                v-model="form.logo_url"
-                kind="logo"
-                label="Logo"
-                hint="PNG, JPG or WebP up to 5 MB · optional"
-              />
-              <ImageUploadField
-                v-model="form.cover_image_url"
-                kind="banner"
-                label="Banner"
-                hint="Wide header image for your public page · up to 8 MB · optional"
-                preview-class="h-14 w-28 rounded-lg object-cover"
-              />
-              <ImageUploadField
-                v-model="form.favicon_url"
-                kind="favicon"
-                label="Favicon"
-                hint="Square browser-tab icon · up to 1 MB · optional"
-                preview-class="size-11 rounded-lg object-cover"
-              />
-            </div>
-
-            <div class="sm:col-span-2 rounded-2xl border border-ink-900/10 p-4 shadow-sm" :style="{ backgroundColor: `${form.secondary_color}0d` }">
-              <p class="text-[9.5px] font-semibold tracking-[0.16em] uppercase" :style="{ color: form.primary_color }">
-                Brand preview
-              </p>
-              <div class="mt-2 flex items-center gap-2.5">
-                <span class="flex size-8 items-center justify-center rounded-lg text-[11px] font-semibold text-white" :style="{ backgroundColor: form.primary_color }">
-                  {{ form.name.slice(0, 1).toUpperCase() || 'B' }}
-                </span>
-                <span class="text-[13px] font-semibold" :style="{ color: form.secondary_color }">
-                  {{ form.name || 'Your company' }}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Step 5: CAC registration -->
+          <!-- Step 4: CAC registration -->
           <div v-else class="mt-5 space-y-4">
             <label class="block">
               <span class="mb-1.5 block text-[11px] font-semibold text-ink-900/65">

@@ -5,7 +5,7 @@ import type { CompanyBranding } from '~/types/auth'
 definePageMeta({ middleware: 'auth', layout: 'app' })
 useSeoMeta({ title: 'Branding' })
 
-const { detail, loading, error, load, can, notify } = useWorkspace()
+const { detail, loading, error, load, can } = useWorkspace()
 const config = useRuntimeConfig()
 
 onMounted(() => load())

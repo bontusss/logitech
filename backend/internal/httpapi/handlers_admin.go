@@ -39,9 +39,9 @@ func (a *API) adminOverview(c *gin.Context) {
 		return
 	}
 
-	// Marketplace, revenue, growth and operational analytics. A failure here
-	// should not hide the approval queues, so it is returned as null and logged.
-	analytics, err := a.svc.Billing.AdminAnalytics(c.Request.Context(), from, to)
+	// Marketplace, growth and operational analytics. A failure here should not
+	// hide the approval queues, so it is returned as null and logged.
+	analytics, err := a.svc.AdminAnalytics(c.Request.Context(), from, to)
 	if err != nil {
 		a.log.Error("could not load admin analytics", "error", err)
 		analytics = nil

@@ -347,10 +347,6 @@ func (a *API) createProviderZoneRoute(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_zone_route", "Choose a valid drop-off branch.")
 		return
 	}
-	if err := a.svc.Billing.EnforceCompanyLimit(c.Request.Context(), tenant.CompanyID, "max_routes"); err != nil {
-		a.handleBillingError(c, err)
-		return
-	}
 	route, err := a.svc.Q.CreateCompanyZoneRoute(c.Request.Context(), db.CreateCompanyZoneRouteParams{
 		CompanyID:                tenant.CompanyID,
 		FromZoneID:               fromID,

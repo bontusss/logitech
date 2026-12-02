@@ -166,28 +166,18 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
   },
   {
     id: 'pricing',
-    title: 'Pricing and subscriptions',
+    title: 'Pricing',
     description: 'What BOL charges for, and what it does not.',
     items: [
       {
         question: 'How much does BOL cost?',
         answer:
-          'Shippers can search, compare, book and track for free. Providers can start on a free plan with a verified profile, a public booking page, basic rate management, one branch, up to ten zone routes and up to two drivers. Paid plans add capacity and tools, and some premium features are still being rolled out.',
+          'Shippers can search, compare, book and track for free, and provider tools are free to use.',
       },
       {
         question: 'Is the delivery fee paid to BOL?',
         answer:
           'No. The delivery price is set by the provider and paid to the provider. BOL does not hold shipment funds. Where a provider records a cash, POS or bank-transfer payment, that record and its receipt appear against the shipment.',
-      },
-      {
-        question: 'How are paid subscriptions billed?',
-        answer:
-          'Paid plans are billed in Nigerian naira through our payment partner, Bachs. You can review your plan, payment method and renewal details under Plan & billing in your dashboard. Paid tools that are still in development are labelled Coming soon rather than presented as available.',
-      },
-      {
-        question: 'Can I cancel or change my plan?',
-        answer:
-          'Yes. You can change plans or cancel from Plan & billing. A cancellation normally takes effect at the end of the current billing period, and a downgrade may be scheduled for the next renewal. Access to plan-limited features follows the plan that is active at the time.',
       },
       {
         question: 'Do you offer refunds?',
@@ -197,7 +187,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'Will prices change?',
         answer:
-          'Plan prices and provider route prices can change. Provider price changes apply to new searches and bookings, not to a booking a provider has already accepted at a confirmed amount. Subscription price changes are communicated before they apply to your next billing period.',
+          'Provider route prices can change. Provider price changes apply to new searches and bookings, not to a booking a provider has already accepted at a confirmed amount.',
       },
     ],
   },

@@ -328,6 +328,9 @@ func (a *API) publicBookingPage(c *gin.Context) {
 		return
 	}
 
+	branding := a.brandingForPublicPage(c.Request.Context(), row.CompanyID,
+		row.LogoUrl, nil, row.CoverImageUrl, row.PrimaryColor, row.SecondaryColor)
+
 	c.JSON(http.StatusOK, gin.H{
 		"booking_page": gin.H{
 			"slug":        row.Slug,
@@ -357,10 +360,10 @@ func (a *API) publicBookingPage(c *gin.Context) {
 			"verified_at":      row.VerifiedAt,
 		},
 		"branding": gin.H{
-			"logo_url":        row.LogoUrl,
-			"primary_color":   row.PrimaryColor,
-			"secondary_color": row.SecondaryColor,
-			"cover_image_url": row.CoverImageUrl,
+			"logo_url":        branding.LogoURL,
+			"primary_color":   branding.PrimaryColor,
+			"secondary_color": branding.SecondaryColor,
+			"cover_image_url": branding.CoverImageURL,
 		},
 		"item_categories": gin.H{
 			"accepted":   nonNilStrings(row.AcceptedItemCategories),

@@ -450,7 +450,7 @@ database for compatibility; new endpoints use the granular keys.
 - `/login`, `/register` (customer or logistics company), `/forgot-password`, `/verify-email`
 - `/admin/login` — platform administrator sign-in
 - `/admin` — customers, provider approvals and admin account creation
-- `/onboarding` — company profile, contact, location, branding and CAC business name
+- `/onboarding` — company profile, contact, location and CAC business name
 - `/dashboard` — account/company status and onboarding checklist
 - `/dashboard/company` — profile, operating hours and verification
 - `/dashboard/company/branches` — search/filter, create, activate/deactivate

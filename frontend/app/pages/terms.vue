@@ -2,7 +2,7 @@
 useSeoMeta({
   title: 'Terms of Use',
   description:
-    'The terms that govern accounts, provider listings, bookings, quotes, subscriptions and shipment responsibilities on the BOL Nigerian logistics marketplace.',
+    'The terms that govern accounts, provider listings, bookings, quotes and shipment responsibilities on the BOL Nigerian logistics marketplace.',
 })
 
 const reviewNotes = [
@@ -11,7 +11,7 @@ const reviewNotes = [
   'Confirm whether a liability cap will apply to BOL and, if so, how it is calculated.',
   'Confirm claim windows for lost or damaged parcels, and the provider terms that apply to them.',
   'Confirm the refund, cancellation and failed-collection policy with finance and operations before relying on it.',
-  'Have Nigerian counsel review the subscription, consumer-protection and dispute clauses.',
+  'Have Nigerian counsel review the payment, consumer-protection and dispute clauses.',
 ]
 
 const prohibitedItems = [
@@ -27,7 +27,7 @@ const prohibitedItems = [
 <template>
   <LegalPage
     title="Terms of Use"
-    intro="These terms govern the BOL marketplace. They explain what BOL does, what shippers and logistics providers are responsible for, and how bookings, prices, subscriptions and disputes are handled."
+    intro="These terms govern the BOL marketplace. They explain what BOL does, what shippers and logistics providers are responsible for, and how bookings, prices and disputes are handled."
     :review-notes="reviewNotes"
   >
     <section>
@@ -254,7 +254,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>9. Payments, subscriptions and refunds</h2>
+      <h2>9. Payments and refunds</h2>
       <h3>9.1 Delivery payments</h3>
       <p>
         The delivery fee is set by the provider and paid to the provider. BOL does not hold shipment
@@ -262,39 +262,13 @@ const prohibitedItems = [
         POS or bank-transfer payment, that record and its receipt appear against the shipment.
       </p>
 
-      <h3>9.2 BOL subscriptions</h3>
-      <ul>
-        <li>
-          Some provider plans and optional tools are paid. Plan prices are shown in Nigerian naira
-          and may change with notice before your next billing period.
-        </li>
-        <li>
-          Paid plans are billed through our payment partner, Bachs. By subscribing, you authorise
-          recurring charges for the plan you select until you cancel or change it.
-        </li>
-        <li>
-          You can change or cancel a plan from Plan &amp; billing. A cancellation normally takes
-          effect at the end of the current billing period; access to plan-limited features follows
-          the plan that is active.
-        </li>
-        <li>
-          Features marked “Coming soon” or “Soon” are not included in a paid plan until they are
-          released. Paying for a plan does not buy a feature that is not yet available.
-        </li>
-      </ul>
-
-      <h3>9.3 Refunds</h3>
+      <h3>9.2 Refunds</h3>
       <p>
         Refund requests are reviewed case by case and are not automatic. If you believe you were
         charged in error, contact
         <a href="mailto:hello@basedonlogistics.com">hello@basedonlogistics.com</a> with your account
         and payment details. Nothing in these terms limits a refund or remedy you are entitled to
         under Nigerian law.
-      </p>
-      <p class="legal-note">
-        Confirmation needed: agree the formal refund policy for subscription charges (including
-        duplicate charges, unused periods and failed renewals) and confirm the tax treatment of plan
-        fees before publishing a binding position.
       </p>
     </section>
 

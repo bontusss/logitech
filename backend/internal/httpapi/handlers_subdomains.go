@@ -21,7 +21,7 @@ var reservedSubdomains = map[string]bool{
 	"www": true, "api": true, "app": true, "admin": true, "dashboard": true,
 	"mail": true, "support": true, "status": true, "blog": true, "docs": true,
 	"marketplace": true, "bol": true, "login": true, "signup": true,
-	"static": true, "assets": true, "cdn": true, "help": true, "billing": true,
+	"static": true, "assets": true, "cdn": true, "help": true,
 }
 
 // requestSubdomain resolves the left-most label from the Host header. It never
@@ -243,14 +243,16 @@ func (a *API) publicManifest(c *gin.Context) {
 			if len(shortName) > 30 {
 				shortName = shortName[:30]
 			}
+			branding := a.brandingForPublicPage(c.Request.Context(), row.ID,
+				row.LogoUrl, row.FaviconUrl, row.CoverImageUrl, row.PrimaryColor, row.SecondaryColor)
 			icons := a.defaultManifestIcons()
-			if row.LogoUrl != nil && *row.LogoUrl != "" {
-				icons = append([]gin.H{{"src": *row.LogoUrl, "sizes": "any", "purpose": "any"}}, icons...)
+			if branding.LogoURL != nil && *branding.LogoURL != "" {
+				icons = append([]gin.H{{"src": *branding.LogoURL, "sizes": "any", "purpose": "any"}}, icons...)
 			}
 			manifest["name"] = name
 			manifest["short_name"] = shortName
 			manifest["description"] = row.Description
-			manifest["theme_color"] = row.PrimaryColor
+			manifest["theme_color"] = branding.PrimaryColor
 			manifest["icons"] = icons
 			manifest["start_url"] = "/"
 		}
@@ -285,9 +287,12 @@ func (a *API) respondPublicCompany(c *gin.Context, subdomain string) {
 		shortName = shortName[:30]
 	}
 
+	branding := a.brandingForPublicPage(c.Request.Context(), row.ID,
+		row.LogoUrl, row.FaviconUrl, row.CoverImageUrl, row.PrimaryColor, row.SecondaryColor)
+
 	icons := a.defaultManifestIcons()
-	if row.LogoUrl != nil && *row.LogoUrl != "" {
-		icons = append([]gin.H{{"src": *row.LogoUrl, "sizes": "any", "purpose": "any"}}, icons...)
+	if branding.LogoURL != nil && *branding.LogoURL != "" {
+		icons = append([]gin.H{{"src": *branding.LogoURL, "sizes": "any", "purpose": "any"}}, icons...)
 	}
 
 	c.JSON(http.StatusOK, gin.H{
@@ -304,18 +309,18 @@ func (a *API) respondPublicCompany(c *gin.Context, subdomain string) {
 			"verified_at": row.VerifiedAt,
 		},
 		"branding": gin.H{
-			"logo_url":        row.LogoUrl,
-			"primary_color":   row.PrimaryColor,
-			"secondary_color": row.SecondaryColor,
-			"favicon_url":     row.FaviconUrl,
-			"cover_image_url": row.CoverImageUrl,
+			"logo_url":        branding.LogoURL,
+			"primary_color":   branding.PrimaryColor,
+			"secondary_color": branding.SecondaryColor,
+			"favicon_url":     branding.FaviconURL,
+			"cover_image_url": branding.CoverImageURL,
 			"description":     row.BrandingDescription,
 		},
 		"subdomain": row.Subdomain,
 		"manifest": gin.H{
 			"name":             publicName,
 			"short_name":       shortName,
-			"theme_color":      row.PrimaryColor,
+			"theme_color":      branding.PrimaryColor,
 			"background_color": "#fbfbf9",
 			"icons":            icons,
 		},

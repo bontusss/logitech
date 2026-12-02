@@ -60,11 +60,6 @@ type Config struct {
 	GoogleRedirectURI         string
 	TurnstileSecret           string
 	TurnstileHostnames        []string
-	BachsSecretKey            string
-	BachsAPIBase              string
-	BachsWebhookSecret        string
-	BillingGraceDays          int
-	BillingReminderDays       int
 
 	// Cloudflare R2 object storage (S3-compatible). Uploads stay disabled
 	// until every credential is present.
@@ -139,18 +134,6 @@ func Load() (*Config, error) {
 		GoogleRedirectURI:          strings.TrimSpace(os.Getenv("GOOGLE_REDIRECT_URI")),
 		TurnstileSecret:            strings.TrimSpace(os.Getenv("TURNSTILE_SECRET")),
 		TurnstileHostnames:         splitAndTrim(os.Getenv("TURNSTILE_HOSTNAMES")),
-		BachsSecretKey:             strings.TrimSpace(os.Getenv("BACHS_SECRET_KEY")),
-		BachsWebhookSecret:         strings.TrimSpace(os.Getenv("BACHS_WEBHOOK_SECRET")),
-		BillingGraceDays:           intEnv("BILLING_GRACE_DAYS", 7, 60),
-		BillingReminderDays:        intEnv("BILLING_REMINDER_DAYS", 3, 30),
-	}
-
-	if base := strings.TrimSpace(os.Getenv("BACHS_API_BASE")); base != "" {
-		cfg.BachsAPIBase = strings.TrimRight(base, "/")
-	} else if strings.HasPrefix(cfg.BachsSecretKey, "sk_live_") {
-		cfg.BachsAPIBase = "https://api.bachs.io"
-	} else {
-		cfg.BachsAPIBase = "https://sandbox-api.bachs.io"
 	}
 
 	// Fall back to APP_URL's host and the tenant domain so enabling Turnstile

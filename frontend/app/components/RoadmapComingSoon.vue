@@ -33,23 +33,6 @@ const shipper: RoadmapGroup[] = [
       { title: 'Draft bookings', detail: 'Start a booking and finish it later.' },
     ],
   },
-  {
-    title: 'Paid plans',
-    badge: 'Upgrade',
-    paid: true,
-    items: [
-      { title: 'Automatic recurring shipments', detail: 'Schedule repeat pickups on a cadence.' },
-      { title: 'Price watch and auto-rebook', detail: 'Rebook when your preferred price is available.' },
-      { title: 'Guaranteed windows and priority pickup', detail: 'Reserved delivery windows and pickup slots once provider capacity data is available.' },
-      { title: 'Extended proof of delivery', detail: 'More evidence, signatures and delivery notes.' },
-      { title: 'Team accounts', detail: 'Invite colleagues and share shipments.' },
-      { title: 'Bulk booking', detail: 'Create and upload many shipments at once.' },
-      { title: 'Budget and spend alerts', detail: 'Set limits and get notified before you overspend.' },
-      { title: 'Branded tracking pages', detail: 'Your logo and colours on customer tracking.' },
-      { title: 'API keys, webhooks and store integration', detail: 'Connect your store and automate bookings.' },
-      { title: 'Monthly invoicing and credit terms', detail: 'Saved cards, credit terms and wallet auto top-ups.' },
-    ],
-  },
 ]
 
 const provider: RoadmapGroup[] = [
@@ -64,23 +47,6 @@ const provider: RoadmapGroup[] = [
       { title: 'Driver availability', detail: 'Mark drivers on shift or off duty.' },
       { title: 'Custom domain for the booking page', detail: 'Serve your booking page on your own domain instead of a BOL subdomain.' },
       { title: 'Automated review requests', detail: 'Prompt customers for a rating after a delivery is completed.' },
-    ],
-  },
-  {
-    title: 'Planned paid tools',
-    badge: 'Upgrade',
-    paid: true,
-    items: [
-      { title: 'Analytics', detail: 'Demand, performance and revenue trends. The workspace section is marked Soon.' },
-      { title: 'Finance and reconciliation', detail: 'Collections, payouts and driver cash in one view. The workspace section is marked Soon.' },
-      { title: 'Promoted marketplace placement', detail: 'Stand out in relevant customer searches.' },
-      { title: 'Dynamic price rules', detail: 'Peak-day, remote-area, fuel and overweight surcharges.' },
-      { title: 'Branded tracking and notifications', detail: 'Your identity across every customer update.' },
-      { title: 'Quote follow-up automation', detail: 'Chase quotes before they go cold.' },
-      { title: 'Booking approval steps', detail: 'Add an internal approval before a request is accepted.' },
-      { title: 'API keys, webhooks and store integration', detail: 'Automate bookings from your own systems.' },
-      { title: 'Capacity forecasting', detail: 'Plan drivers and vehicles from demand signals.' },
-      { title: 'Insurance add-on', detail: 'Offer cover at the point of booking with a licensed partner.' },
     ],
   },
 ]

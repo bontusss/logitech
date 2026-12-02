@@ -191,11 +191,6 @@ func (a *API) createBranch(c *gin.Context) {
 		return
 	}
 
-	if err := a.svc.Billing.EnforceCompanyLimit(c.Request.Context(), tenant.CompanyID, "max_branches"); err != nil {
-		a.handleBillingError(c, err)
-		return
-	}
-
 	hours, ok := normalizeHours(req.OperatingHours)
 	if !ok {
 		fail(c, http.StatusUnprocessableEntity, "invalid_hours", "Operating hours must be a JSON object.")

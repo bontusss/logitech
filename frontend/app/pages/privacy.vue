@@ -75,12 +75,8 @@ const reviewNotes = [
         <li>Reviews, ratings and comments left on a provider’s public booking page.</li>
       </ul>
 
-      <h3>Payment and billing data</h3>
+      <h3>Payment data</h3>
       <ul>
-        <li>
-          Subscription plan, billing status, invoices and renewal dates. Card details are handled by
-          our payment partner and are not stored by BOL.
-        </li>
         <li>
           Delivery payment records that a provider chooses to record — for example cash, POS or bank
           transfer — including the amount and payment status.
@@ -111,7 +107,6 @@ const reviewNotes = [
         <li>Pass a booking request to the chosen provider and show its outcome to the customer.</li>
         <li>Generate tracking codes, timelines and delivery notifications.</li>
         <li>Let providers manage requests, drivers, branches, staff and payment records.</li>
-        <li>Process subscription billing, invoices and plan changes through our payment partner.</li>
         <li>Investigate support reports, fraud, abuse and security incidents.</li>
         <li>Improve the product, measure reliability and understand which features are used.</li>
         <li>Send service messages, and — where permitted — product updates you can opt out of.</li>
@@ -156,9 +151,8 @@ const reviewNotes = [
         <li>
           <strong>Service providers.</strong> Companies that host and operate parts of BOL, including
           cloud hosting and file storage (Cloudflare R2), transactional email (Plunk), WhatsApp
-          messaging, mapping and geocoding (Geoapify), bot protection (Cloudflare Turnstile),
-          subscription payments (Bachs) and Google sign-in. They receive only what they need to
-          perform their service.
+          messaging, mapping and geocoding (Geoapify), bot protection (Cloudflare Turnstile)
+          and Google sign-in. They receive only what they need to perform their service.
         </li>
         <li>
           <strong>BOL administrators.</strong> Authorised staff can review provider profiles,

@@ -1,9 +1,0 @@
-{{define "payment_failed"}}
-<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
-<p style="margin:0 0 16px;">We could not renew your <strong>{{.PlanName}}</strong> plan for <strong>{{.Amount}}</strong>. Your plan is still available during the grace period while a new payment is attempted.</p>
-<p style="margin:0 0 16px;">Update your card or pay the outstanding amount to keep your plan active. If the payment is not completed before the grace period ends, premium features will be switched off.</p>
-<p style="margin:0 0 24px;">
-  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Update payment method</a>
-</p>
-<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">If you already paid, you can ignore this email.</p>
-{{end}}

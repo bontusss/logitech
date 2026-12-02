@@ -475,7 +475,6 @@ const planFacts = [
       </div>
     </section>
 
-    <PricingSection audience="provider" />
 
     <FAQSection audience="provider" />
 

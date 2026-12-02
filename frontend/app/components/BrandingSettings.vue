@@ -57,18 +57,19 @@ async function save() {
   }
   saving.value = true
   try {
+    const body = {
+      public_name: form.public_name.trim(),
+      description: form.description.trim(),
+      pwa_short_name: form.pwa_short_name.trim(),
+      logo_url: form.logo_url.trim(),
+      favicon_url: form.favicon_url.trim(),
+      cover_image_url: form.cover_image_url.trim(),
+      primary_color: form.primary_color,
+      secondary_color: form.secondary_color,
+    }
     const data = await api<{ branding: CompanyBranding }>('/companies/me/branding', {
       method: 'PATCH',
-      body: {
-        public_name: form.public_name.trim(),
-        description: form.description.trim(),
-        pwa_short_name: form.pwa_short_name.trim(),
-        logo_url: form.logo_url.trim(),
-        favicon_url: form.favicon_url.trim(),
-        cover_image_url: form.cover_image_url.trim(),
-        primary_color: form.primary_color,
-        secondary_color: form.secondary_color,
-      },
+      body,
     })
     notify('Branding updated.')
     emit('updated', data.branding)

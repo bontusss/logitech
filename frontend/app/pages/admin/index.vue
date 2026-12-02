@@ -6,7 +6,6 @@ import {
   ChartNoAxesColumnIncreasing,
   CircleAlert,
   ClipboardList,
-  CreditCard,
   Loader2,
   RefreshCw,
   ShieldCheck,
@@ -15,7 +14,6 @@ import {
   UserPlus,
   UserRound,
   Users,
-  Wallet,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
@@ -64,10 +62,7 @@ interface AdminAnalyticsSummary {
   user_count: number
   active_provider_count: number
   shipper_count: number
-  booking_count: number
-  revenue_in_period: number
-  active_subscription_count: number
-  past_due_subscription_count: number
+  	booking_count: number
 }
 
 interface AdminAnalyticsOperations {
@@ -88,7 +83,6 @@ interface AdminGrowthPoint {
   shipper_count: number
   booking_count: number
   delivered_count: number
-  revenue: number
 }
 
 interface AdminAnalyticsPeriod {
@@ -222,20 +216,6 @@ const kpis = computed<KpiCard[]>(() => {
         note: 'Completed shipments in range',
         icon: Truck,
         tone: 'success',
-      },
-      {
-        label: 'Subscription revenue',
-        value: formatNaira(summary.revenue_in_period),
-        note: 'Paid in the selected period',
-        icon: Wallet,
-        tone: 'accent',
-      },
-      {
-        label: 'Active subscriptions',
-        value: formatNumber(summary.active_subscription_count),
-        note: `Current · ${summary.past_due_subscription_count} past due`,
-        icon: CreditCard,
-        tone: 'brand',
       },
     ]
   }
@@ -674,7 +654,6 @@ onMounted(() => {
                   <th class="px-3 py-2.5 font-medium">New shippers</th>
                   <th class="px-3 py-2.5 font-medium">Bookings</th>
                   <th class="px-3 py-2.5 font-medium">Delivered</th>
-                  <th class="px-4 py-2.5 text-right font-medium">Revenue</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-ink-900/6">
@@ -693,12 +672,9 @@ onMounted(() => {
                     </div>
                   </td>
                   <td class="px-3 py-2.5 text-[11.5px] text-ink-900/65">{{ formatNumber(point.delivered_count) }}</td>
-                  <td class="px-4 py-2.5 text-right text-[11.5px] font-semibold text-ink-900/70">
-                    {{ formatNaira(point.revenue) }}
-                  </td>
                 </tr>
                 <tr v-if="!analytics.growth.length">
-                  <td colspan="6" class="px-4 py-8 text-center text-[11.5px] text-ink-900/40">
+                  <td colspan="5" class="px-4 py-8 text-center text-[11.5px] text-ink-900/40">
                     No activity in this period.
                   </td>
                 </tr>
