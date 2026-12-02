@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, CheckCircle2, ShoppingBag, UserPlus } from 'lucide-vue-next'
+import { CheckCircle2 } from 'lucide-vue-next'
 import { isValidNigerianPhone } from '~/utils/nigeria'
 
 definePageMeta({ layout: 'auth' })
@@ -122,18 +122,10 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
 
 <template>
   <div>
-    <div class="flex items-center gap-3">
-      <IconTile tone="accent-solid" size="lg" rounded="2xl">
-        <UserPlus :size="19" />
-      </IconTile>
-      <p class="text-[10px] font-bold tracking-[0.2em] text-accent-700 uppercase dark:text-accent-400">
-        Get started
-      </p>
-    </div>
-    <h1 class="mt-4 text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.035em]">
+    <h1 class="text-[2rem] leading-[1.08] sm:text-[2.15rem]">
       {{ googleSetup ? 'Finish your company setup' : 'Create your free BOL account' }}
     </h1>
-    <p class="mt-2.5 text-[13.5px] font-medium leading-relaxed text-ink-900/65">
+    <p class="mt-2.5 text-[16px] leading-relaxed text-ink-900/60">
       {{ googleSetup
         ? 'Your Google account is connected. Add your company details to open your workspace.'
         : mode === 'company'
@@ -141,35 +133,33 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
           : 'Book, pay and track your goods from one place.' }}
     </p>
 
-    <div v-if="!googleSetup" class="mt-6 grid grid-cols-2 gap-1.5 rounded-2xl border border-ink-900/10 bg-canvas p-1.5">
+    <div v-if="!googleSetup" class="mt-6 grid grid-cols-2 gap-1 rounded-full border border-ink-900/10 bg-surface p-1">
       <button
         type="button"
-        class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-[12.5px] leading-tight font-semibold transition"
-        :class="mode === 'customer' ? 'bg-accent-500 text-white shadow-sm' : 'text-ink-900/55 hover:bg-surface hover:text-ink-900'"
+        class="rounded-full px-3 py-2.5 text-center text-[14px] leading-tight font-bold transition"
+        :class="mode === 'customer' ? 'bg-ink-900 text-surface' : 'text-ink-900/55 hover:text-ink-900'"
         @click="mode = 'customer'"
       >
-        <ShoppingBag :size="14" />
-        I’m sending goods
+        Sending goods
       </button>
       <button
         type="button"
-        class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-[12.5px] leading-tight font-semibold transition"
-        :class="mode === 'company' ? 'bg-accent-500 text-white shadow-sm' : 'text-ink-900/55 hover:bg-surface hover:text-ink-900'"
+        class="rounded-full px-3 py-2.5 text-center text-[14px] leading-tight font-bold transition"
+        :class="mode === 'company' ? 'bg-ink-900 text-surface' : 'text-ink-900/55 hover:text-ink-900'"
         @click="mode = 'company'"
       >
-        <Building2 :size="14" />
-        I run a logistics company
+        Logistics company
       </button>
     </div>
 
     <div v-if="!googleSetup" class="mt-6">
-      <GoogleAuthButton
+      <GoogleAuthButton class="auth-pill"
         :intent="mode === 'customer' ? 'customer' : 'provider'"
         label="Sign up with Google"
       />
       <div class="my-4 flex items-center gap-3">
         <span class="h-px flex-1 bg-ink-900/10" />
-        <span class="text-[10px] font-medium tracking-wide text-ink-900/35 uppercase">or with email</span>
+        <span class="text-[13px] text-ink-900/55">or with email</span>
         <span class="h-px flex-1 bg-ink-900/10" />
       </div>
     </div>
@@ -228,7 +218,7 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
         />
       </label>
 
-      <SubmitButton
+      <SubmitButton class="auth-pill"
         :pending="pending"
         label="Create free account"
         pending-label="Creating account…"
@@ -288,7 +278,7 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
         />
       </label>
 
-      <SubmitButton
+      <SubmitButton class="auth-pill"
         :pending="pending"
         :label="googleSetup ? 'Finish company setup' : 'Register company'"
         :pending-label="googleSetup ? 'Saving company…' : 'Registering company…'"

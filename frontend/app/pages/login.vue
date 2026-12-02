@@ -56,18 +56,10 @@ async function submit() {
 
 <template>
   <div>
-    <div class="flex items-center gap-3">
-      <IconTile tone="accent-solid" size="lg" rounded="2xl">
-        <LogIn :size="19" />
-      </IconTile>
-      <p class="text-[10px] font-bold tracking-[0.2em] text-accent-700 uppercase dark:text-accent-400">
-        Welcome back
-      </p>
-    </div>
-    <h1 class="mt-4 text-[1.75rem] leading-[1.1] font-semibold tracking-[-0.035em]">
+    <h1 class="text-[2rem] leading-[1.08] sm:text-[2.15rem]">
       Sign in to BOL
     </h1>
-    <p class="mt-2.5 text-[13.5px] font-medium leading-relaxed text-ink-900/65">
+    <p class="mt-2.5 text-[16px] leading-relaxed text-ink-900/60">
       Book, pay and track your goods from one place.
     </p>
 
@@ -80,10 +72,10 @@ async function submit() {
     </p>
 
     <div class="mt-5">
-      <GoogleAuthButton intent="login" :next="nextTarget" />
+      <GoogleAuthButton class="auth-pill" intent="login" :next="nextTarget" />
       <div class="my-4 flex items-center gap-3">
         <span class="h-px flex-1 bg-ink-900/10" />
-        <span class="text-[10px] font-medium tracking-wide text-ink-900/35 uppercase">or with email</span>
+        <span class="text-[13px] text-ink-900/55">or with email</span>
         <span class="h-px flex-1 bg-ink-900/10" />
       </div>
     </div>
@@ -119,7 +111,7 @@ async function submit() {
         {{ error }}
       </p>
 
-      <SubmitButton :pending="pending" label="Sign in" pending-label="Signing in…" />
+      <SubmitButton class="auth-pill" :pending="pending" label="Sign in" pending-label="Signing in…" />
     </form>
 
     <p class="mt-6 text-center text-[12.5px] font-medium text-ink-900/65">

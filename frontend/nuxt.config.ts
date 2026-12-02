@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 
 // Public origin used for absolute social-share URLs.
-const SITE_URL = process.env.NUXT_PUBLIC_SITE_URL ?? 'https://basedonlogistics.com'
+const SITE_URL = process.env.NUXT_PUBLIC_SITE_URL ?? 'https://bolapp.ng'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -19,7 +19,7 @@ export default defineNuxtConfig({
         },
       ],
       htmlAttrs: { lang: 'en' },
-      title: 'based on logistics (BOL)',
+      title: 'BOL',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         { name: 'theme-color', content: '#f5f7fa', id: 'theme-color' },
@@ -30,17 +30,23 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'Find a better way to send packages across Nigeria. Compare intercity delivery options by price and speed with BOL.',
+            'See what each logistics company charges, pick one, and track your goods till they reach.',
         },
         { property: 'og:type', content: 'website' },
-        { property: 'og:site_name', content: 'based on logistics (BOL)' },
+        { property: 'og:site_name', content: 'BOL' },
         { property: 'og:url', content: `${SITE_URL}/` },
-        { property: 'og:title', content: 'Send it right. Know your options.' },
+        { property: 'og:title', content: 'Find the right logistics company for your goods.' },
         {
           property: 'og:description',
-          content: 'A simpler way to compare intercity delivery options across Nigeria.',
+          content: 'See what each logistics company charges, pick one, and track your goods till they reach.',
         },
+        // The picture shown when a link to the site is shared (WhatsApp, Facebook, X, LinkedIn)
+        { property: 'og:image', content: `${SITE_URL}/og-image.png` },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: 'BOL: find the right logistics company for your goods.' },
         { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:image', content: `${SITE_URL}/og-image.png` },
       ],
       link: [
         { rel: 'icon', href: '/favicon.ico', sizes: 'any' },

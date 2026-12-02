@@ -2,7 +2,8 @@
 import { ArrowRight, MapPin } from 'lucide-vue-next'
 
 useSeoMeta({
-  title: 'About BOL',
+  title: 'About us',
+  ogUrl: 'https://bolapp.ng/about',
   description:
     'BOL helps shop owners and online sellers find a logistics company, see the price first, and track their goods till they reach.',
   ogTitle: 'Sending goods shouldn’t be this stressful.',
