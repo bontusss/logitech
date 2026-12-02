@@ -151,6 +151,74 @@ func (a *API) notifyProviderBookingRequest(ctx context.Context, to, companyName 
 	}
 }
 
+// notifySupportReport alerts the customer that their report was received and
+// shows it to every active member of the provider company.
+func (a *API) notifySupportReport(ctx context.Context, issue db.DeliveryIssue) {
+	var (
+		companyID                     uuid.UUID
+		trackingCode                  *string
+		pickupAddress, dropoffAddress string
+		companyName                   string
+	)
+	err := a.svc.DB.QueryRow(ctx, `
+		SELECT d.company_id, d.tracking_code, d.pickup_address, d.dropoff_address,
+		       COALESCE(b.public_name, c.name)
+		FROM deliveries d
+		JOIN companies c ON c.id = d.company_id
+		LEFT JOIN company_branding b ON b.company_id = c.id
+		WHERE d.id = $1`, issue.DeliveryID).
+		Scan(&companyID, &trackingCode, &pickupAddress, &dropoffAddress, &companyName)
+	if err != nil {
+		a.log.Warn("could not load the delivery for a support notification", "delivery_id", issue.DeliveryID, "error", err)
+		return
+	}
+
+	code, _ := trackingDetails(a.cfg.AppURL, trackingCode)
+	issueLabel := strings.ReplaceAll(issue.IssueType, "_", " ")
+	data := map[string]any{"issue_id": issue.ID, "delivery_id": issue.DeliveryID, "tracking_code": code}
+
+	a.createNotification(ctx, issue.CustomerID, notifications.Input{
+		Kind:  "support_report",
+		Title: "Support report received",
+		Body:  issueLabel + " · " + companyName,
+		URL:   "/dashboard/customer/support",
+		Data:  data,
+	})
+
+	for _, memberID := range a.companyMemberIDs(ctx, companyID) {
+		if memberID == issue.CustomerID {
+			continue
+		}
+		a.createNotification(ctx, memberID, notifications.Input{
+			Kind:  "support_report",
+			Title: "New support report",
+			Body:  issueLabel + " · " + pickupAddress + " → " + dropoffAddress,
+			URL:   "/dashboard/deliveries",
+			Data:  data,
+		})
+	}
+}
+
+// notifyBookingClaimed confirms in-app that an anonymous booking now belongs to
+// the signed-in customer.
+func (a *API) notifyBookingClaimed(ctx context.Context, userID uuid.UUID, providerName string, deliveryID uuid.UUID, trackingCode *string) {
+	code, _ := trackingDetails(a.cfg.AppURL, trackingCode)
+	body := strings.TrimSpace(providerName)
+	if code != "" {
+		if body != "" {
+			body += " · "
+		}
+		body += "Tracking " + code
+	}
+	a.createNotification(ctx, userID, notifications.Input{
+		Kind:  "booking_claimed",
+		Title: "Booking linked to your account",
+		Body:  body,
+		URL:   "/dashboard/customer/shipments?booking=" + deliveryID.String(),
+		Data:  map[string]any{"delivery_id": deliveryID, "tracking_code": code},
+	})
+}
+
 // notifyDeliveryStatus notifies the linked customer about a delivery change by
 // email and, when a phone number is known, by WhatsApp. Deliveries without an
 // email fall back to the phone supplied on the booking.

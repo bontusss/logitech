@@ -86,8 +86,12 @@ PWA.
 2. Enable push for a test account.
 3. Trigger a notification, for example:
    - move one of the customer's deliveries to `assigned` or `delivered` as the
-     provider, or
-   - submit a booking request to a provider from its public booking page.
+     provider,
+   - submit a booking request to a provider from its public booking page,
+   - submit a support report from the customer's shipments view (the customer
+     and the provider's staff are notified), or
+   - claim an anonymous booking from its reference link (the claimant is
+     notified).
 4. The notification appears in the bell and `/dashboard/notifications`; with
    push enabled it also appears as an operating-system notification.
 

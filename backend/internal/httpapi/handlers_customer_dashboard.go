@@ -374,6 +374,7 @@ func (a *API) createCustomerIssue(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
+	a.notifySupportReport(c.Request.Context(), row)
 	c.JSON(http.StatusCreated, gin.H{"issue": row})
 }
 

@@ -339,11 +339,14 @@ func (a *API) claimPublicBooking(c *gin.Context) {
 		IP:         c.ClientIP(),
 		UserAgent:  c.Request.UserAgent(),
 	})
+	providerName := ""
 	if company, compErr := a.svc.Q.GetCompanyByID(ctx, booking.CompanyID); compErr != nil {
 		a.svc.Log.Warn("could not load the provider for the booking confirmation", "company_id", booking.CompanyID, "error", compErr)
 	} else {
+		providerName = company.Name
 		a.notifyClaimedBooking(ctx, user.Email, stringValue(user.Phone), user.FullName, company.Name, booking.TrackingCode)
 	}
+	a.notifyBookingClaimed(ctx, user.ID, providerName, reference, booking.TrackingCode)
 
 	payload := gin.H{
 		"linked":  true,
