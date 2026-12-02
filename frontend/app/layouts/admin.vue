@@ -68,6 +68,7 @@ const initials = computed(() => {
           <span class="flex size-8 items-center justify-center rounded-xl bg-accent-500 text-[10px] font-semibold text-white shadow-sm shadow-accent-500/25">
             {{ initials }}
           </span>
+          <NotificationBell />
           <ThemeToggle />
           <button
             type="button"

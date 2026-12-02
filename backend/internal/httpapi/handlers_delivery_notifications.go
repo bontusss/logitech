@@ -10,8 +10,41 @@ import (
 
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/mailer"
+	"github.com/bol-platform/backend/internal/notifications"
 	"github.com/bol-platform/backend/internal/whatsapp"
 )
+
+// createNotification stores an in-app notification and dispatches Web Push.
+// Failures never block the underlying business action.
+func (a *API) createNotification(ctx context.Context, userID uuid.UUID, input notifications.Input) {
+	if a.svc.Notifications == nil || userID == uuid.Nil {
+		return
+	}
+	if _, err := a.svc.Notifications.Create(ctx, userID, input); err != nil {
+		a.log.Warn("could not create notification", "error", err, "user_id", userID, "kind", input.Kind)
+	}
+}
+
+// companyMemberIDs returns the active members of a company so an event can be
+// shown to every staff member in their in-app feed.
+func (a *API) companyMemberIDs(ctx context.Context, companyID uuid.UUID) []uuid.UUID {
+	rows, err := a.svc.DB.Query(ctx, `
+		SELECT user_id FROM company_members
+		WHERE company_id = $1 AND deleted_at IS NULL AND status = 'active'`, companyID)
+	if err != nil {
+		a.log.Warn("could not load company members for notification", "company_id", companyID, "error", err)
+		return nil
+	}
+	defer rows.Close()
+	ids := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
 
 // trackingDetails returns the tracking code and public tracking URL for a
 // delivery, both empty when no code exists yet.
@@ -105,6 +138,17 @@ func (a *API) notifyProviderBookingRequest(ctx context.Context, to, companyName 
 	}); err != nil {
 		a.log.Error("could not send booking request alert", "tracking_code", code, "error", err)
 	}
+
+	body := delivery.SenderName + " · " + delivery.PickupAddress + " → " + delivery.DropoffAddress
+	for _, memberID := range a.companyMemberIDs(ctx, delivery.CompanyID) {
+		a.createNotification(ctx, memberID, notifications.Input{
+			Kind:  "booking_request",
+			Title: "New booking request",
+			Body:  body,
+			URL:   "/dashboard/requests",
+			Data:  map[string]any{"delivery_id": delivery.ID, "tracking_code": code},
+		})
+	}
 }
 
 // notifyDeliveryStatus notifies the linked customer about a delivery change by
@@ -119,18 +163,19 @@ func (a *API) notifyDeliveryStatus(ctx context.Context, companyID, deliveryID uu
 		bookingPageSlug               string
 		pickupAddress, dropoffAddress string
 		trackingCode                  *string
+		customerID                    *uuid.UUID
 	)
 	err := a.svc.DB.QueryRow(ctx, `
 		SELECT COALESCE(u.email::text, ''), COALESCE(NULLIF(u.phone, ''), d.sender_phone, ''),
 		       COALESCE(u.full_name, ''), COALESCE(b.public_name, c.name), COALESCE(bp.slug, ''),
-		       d.tracking_code, d.pickup_address, d.dropoff_address
+		       d.tracking_code, d.pickup_address, d.dropoff_address, d.customer_id
 		FROM deliveries d
 		JOIN companies c ON c.id = d.company_id
 		LEFT JOIN company_branding b ON b.company_id = c.id
 		LEFT JOIN booking_pages bp ON bp.company_id = c.id AND bp.is_published
 		LEFT JOIN users u ON u.id = d.customer_id
 		WHERE d.id = $1 AND d.company_id = $2`, deliveryID, companyID).
-		Scan(&email, &phone, &fullName, &providerName, &bookingPageSlug, &trackingCode, &pickupAddress, &dropoffAddress)
+		Scan(&email, &phone, &fullName, &providerName, &bookingPageSlug, &trackingCode, &pickupAddress, &dropoffAddress, &customerID)
 	if err != nil {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			a.log.Warn("could not load the delivery customer for notification", "delivery_id", deliveryID, "error", err)
@@ -139,6 +184,25 @@ func (a *API) notifyDeliveryStatus(ctx context.Context, companyID, deliveryID uu
 	}
 
 	code, trackingURL := trackingDetails(a.cfg.AppURL, trackingCode)
+	if customerID != nil {
+		title, description := deliveryStatusNotification(status)
+		url := trackingURL
+		if url == "" {
+			url = "/dashboard/customer/shipments"
+		}
+		if strings.TrimSpace(description) != "" {
+			description += " · " + providerName
+		} else {
+			description = providerName
+		}
+		a.createNotification(ctx, *customerID, notifications.Input{
+			Kind:  "delivery_status",
+			Title: title,
+			Body:  description,
+			URL:   url,
+			Data:  map[string]any{"delivery_id": deliveryID, "status": status, "tracking_code": code},
+		})
+	}
 	if strings.TrimSpace(email) != "" {
 		// Reviews live on the provider's public booking page, so a delivered
 		// delivery without one falls back to the standard delivered update.
@@ -173,4 +237,23 @@ func (a *API) notifyDeliveryStatus(ctx context.Context, companyID, deliveryID uu
 		PickupAddress:  pickupAddress,
 		DropoffAddress: dropoffAddress,
 	})
+}
+
+func deliveryStatusNotification(status string) (title, body string) {
+	switch status {
+	case "assigned":
+		return "A driver is assigned", "Your package has a driver and pickup is next."
+	case "picked_up":
+		return "Your package was picked up", "The driver has collected your package."
+	case "in_transit":
+		return "Your package is in transit", "Follow the latest progress with the tracking link."
+	case "delivered":
+		return "Your package was delivered", "The delivery is complete."
+	case "cancelled":
+		return "Your delivery was cancelled", "Contact the provider if you need to rebook."
+	case "created":
+		return "Delivery created", "Your delivery has been recorded."
+	default:
+		return "Your delivery was updated", ""
+	}
 }

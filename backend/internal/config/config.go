@@ -60,6 +60,9 @@ type Config struct {
 	GoogleRedirectURI         string
 	TurnstileSecret           string
 	TurnstileHostnames        []string
+	VAPIDPublicKey            string
+	VAPIDPrivateKey           string
+	VAPIDSubject              string
 
 	// Cloudflare R2 object storage (S3-compatible). Uploads stay disabled
 	// until every credential is present.
@@ -134,6 +137,9 @@ func Load() (*Config, error) {
 		GoogleRedirectURI:          strings.TrimSpace(os.Getenv("GOOGLE_REDIRECT_URI")),
 		TurnstileSecret:            strings.TrimSpace(os.Getenv("TURNSTILE_SECRET")),
 		TurnstileHostnames:         splitAndTrim(os.Getenv("TURNSTILE_HOSTNAMES")),
+		VAPIDPublicKey:             strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY")),
+		VAPIDPrivateKey:            strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY")),
+		VAPIDSubject:               getenv("VAPID_SUBJECT", "mailto:support@bolapp.ng"),
 	}
 
 	// Fall back to APP_URL's host and the tenant domain so enabling Turnstile

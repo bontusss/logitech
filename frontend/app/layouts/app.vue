@@ -347,7 +347,9 @@ watch(
             </p>
           </div>
 
-          <ThemeToggle class="ml-auto" />
+          <NotificationBell class="ml-auto" />
+
+          <ThemeToggle />
 
           <div v-if="canInstall" class="relative lg:hidden">
             <button

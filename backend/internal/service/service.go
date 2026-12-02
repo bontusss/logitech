@@ -23,6 +23,7 @@ import (
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/files"
 	"github.com/bol-platform/backend/internal/mailer"
+	"github.com/bol-platform/backend/internal/notifications"
 	"github.com/bol-platform/backend/internal/whatsapp"
 )
 
@@ -51,9 +52,10 @@ type Service struct {
 	Redis    *redis.Client
 	Cfg      *config.Config
 	Mailer   mailer.Mailer
-	WhatsApp whatsapp.Notifier
-	Files    *files.Service
-	Log      *slog.Logger
+	WhatsApp      whatsapp.Notifier
+	Files         *files.Service
+	Notifications *notifications.Service
+	Log           *slog.Logger
 }
 
 type Session struct {
@@ -98,6 +100,9 @@ func New(pool *pgxpool.Pool, authManager *auth.Manager, redisClient *redis.Clien
 		Cfg:    cfg,
 		Mailer: m,
 		Log:    log,
+		Notifications: notifications.NewService(
+			pool, log, cfg.VAPIDPublicKey, cfg.VAPIDPrivateKey, cfg.VAPIDSubject,
+		),
 	}
 }
 

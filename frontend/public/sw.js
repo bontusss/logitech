@@ -10,7 +10,7 @@
  *
  * Bump SW_VERSION when the caching strategy changes.
  */
-const SW_VERSION = 'bol-v1'
+const SW_VERSION = 'bol-v2'
 const STATIC_CACHE = `${SW_VERSION}-static`
 const PAGE_CACHE = `${SW_VERSION}-pages`
 const OFFLINE_URL = '/offline'
@@ -159,4 +159,49 @@ self.addEventListener('fetch', (event) => {
   if (isStaticAsset(url)) {
     event.respondWith(cacheFirst(request))
   }
+})
+
+// Web Push: the API sends { title, body, url, tag }.
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { body: event.data ? event.data.text() : '' }
+  }
+
+  const title = data.title || 'BOL'
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag || undefined,
+      data: { url: data.url || '/dashboard/notifications' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = (event.notification.data && event.notification.data.url) || '/dashboard/notifications'
+
+  event.waitUntil(
+    (async () => {
+      const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const client of clientList) {
+        if ('focus' in client) {
+          if ('navigate' in client) {
+            try {
+              await client.navigate(target)
+            } catch {
+              // Navigation can fail for cross-origin or closing clients.
+            }
+          }
+          return client.focus()
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target)
+    })(),
+  )
 })
