@@ -47,7 +47,9 @@ onMounted(() => {
         if (entry.isIntersecting) activeStory.value = Number((entry.target as HTMLElement).dataset.index)
       }
     },
-    { rootMargin: '-45% 0px -45% 0px' },
+    // A thin line 45% down the screen: a story becomes the active one when its top
+    // reaches the main reading area, and its picture swaps in then.
+    { rootMargin: '-45% 0px -54% 0px' },
   )
   storyEls.value.forEach((el) => storyObserver?.observe(el))
 })
@@ -114,7 +116,7 @@ const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 upperca
             </article>
           </div>
           <div class="hidden border-t border-ink-900/10 lg:block">
-            <div class="sticky top-[38vh] pt-14">
+            <div class="sticky top-[120px] pt-14 pb-14">
               <Transition name="story-art" mode="out-in">
                 <AboutStoryArt :key="activeStory" :kind="stories[activeStory]!.art" />
               </Transition>
