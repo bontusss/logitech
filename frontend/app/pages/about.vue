@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, BadgeCheck } from 'lucide-vue-next'
+import { ArrowRight, MapPin } from 'lucide-vue-next'
 
 useSeoMeta({
   title: 'About BOL',
@@ -10,129 +10,161 @@ useSeoMeta({
     'BOL helps shop owners and online sellers find a logistics company, see the price first, and track their goods till they reach.',
 })
 
-const founders = [
-  { name: 'Nnana George', role: 'Co-founder', initials: 'NG' },
-  { name: 'Ukandu Ikwechegh', role: 'Co-founder', initials: 'UI' },
+const stories = [
+  {
+    number: '01',
+    label: 'At a business bootcamp',
+    art: 'chat' as const,
+    text: 'A seller we met at a business bootcamp couldn’t leave the class, so she sent someone to pick up her goods, package them and take them to the park. Then that person stopped picking her calls. The logistics company wasn’t picking either. Her customer kept asking, “Has it reached?” And if anything happened to the goods, she was the one who would answer for it.',
+  },
+  {
+    number: '02',
+    label: 'Sending to Abuja',
+    art: 'offices' as const,
+    text: 'Another seller, a mother running her shop on her own, wanted to send goods to Abuja. She had to leave her shop and go from one logistics office to another, asking who goes there and how much. After sending, she still had to keep calling to follow up.',
+  },
+  {
+    number: '03',
+    label: 'The other side',
+    art: 'routes' as const,
+    text: 'We heard this again and again. Then we spent time with logistics companies in Aba and saw their side too. They’re moving goods across cities every day, and most of that work is still done by hand. Even when they want to keep you updated, they don’t have an easy way to do it.',
+  },
 ]
+
+const founders = [
+  { first: 'Nnana', last: 'George' },
+  { first: 'Ukandu', last: 'Ikwechegh' },
+]
+
+const eyebrow = 'text-[12px] font-bold tracking-[0.14em] text-accent-700 uppercase dark:text-accent-300'
 </script>
 
 <template>
   <div>
+    <!-- Top -->
     <section class="marketing-hero relative overflow-hidden">
-      <div aria-hidden="true" class="pointer-events-none absolute inset-0">
-        <div class="absolute inset-0 grid-paper opacity-45 [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:opacity-30" />
-        <div class="absolute -top-56 right-[-10rem] h-[520px] w-[520px] rounded-full bg-accent-500/12 blur-[130px]" />
-      </div>
-      <div class="relative mx-auto max-w-[820px] px-5 pt-14 pb-16 text-center sm:px-8 sm:pt-20 sm:pb-20">
-        <SectionEyebrow label="About BOL" class="mx-auto" />
-        <h1 class="mt-5 text-[clamp(2.4rem,5.5vw,4.2rem)] leading-[1] font-semibold tracking-[-0.05em] text-balance">
-          Sending goods shouldn’t be
-          <span class="text-accent-600 dark:text-accent-400">this stressful.</span>
-        </h1>
-        <p class="mx-auto mt-6 max-w-[620px] text-[17px] leading-[1.7] text-ink-900/65">
-          BOL helps shop owners and online sellers find a logistics company, see the price first,
-          and track their goods till they reach.
-        </p>
-      </div>
-    </section>
-
-    <section class="border-t border-ink-900/10 bg-surface">
-      <div class="mx-auto max-w-[720px] px-5 py-16 sm:px-8 sm:py-20">
-        <SectionEyebrow label="Why we started" />
-        <div class="mt-6 space-y-5 text-[17px] leading-[1.8] text-ink-900/75">
-          <p>
-            A seller we met at a business bootcamp couldn’t leave the class, so she sent someone to
-            pick up her goods, package them and take them to the park. Then that person stopped
-            picking her calls. The logistics company wasn’t picking either. Her customer kept
-            asking, “Has it reached?” And if anything happened to the goods, she was the one who
-            would answer for it.
-          </p>
-          <p>
-            Another seller, a mother running her shop on her own, wanted to send goods to Abuja.
-            She had to leave her shop and go from one logistics office to another, asking who goes
-            there and how much. After sending, she still had to keep calling to follow up.
-          </p>
-          <p>
-            We heard this again and again. Then we spent time with logistics companies in Aba and
-            saw their side too. They’re moving goods across cities every day, and most of that work
-            is still done by hand. Even when they want to keep you updated, they don’t have an easy
-            way to do it.
+      <div class="relative mx-auto grid max-w-[1200px] items-center gap-12 px-5 pt-12 pb-16 sm:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16 lg:pt-20 lg:pb-24">
+        <div class="max-lg:text-center">
+          <p :class="eyebrow">About BOL</p>
+          <h1 class="mt-4 text-[clamp(2.6rem,6.4vw,5rem)] leading-[0.98] font-extrabold tracking-[-0.045em] text-balance">
+            Sending goods shouldn’t be <span class="text-accent-500">this stressful.</span>
+          </h1>
+          <p class="mt-6 max-w-[560px] text-[17px] leading-[1.6] text-ink-900/60 sm:text-[21px] max-lg:mx-auto">
+            BOL helps shop owners and online sellers find a logistics company, see the price first,
+            and track their goods till they reach.
           </p>
         </div>
-        <blockquote class="mt-8 rounded-2xl border-l-4 border-accent-500 bg-canvas px-6 py-5 text-[19px] leading-[1.6] font-semibold text-ink-900">
-          Once the goods leave the shop, nobody can see them. So the customer calls the seller, the
-          seller calls the company, and everyone is waiting on a phone call. That’s why we built BOL.
-        </blockquote>
-      </div>
-    </section>
-
-    <section class="border-t border-ink-900/10 bg-canvas">
-      <div class="mx-auto grid max-w-[1000px] gap-4 px-5 py-16 sm:px-8 sm:py-20 md:grid-cols-2">
-        <article class="site-card rounded-3xl border p-7">
-          <SectionEyebrow label="What BOL does" />
-          <p class="mt-5 text-[16px] leading-[1.75] text-ink-900/70">
-            BOL brings the seller and the logistics company into one place. You see which companies
-            go where you’re sending and what each one charges. Pick one, book it, and track it till
-            it reaches. Your customer can track it too. The logistics company gets free tools to run
-            their deliveries and keep you updated, so you always know where your goods are.
-          </p>
-        </article>
-        <article class="site-card rounded-3xl border p-7">
-          <SectionEyebrow label="How we check companies" />
-          <div class="mt-5 flex items-start gap-3">
-            <IconTile tone="success" size="sm" rounded="lg" class="shrink-0">
-              <BadgeCheck :size="16" />
-            </IconTile>
-            <p class="text-[16px] leading-[1.75] text-ink-900/70">
-              Every logistics company on BOL is a registered business. We check and approve each one
-              before it can take bookings.
-            </p>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section class="border-t border-ink-900/10 bg-surface">
-      <div class="mx-auto max-w-[1000px] px-5 py-16 sm:px-8 sm:py-20">
-        <div class="grid gap-10 md:grid-cols-2 md:items-start">
-          <div class="max-md:text-center">
-            <SectionEyebrow label="Who’s behind BOL" />
-            <ul class="mt-6 space-y-3">
-              <li
-                v-for="founder in founders"
-                :key="founder.name"
-                class="flex items-center gap-4 rounded-2xl border border-ink-900/8 bg-canvas px-4 py-3.5 text-left dark:border-white/10"
-              >
-                <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink-900 text-[13px] font-bold text-surface">
-                  {{ founder.initials }}
-                </span>
-                <span>
-                  <span class="block text-[16px] font-semibold">{{ founder.name }}</span>
-                  <span class="block text-[13px] text-ink-900/55">{{ founder.role }}</span>
-                </span>
-              </li>
-            </ul>
-          </div>
-          <div class="max-md:text-center">
-            <SectionEyebrow label="Where we are now" />
-            <p class="mt-6 text-[16px] leading-[1.75] text-ink-900/70">
-              We’re starting in Abia with our first businesses and logistics companies. New
-              companies join every week.
-            </p>
-          </div>
+        <div class="flex justify-center">
+          <AboutCallLog />
         </div>
       </div>
     </section>
 
-    <section class="bg-surface px-5 pb-20 sm:px-8 sm:pb-24">
-      <div class="relative mx-auto max-w-[1000px] overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-[#123560] via-[#0b1f44] to-[#07162f] px-6 py-12 text-center text-white ring-1 ring-white/10 sm:px-10 sm:py-14">
-        <div aria-hidden="true" class="absolute inset-0 grid-paper-light opacity-50" />
-        <div aria-hidden="true" class="absolute -top-32 right-[-4rem] h-[340px] w-[340px] rounded-full bg-accent-500/25 blur-[100px]" />
-        <div class="relative">
-          <h2 class="text-[clamp(1.8rem,4vw,2.6rem)] leading-[1.08] font-semibold tracking-[-0.04em]">
-            Do you have goods to send?
+    <!-- Why we started -->
+    <section class="border-t border-ink-900/10 bg-surface">
+      <div class="mx-auto max-w-[1200px] px-5 py-14 sm:px-8 lg:py-20">
+        <div class="max-lg:text-center">
+          <p :class="eyebrow">Why we started</p>
+          <h2 class="mt-3 mb-6 text-[clamp(1.9rem,3.8vw,2.75rem)] leading-[1.1] font-extrabold tracking-[-0.03em]">
+            We kept hearing the same story.
           </h2>
-          <div class="mt-7 flex justify-center">
+        </div>
+        <article
+          v-for="story in stories"
+          :key="story.number"
+          class="grid gap-4 border-t border-ink-900/10 py-8 lg:grid-cols-[220px_1fr_300px] lg:gap-12 lg:py-11"
+        >
+          <div class="flex items-baseline gap-3 lg:block">
+            <div class="text-[40px] leading-none font-extrabold tracking-[-0.04em] text-accent-500 lg:text-[56px]">{{ story.number }}</div>
+            <div class="text-[12px] font-bold tracking-[0.12em] text-ink-900/55 uppercase lg:mt-2.5 lg:text-[13px]">{{ story.label }}</div>
+          </div>
+          <p class="text-[17px] leading-[1.7] text-ink-900/80 lg:text-[21px]">{{ story.text }}</p>
+          <AboutStoryArt :kind="story.art" class="mt-2 lg:mt-0" />
+        </article>
+      </div>
+    </section>
+
+    <!-- The call chain -->
+    <section class="bg-[#0b1f44] text-white">
+      <div class="mx-auto max-w-[1000px] px-5 py-12 text-center sm:px-8 lg:py-24">
+        <p class="text-[25px] leading-[1.3] font-extrabold tracking-[-0.02em] lg:text-[38px] lg:leading-[1.25]">
+          Once the goods leave the shop, nobody can see them. So the customer calls the seller, the
+          seller calls the company, and everyone is waiting on a phone call.
+        </p>
+        <AboutCallChain />
+        <p class="mt-10 text-[22px] font-extrabold text-accent-500 lg:mt-14 lg:text-[30px]">That’s why we built BOL.</p>
+      </div>
+    </section>
+
+    <!-- What BOL does + how we check -->
+    <section class="bg-canvas">
+      <div class="mx-auto grid max-w-[1200px] items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:py-24">
+        <div>
+          <div class="max-lg:text-center">
+            <p :class="eyebrow">What BOL does</p>
+            <h2 class="mt-3 text-[clamp(1.9rem,3.8vw,2.75rem)] leading-[1.1] font-extrabold tracking-[-0.03em]">One place everyone can see.</h2>
+          </div>
+          <p class="mt-5 text-[16.5px] leading-[1.7] text-ink-900/80 lg:text-[19px]">
+            BOL brings the seller and the logistics company into one place. You see which companies
+            go where you’re sending and what each one charges. Pick one, book it, and track it till it
+            reaches. Your customer can track it too. The logistics company gets free tools to run their
+            deliveries and keep you updated, so you always know where your goods are.
+          </p>
+          <AboutTrackingHub class="mt-7 lg:hidden" />
+          <div class="mt-8 flex items-center gap-6 rounded-[22px] border border-ink-900/8 bg-surface p-6 max-sm:flex-col max-sm:text-center dark:border-white/10">
+            <AboutCheckedStamp />
+            <div>
+              <p class="text-[12px] font-bold tracking-[0.14em] text-success-700 uppercase dark:text-[#6ee7b7]">How we check companies</p>
+              <p class="mt-2 text-[16px] leading-[1.6] text-ink-900/80 lg:text-[17px]">
+                Every logistics company on BOL is a registered business. We check and approve each one
+                before it can take bookings.
+              </p>
+            </div>
+          </div>
+        </div>
+        <AboutTrackingHub class="hidden lg:block" />
+      </div>
+    </section>
+
+    <!-- Founders + where we are now -->
+    <section class="bg-surface">
+      <div class="mx-auto grid max-w-[1200px] items-end gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[1.3fr_0.7fr] lg:gap-16 lg:py-20">
+        <div class="max-lg:text-center">
+          <p :class="eyebrow">Who’s behind BOL</p>
+          <div class="mt-6 flex flex-col lg:flex-row">
+            <div
+              v-for="(founder, index) in founders"
+              :key="founder.first"
+              class="lg:flex-1"
+              :class="index === 0 ? 'lg:border-r-2 lg:border-ink-900/10 lg:pr-10 max-lg:mb-5 max-lg:border-b-2 max-lg:border-ink-900/10 max-lg:pb-5 max-lg:mx-auto max-lg:w-fit' : 'lg:pl-10'"
+            >
+              <div class="text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em] lg:text-[46px]">
+                {{ founder.first + ' ' }}<br class="max-lg:hidden" />{{ founder.last }}
+              </div>
+              <div class="mt-2 text-[14px] text-ink-900/55 lg:mt-3 lg:text-[15px]">Co-founder</div>
+            </div>
+          </div>
+        </div>
+        <div class="rounded-[22px] bg-accent-50 p-6 dark:bg-accent-400/10">
+          <div class="flex items-center gap-2.5">
+            <MapPin :size="20" class="text-accent-700 dark:text-accent-300" />
+            <p :class="eyebrow">Where we are now</p>
+          </div>
+          <p class="mt-3 text-[16px] leading-[1.6] text-ink-900/80 lg:text-[17px]">
+            We’re starting in Abia with our first businesses and logistics companies. New companies join
+            every week.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Next step -->
+    <section class="bg-surface px-4 pb-14 sm:px-8 lg:pb-20">
+      <div class="relative mx-auto max-w-[1200px] overflow-hidden rounded-[1.6rem] bg-gradient-to-br from-[#123560] via-[#0b1f44] to-[#07162f] px-6 py-10 text-center text-white ring-1 ring-white/10 sm:py-14">
+        <div aria-hidden="true" class="absolute inset-0 grid-paper-light opacity-50" />
+        <div class="relative">
+          <h2 class="text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.12] font-extrabold tracking-[-0.03em]">Do you have goods to send?</h2>
+          <div class="mt-6 flex justify-center">
             <AppButton to="/#rate-search" size="lg" class="max-sm:w-full">
               Check price
               <ArrowRight :size="15" />
@@ -140,14 +172,14 @@ const founders = [
           </div>
           <NuxtLink
             to="/for-logistics-businesses"
-            class="mt-5 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-accent-300 hover:text-accent-200"
+            class="mt-5 inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-accent-300 hover:text-accent-200"
           >
             Run a logistics company? List your company on BOL
-            <ArrowRight :size="13" />
+            <ArrowRight :size="14" />
           </NuxtLink>
-          <p class="mt-4 text-[13px] text-white/55">
+          <p class="mt-3 text-[13.5px] text-white/60">
             Have questions?
-            <NuxtLink to="/#faq" class="font-semibold text-white/80 underline underline-offset-2 hover:text-white">See our FAQs</NuxtLink>
+            <NuxtLink to="/#faq" class="text-white/85 underline underline-offset-2 hover:text-white">See our FAQs</NuxtLink>
           </p>
         </div>
       </div>
