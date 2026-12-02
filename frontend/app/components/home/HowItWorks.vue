@@ -34,6 +34,7 @@ const steps = [
           :key="step.title"
           class="site-card relative rounded-2xl border p-6 max-sm:text-center"
         >
+          <HomeStepPreview :step="(index + 1) as 1 | 2 | 3" />
           <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-3">
             <IconTile :tone="step.tone">
               <component :is="step.icon" :size="18" />
