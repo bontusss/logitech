@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowRight, BadgeCheck, PackageSearch, ShieldCheck, Sparkles } from 'lucide-vue-next'
+import { ArrowDown, ArrowRight, BadgeCheck, ShieldCheck, Sparkles } from 'lucide-vue-next'
 import type {
   MarketplaceRouteCoverage,
   MarketplaceRoutePreview,
@@ -104,29 +104,24 @@ async function runSearch(payload: MarketplaceSearchPayload) {
       <div class="mx-auto max-w-[880px] text-center">
         <p class="reveal inline-flex items-center gap-1.5 rounded-full border border-ink-900/10 bg-surface/80 px-3 py-1.5 text-[10px] font-bold tracking-[0.16em] text-brand-700 uppercase shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-white/5 dark:text-brand-200">
           <Sparkles :size="12" class="text-accent-500" />
-          Nigeria's logistics marketplace
+          For shop owners and online sellers
         </p>
 
         <h1 class="reveal reveal-1 mt-5 text-[clamp(2.7rem,6vw,4.8rem)] leading-[0.95] font-semibold tracking-[-0.06em] text-balance">
-          Know every option
-          <span class="block text-accent-600 dark:text-accent-400">before you book.</span>
+          Find the right logistics company
+          <span class="block text-accent-600 dark:text-accent-400">for your goods.</span>
         </h1>
 
         <p class="reveal reveal-2 mx-auto mt-6 max-w-[650px] text-[16px] leading-[1.7] text-ink-900/65 sm:text-[17px]">
-          BOL puts live prices from verified Nigerian logistics providers side by side. Search your
-          route, compare real pickup and delivery options, book directly with the provider, then
-          track the parcel to the door.
+          See what each company charges, pick one, and track your goods till they reach.
         </p>
 
         <div class="reveal reveal-3 mt-6 flex flex-wrap items-center justify-center gap-2">
           <SurfaceChip class="px-3 py-1.5 text-[12px] font-semibold text-ink-900/70">
-            <ShieldCheck :size="14" class="text-success-600" /> Verified providers
+            <BadgeCheck :size="14" class="text-accent-600" /> See the price first
           </SurfaceChip>
           <SurfaceChip class="px-3 py-1.5 text-[12px] font-semibold text-ink-900/70">
-            <BadgeCheck :size="14" class="text-accent-600" /> Prices from published routes
-          </SurfaceChip>
-          <SurfaceChip class="px-3 py-1.5 text-[12px] font-semibold text-ink-900/70">
-            <PackageSearch :size="14" class="text-ink-900/60" /> Book without an account
+            <ShieldCheck :size="14" class="text-success-600" /> Track it till it reaches
           </SurfaceChip>
         </div>
       </div>
@@ -154,14 +149,14 @@ async function runSearch(payload: MarketplaceSearchPayload) {
               to="/#how-it-works"
               class="inline-flex items-center gap-2 rounded-full border border-ink-900/10 bg-surface/85 px-3.5 py-2 text-[12.5px] font-semibold text-ink-900/70 shadow-sm backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-accent-500/40 hover:text-ink-900"
             >
-              How shipping with BOL works
+              How it works
               <ArrowDown :size="14" class="text-accent-600 dark:text-accent-400" />
             </NuxtLink>
             <NuxtLink
-              to="/for-logistics-businesses"
+              to="/#routes"
               class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-semibold text-accent-700 transition hover:text-accent-600 dark:text-accent-300"
             >
-              Run a logistics business? See the provider side
+              Do you send to the same places every week? Tell us your routes
               <ArrowRight :size="13" />
             </NuxtLink>
           </div>
@@ -169,8 +164,7 @@ async function runSearch(payload: MarketplaceSearchPayload) {
       </div>
 
       <p class="mx-auto mt-6 max-w-2xl text-center text-[11px] leading-relaxed text-ink-900/40">
-        Results only include providers with an active route for your lane. If a provider has not
-        published a price, BOL shows no made-up estimate.
+        You only see companies that actually go your route, with the price they set.
       </p>
     </div>
   </section>

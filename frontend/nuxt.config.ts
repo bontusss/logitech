@@ -56,6 +56,14 @@ export default defineNuxtConfig({
       demoUrl: process.env.NUXT_PUBLIC_DEMO_URL ?? '/book-demo',
       // Full click-to-chat URL (https://wa.me/<number>) once a number is confirmed.
       whatsappUrl: process.env.NUXT_PUBLIC_WHATSAPP_URL ?? '',
+      // Social pages for the footer. Leave empty until each page exists;
+      // the footer shows an empty one as a plain label instead of a link.
+      socialWhatsappChannel: process.env.NUXT_PUBLIC_SOCIAL_WHATSAPP_CHANNEL ?? '',
+      socialInstagram: process.env.NUXT_PUBLIC_SOCIAL_INSTAGRAM ?? '',
+      socialTiktok: process.env.NUXT_PUBLIC_SOCIAL_TIKTOK ?? '',
+      socialFacebook: process.env.NUXT_PUBLIC_SOCIAL_FACEBOOK ?? '',
+      socialX: process.env.NUXT_PUBLIC_SOCIAL_X ?? '',
+      socialLinkedin: process.env.NUXT_PUBLIC_SOCIAL_LINKEDIN ?? '',
       // Gin API base. Use /api/v1 when the app and API share an origin.
       apiBase: process.env.NUXT_PUBLIC_API_BASE ?? '/api/v1',
       // Base domain used to resolve company branding from the left-most host label.

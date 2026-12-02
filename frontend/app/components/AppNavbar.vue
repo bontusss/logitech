@@ -7,19 +7,18 @@ const route = useRoute()
 const isProviderPage = computed(() => route.path.startsWith('/for-logistics-businesses'))
 
 const links = computed(() => [
-  { label: 'Send a package', to: '/#rate-search' },
   { label: 'How it works', to: '/#how-it-works' },
-  { label: 'For logistics businesses', to: '/for-logistics-businesses' },
   {
-    label: 'FAQ',
+    label: 'FAQs',
     to: isProviderPage.value ? '/for-logistics-businesses#provider-faq' : '/#faq',
   },
+  { label: 'For logistics companies', to: '/for-logistics-businesses' },
 ])
 
 const primaryCta = computed(() =>
   isProviderPage.value
     ? { label: 'Get started free', to: '/register?mode=company' }
-    : { label: 'Compare rates', to: '/#rate-search' },
+    : { label: 'Check price', to: '/#rate-search' },
 )
 
 watch(

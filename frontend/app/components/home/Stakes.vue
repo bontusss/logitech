@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { PhoneMissed, PhoneCall, Search } from 'lucide-vue-next'
+
+const lines = [
+  {
+    icon: Search,
+    text: 'You call logistics companies just to find out who goes there and how much.',
+  },
+  {
+    icon: PhoneCall,
+    text: 'Your customer calls you every hour: “Has it reached?”',
+  },
+  {
+    icon: PhoneMissed,
+    text: 'When something goes wrong, you don’t know where your goods are, and nobody picks your call.',
+  },
+]
+</script>
+
+<template>
+  <section class="relative overflow-hidden bg-ink-950 text-white">
+    <div aria-hidden="true" class="absolute inset-0 grid-paper-light opacity-30" />
+    <div class="relative mx-auto max-w-[1200px] px-5 py-14 sm:px-8 sm:py-16">
+      <SectionEyebrow label="Sending goods today" tone="light" class="max-sm:mx-auto max-sm:flex max-sm:w-fit" />
+      <ul class="mt-6 grid gap-3 sm:grid-cols-3">
+        <li
+          v-for="line in lines"
+          :key="line.text"
+          class="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-5"
+        >
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-500/15 text-accent-300">
+            <component :is="line.icon" :size="17" />
+          </span>
+          <p class="text-[15px] leading-[1.6] text-white/80">{{ line.text }}</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+</template>
