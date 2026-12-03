@@ -334,6 +334,155 @@ func (a *API) notifyDeliveryStatus(ctx context.Context, companyID, deliveryID uu
 	}
 }
 
+// notifyBookingEvent fans a lifecycle event out through the existing in-app,
+// push, email and WhatsApp notification layers. Notification failures never
+// roll back the booking action.
+func (a *API) notifyBookingEvent(ctx context.Context, deliveryID uuid.UUID, event string, extra map[string]string) {
+	var (
+		companyID                     uuid.UUID
+		customerID                    *uuid.UUID
+		status                        string
+		trackingCode                  *string
+		pickupAddress, dropoffAddress string
+		providerName, currency        string
+		priceMinor                    int64
+		customerEmail, customerName   string
+		customerPhone, receiverName   string
+		receiverPhone                 string
+	)
+	err := a.svc.DB.QueryRow(ctx, `
+		SELECT d.company_id, d.customer_id, d.status, d.tracking_code,
+		       d.pickup_address, d.dropoff_address, COALESCE(b.public_name, c.name),
+		       COALESCE(cs.currency, 'NGN'), d.delivery_price_minor,
+		       COALESCE(u.email::text, ''), COALESCE(u.full_name, ''),
+		       COALESCE(NULLIF(u.phone, ''), d.sender_phone, ''), d.receiver_name, d.receiver_phone
+		FROM deliveries d
+		JOIN companies c ON c.id = d.company_id
+		LEFT JOIN company_branding b ON b.company_id = c.id
+		LEFT JOIN company_settings cs ON cs.company_id = c.id
+		LEFT JOIN users u ON u.id = d.customer_id
+		WHERE d.id = $1`, deliveryID).Scan(
+		&companyID, &customerID, &status, &trackingCode, &pickupAddress, &dropoffAddress,
+		&providerName, &currency, &priceMinor, &customerEmail, &customerName,
+		&customerPhone, &receiverName, &receiverPhone)
+	if err != nil {
+		a.log.Warn("could not load booking for lifecycle notification", "delivery_id", deliveryID, "error", err)
+		return
+	}
+
+	code, trackingURL := trackingDetails(a.cfg.AppURL, trackingCode)
+	title, body := bookingEventCopy(event, providerName)
+	if amount := extra["amount"]; amount != "" {
+		body += " · " + amount
+	}
+	if extra["code"] != "" {
+		body += " · Delivery code: " + extra["code"]
+	}
+	if extra["note"] != "" {
+		body += " · " + extra["note"]
+	}
+	data := map[string]any{"delivery_id": deliveryID, "event": event, "tracking_code": code}
+
+	if customerID != nil {
+		a.createNotification(ctx, *customerID, notifications.Input{
+			Kind: "booking", Title: title, Body: body,
+			URL: "/dashboard/customer/shipments?booking=" + deliveryID.String(), Data: data,
+		})
+		if a.svc.Notifications.Allows(ctx, *customerID, "bookings", "email") && customerEmail != "" {
+			note := ""
+			if extra["code"] != "" {
+				note = "Your delivery verification code is " + extra["code"] + ". Share it with the rider only at handover."
+			}
+			if err := a.svc.Mailer.SendDeliveryUpdate(ctx, customerEmail, mailer.DeliveryEmail{
+				FullName: customerName, ProviderName: providerName, TrackingCode: code,
+				TrackingURL: trackingURL, Status: event, Note: note,
+				PickupAddress: pickupAddress, DropoffAddress: dropoffAddress,
+			}); err != nil {
+				a.log.Warn("could not send booking lifecycle email", "delivery_id", deliveryID, "event", event, "error", err)
+			}
+		}
+		if a.svc.Notifications.Allows(ctx, *customerID, "bookings", "whatsapp") {
+			a.svc.SendWhatsAppDeliveryStatus(ctx, customerPhone, whatsapp.DeliveryUpdate{
+				FullName: customerName, ProviderName: providerName, TrackingCode: code,
+				TrackingURL: trackingURL, Status: event,
+				PickupAddress: pickupAddress, DropoffAddress: dropoffAddress,
+			})
+		}
+	}
+
+	providerTitle, providerBody := bookingProviderEventCopy(event, trackingCode, pickupAddress, dropoffAddress)
+	if providerTitle != "" {
+		for _, memberID := range a.companyMemberIDs(ctx, companyID) {
+			a.createNotification(ctx, memberID, notifications.Input{
+				Kind: "booking", Title: providerTitle, Body: providerBody,
+				URL:  "/dashboard/requests?booking=" + deliveryID.String(),
+				Data: data,
+			})
+		}
+	}
+}
+
+func bookingEventCopy(event, providerName string) (title, body string) {
+	switch event {
+	case "accepted":
+		return "Provider accepted your booking", "Pay the final price to confirm your shipment with " + providerName
+	case "declined":
+		return "Booking declined", providerName + " cannot take this shipment"
+	case "revised_price":
+		return "A revised price was proposed", providerName + " proposed a new price. Accept or reject it before it expires."
+	case "revised_accepted":
+		return "Revised price accepted", "Your new price is agreed. Payment is now due."
+	case "revised_rejected":
+		return "Revised price rejected", "The booking has been cancelled with no payment taken."
+	case "payment_confirmed":
+		return "Payment confirmed", "Your booking with " + providerName + " is confirmed. Keep the delivery code for handover."
+	case "payment_failed":
+		return "Payment failed", "No money was taken. You can try paying again."
+	case "expired":
+		return "Booking expired", "The booking window closed before it was completed."
+	case "cancelled":
+		return "Booking cancelled", "This shipment has been cancelled."
+	case "refunded":
+		return "Refund issued", "Your payment has been refunded to the original payment method."
+	case "out_for_delivery":
+		return "Out for delivery", "The rider is on the way with your package."
+	case "delivered":
+		return "Delivery completed", "Your package was delivered and verified."
+	case "delivery_failed":
+		return "Delivery attempt failed", "The provider could not complete this delivery."
+	default:
+		return "Booking updated", providerName + " updated your booking."
+	}
+}
+
+func bookingProviderEventCopy(event string, trackingCode *string, pickup, dropoff string) (title, body string) {
+	code := ""
+	if trackingCode != nil {
+		code = *trackingCode
+	}
+	switch event {
+	case "revised_accepted":
+		return "Revised price accepted", "The customer accepted the new price. Payment is now due."
+	case "payment_confirmed":
+		return "Payment confirmed", "Paid booking " + code + " is ready for pickup."
+	case "revised_rejected":
+		return "Customer rejected the revised price", "This booking was cancelled with no payment taken."
+	case "cancelled":
+		return "Booking cancelled", "The customer cancelled " + code + "."
+	case "delivered":
+		return "Delivery completed", "Earnings moved to your available balance."
+	case "payout_processing":
+		return "Payout processing", "Your payout is being transferred to your bank account."
+	case "payout_success":
+		return "Payout successful", "Your provider earnings have been paid out."
+	case "payout_failed":
+		return "Payout failed", "The payout did not complete. The earnings are back in your available balance."
+	case "refunded":
+		return "Booking refunded", "A refund was issued for " + code + "."
+	}
+	return "", ""
+}
+
 func deliveryStatusNotification(status string) (title, body string) {
 	switch status {
 	case "assigned":

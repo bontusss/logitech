@@ -296,6 +296,9 @@ func (m *PlunkMailer) SendBookingRequestAlert(ctx context.Context, to string, em
 
 func (m *PlunkMailer) SendDeliveryUpdate(ctx context.Context, to string, email DeliveryEmail) error {
 	label, body := deliveryStatusCopy(email.Status)
+	if strings.TrimSpace(email.Note) != "" {
+		body += " " + strings.TrimSpace(email.Note)
+	}
 	return m.send(ctx, to, EmailData{
 		FullName:       email.FullName,
 		FirstName:      FirstName(email.FullName),

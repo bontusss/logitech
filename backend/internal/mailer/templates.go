@@ -211,6 +211,7 @@ type DeliveryEmail struct {
 	Status         string
 	PickupAddress  string
 	DropoffAddress string
+	Note           string
 }
 
 // ReviewEmail describes the review request sent after a delivery completes.
@@ -396,6 +397,26 @@ func deliveryStatusCopy(status string) (string, string) {
 		return "Your package was picked up", "The driver has collected your package and it is on its way."
 	case "in_transit":
 		return "Your package is in transit", "Your package is moving. Use the tracking link for the latest progress."
+	case "out_for_delivery":
+		return "Out for delivery", "The rider is on the way with your package. Have your delivery code ready."
+	case "accepted", "awaiting_payment":
+		return "Payment is due", "Your provider accepted the booking. Pay the final price to confirm it."
+	case "revised_price":
+		return "A revised price was proposed", "Review the new price and accept or reject it before it expires."
+	case "revised_accepted":
+		return "Revised price accepted", "Payment is now due for your booking."
+	case "payment_confirmed":
+		return "Payment confirmed", "Your booking is confirmed. Keep your delivery code safe for handover."
+	case "payment_failed":
+		return "Payment failed", "No money was taken. You can try paying again from your shipment."
+	case "expired":
+		return "Booking expired", "The booking window closed before it was completed."
+	case "refunded":
+		return "Refund issued", "Your payment was refunded to the original payment method."
+	case "delivery_failed":
+		return "Delivery attempt failed", "The provider could not complete this delivery. They may try again or contact you."
+	case "returned":
+		return "Package returned", "The package is being returned to the sender."
 	case "delivered":
 		return "Your package was delivered", "Your delivery has been completed. We would love to hear how it went."
 	case "cancelled":

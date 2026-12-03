@@ -53,7 +53,7 @@ WHERE $19::uuid IS NULL
        AND r.company_id = $1::uuid
        AND r.status = 'active'
    )
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at
 `
 
 type CreatePublicBookingDeliveryParams struct {
@@ -151,6 +151,33 @@ func (q *Queries) CreatePublicBookingDelivery(ctx context.Context, arg CreatePub
 		&i.AcceptedAt,
 		&i.CustomerID,
 		&i.PaidAt,
+		&i.OriginalPriceMinor,
+		&i.RevisedPriceMinor,
+		&i.QuoteNote,
+		&i.QuoteProposedAt,
+		&i.QuoteAcceptedAt,
+		&i.ProviderResponseDeadline,
+		&i.PaymentDeadline,
+		&i.PaymentReference,
+		&i.PaymentProvider,
+		&i.PaymentStatus,
+		&i.PaymentVerifiedAt,
+		&i.ReceiptNumber,
+		&i.ReceiptToken,
+		&i.ReceiptIssuedAt,
+		&i.DeliveryCodeHash,
+		&i.DeliveryCodeExpiresAt,
+		&i.DeliveryCodeAttempts,
+		&i.DeliveryCodeUsedAt,
+		&i.DeliveryCodeSentAt,
+		&i.DeliveryVerifiedAt,
+		&i.DeliveredAt,
+		&i.ProofOfDeliveryUrl,
+		&i.RecipientConfirmedName,
+		&i.CommissionMinor,
+		&i.ProviderAmountMinor,
+		&i.DisputedAt,
+		&i.RefundedAt,
 	)
 	return i, err
 }

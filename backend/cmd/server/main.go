@@ -158,6 +158,7 @@ func main() {
 	}
 	limiter := ratelimit.New(redisClient)
 	router := httpapi.New(cfg, svc, authManager, limiter, log)
+	httpapi.StartBookingJobs(context.Background(), cfg, svc, log)
 
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,

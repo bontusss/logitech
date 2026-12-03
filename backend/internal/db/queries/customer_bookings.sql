@@ -26,6 +26,24 @@ SELECT
   d.price_is_estimate,
   d.delivery_speed,
   d.distance_km,
+  d.original_price_minor,
+  d.revised_price_minor,
+  d.quote_note,
+  d.provider_response_deadline,
+  d.payment_deadline,
+  d.payment_status,
+  d.payment_reference,
+  d.receipt_number,
+  d.receipt_token,
+  d.receipt_issued_at,
+  d.commission_minor,
+  d.provider_amount_minor,
+  d.delivered_at,
+  d.delivery_verified_at,
+  d.delivery_code_sent_at,
+  d.delivery_code_expires_at,
+  d.disputed_at,
+  d.refunded_at,
   d.sender_name,
   d.sender_phone,
   d.receiver_name,
@@ -73,6 +91,24 @@ SELECT
   d.price_is_estimate,
   d.delivery_speed,
   d.distance_km,
+  d.original_price_minor,
+  d.revised_price_minor,
+  d.quote_note,
+  d.provider_response_deadline,
+  d.payment_deadline,
+  d.payment_status,
+  d.payment_reference,
+  d.receipt_number,
+  d.receipt_token,
+  d.receipt_issued_at,
+  d.commission_minor,
+  d.provider_amount_minor,
+  d.delivered_at,
+  d.delivery_verified_at,
+  d.delivery_code_sent_at,
+  d.delivery_code_expires_at,
+  d.disputed_at,
+  d.refunded_at,
   d.sender_name,
   d.sender_phone,
   d.receiver_name,
@@ -108,7 +144,7 @@ SET status = 'cancelled', updated_at = now()
 WHERE id = $1
   AND customer_id = $2
   AND status IN ('requested', 'created')
-  AND request_status IN ('pending', 'accepted')
+  AND request_status IN ('pending', 'revised', 'awaiting_payment', 'accepted', 'confirmed')
 RETURNING id, company_id, tracking_code, status;
 
 -- name: ListCompanyCustomers :many

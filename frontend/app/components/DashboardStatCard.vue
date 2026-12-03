@@ -7,13 +7,17 @@ withDefaults(
     value: string | number
     detail?: string
     tone?: StatTone
+    emphasis?: boolean
   }>(),
-  { tone: 'brand', detail: '' },
+  { tone: 'brand', detail: '', emphasis: false },
 )
 </script>
 
 <template>
-  <article class="dash-stat-card rounded-xl border p-3.5 sm:p-4" :class="`dash-stat-card--${tone}`">
+  <article
+    class="dash-stat-card rounded-xl border p-3.5 sm:p-4"
+    :class="[`dash-stat-card--${tone}`, emphasis ? 'ring-2 ring-accent-500/40 shadow-sm' : '']"
+  >
     <p class="text-[10px] font-medium text-ink-900/45">{{ label }}</p>
     <p class="mt-1.5 text-[16px] font-semibold tracking-[-0.035em] tabular-nums sm:mt-2 sm:text-[18px]">
       {{ value }}

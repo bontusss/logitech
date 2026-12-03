@@ -1,6 +1,7 @@
 import type {
   CustomerBooking,
   CustomerBookingOverview,
+  CustomerFinancials,
   CustomerRecentAddress,
   DeliveryStatus,
 } from '~/types/customer'
@@ -29,6 +30,30 @@ function bookingState(booking: CustomerBooking): BookingStateMeta {
       tone: 'border-rose-200 bg-rose-50 text-rose-700',
       dot: 'bg-rose-500',
       active: false,
+    }
+  }
+  if (booking.request_status === 'expired') {
+    return {
+      label: 'Expired',
+      tone: 'border-slate-200 bg-slate-50 text-slate-600',
+      dot: 'bg-slate-400',
+      active: false,
+    }
+  }
+  if (booking.request_status === 'revised') {
+    return {
+      label: 'Quote updated',
+      tone: 'border-violet-200 bg-violet-50 text-violet-700',
+      dot: 'bg-violet-500',
+      active: true,
+    }
+  }
+  if (booking.request_status === 'awaiting_payment') {
+    return {
+      label: 'Payment due',
+      tone: 'border-amber-200 bg-amber-50 text-amber-700',
+      dot: 'bg-amber-500',
+      active: true,
     }
   }
   switch (booking.status) {
@@ -61,6 +86,27 @@ function bookingState(booking: CustomerBooking): BookingStateMeta {
         dot: 'bg-brand-500',
         active: true,
       }
+    case 'out_for_delivery':
+      return {
+        label: 'Out for delivery',
+        tone: 'border-brand-200 bg-brand-50 text-brand-700',
+        dot: 'bg-brand-500',
+        active: true,
+      }
+    case 'delivery_failed':
+      return {
+        label: 'Delivery failed',
+        tone: 'border-rose-200 bg-rose-50 text-rose-700',
+        dot: 'bg-rose-500',
+        active: false,
+      }
+    case 'returned':
+      return {
+        label: 'Returned',
+        tone: 'border-slate-200 bg-slate-50 text-slate-600',
+        dot: 'bg-slate-400',
+        active: false,
+      }
     case 'delivered':
       return {
         label: 'Delivered',
@@ -90,6 +136,7 @@ export function useCustomerDashboard() {
   const { api } = useApi()
   const bookings = ref<CustomerBooking[]>([])
   const overview = ref<CustomerBookingOverview | null>(null)
+  const financials = ref<CustomerFinancials | null>(null)
   const loading = ref(false)
   const error = ref('')
   const loaded = ref(false)
@@ -114,6 +161,12 @@ export function useCustomerDashboard() {
       // The summary falls back to the loaded booking list.
       overview.value = null
     }
+    try {
+      financials.value = await api<CustomerFinancials>('/customer/financials')
+    } catch {
+      // Spend cards fall back to the loaded booking list.
+      financials.value = null
+    }
   }
 
   const activeBookings = computed(() =>
@@ -124,8 +177,8 @@ export function useCustomerDashboard() {
     () =>
       bookings.value.filter(
         (booking) =>
-          booking.request_status === 'accepted' &&
-          ['assigned', 'picked_up', 'in_transit'].includes(booking.status),
+          ['confirmed', 'accepted'].includes(booking.request_status) &&
+          ['assigned', 'picked_up', 'in_transit', 'out_for_delivery'].includes(booking.status),
       ).length,
   )
 
@@ -199,6 +252,7 @@ export function useCustomerDashboard() {
   return {
     bookings,
     overview,
+    financials,
     loading,
     error,
     loaded,

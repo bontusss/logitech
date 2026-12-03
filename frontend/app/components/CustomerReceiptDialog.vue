@@ -36,6 +36,7 @@ function paymentLabel(booking: CustomerBooking) {
   if (booking.payment_method === 'bank_transfer') return 'Paid by bank transfer'
   if (booking.payment_method === 'pos') return 'Paid by card / POS'
   if (booking.payment_method === 'cash') return 'Paid in cash'
+  if (booking.payment_method === 'nomba') return 'Paid via Nomba'
   return 'Paid'
 }
 
@@ -172,6 +173,14 @@ function downloadReceipt() {
           </div>
 
           <div class="mt-4 flex flex-wrap justify-end gap-2">
+            <NuxtLink
+              v-if="booking.receipt_token"
+              :to="`/receipt/${booking.receipt_token}`"
+              target="_blank"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-[11.5px] font-semibold text-white"
+            >
+              Official receipt
+            </NuxtLink>
             <button
               type="button"
               class="inline-flex items-center gap-1.5 rounded-lg border border-ink-900/15 bg-surface px-3 py-2 text-[11.5px] font-semibold transition hover:bg-canvas"

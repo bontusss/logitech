@@ -19,7 +19,7 @@ SET status = 'cancelled', updated_at = now()
 WHERE id = $1
   AND customer_id = $2
   AND status IN ('requested', 'created')
-  AND request_status IN ('pending', 'accepted')
+  AND request_status IN ('pending', 'revised', 'awaiting_payment', 'accepted', 'confirmed')
 RETURNING id, company_id, tracking_code, status
 `
 
@@ -111,6 +111,24 @@ SELECT
   d.price_is_estimate,
   d.delivery_speed,
   d.distance_km,
+  d.original_price_minor,
+  d.revised_price_minor,
+  d.quote_note,
+  d.provider_response_deadline,
+  d.payment_deadline,
+  d.payment_status,
+  d.payment_reference,
+  d.receipt_number,
+  d.receipt_token,
+  d.receipt_issued_at,
+  d.commission_minor,
+  d.provider_amount_minor,
+  d.delivered_at,
+  d.delivery_verified_at,
+  d.delivery_code_sent_at,
+  d.delivery_code_expires_at,
+  d.disputed_at,
+  d.refunded_at,
   d.sender_name,
   d.sender_phone,
   d.receiver_name,
@@ -147,43 +165,61 @@ type GetCustomerBookingParams struct {
 }
 
 type GetCustomerBookingRow struct {
-	ID                     uuid.UUID      `json:"id"`
-	Status                 string         `json:"status"`
-	RequestStatus          string         `json:"request_status"`
-	TrackingCode           *string        `json:"tracking_code"`
-	PickupAddress          string         `json:"pickup_address"`
-	DropoffAddress         string         `json:"dropoff_address"`
-	PackageCategory        string         `json:"package_category"`
-	ItemDescription        string         `json:"item_description"`
-	WeightKg               pgtype.Numeric `json:"weight_kg"`
-	DeliveryPriceMinor     int64          `json:"delivery_price_minor"`
-	DeclaredValueMinor     int64          `json:"declared_value_minor"`
-	PriceIsEstimate        bool           `json:"price_is_estimate"`
-	DeliverySpeed          string         `json:"delivery_speed"`
-	DistanceKm             pgtype.Numeric `json:"distance_km"`
-	SenderName             string         `json:"sender_name"`
-	SenderPhone            string         `json:"sender_phone"`
-	ReceiverName           string         `json:"receiver_name"`
-	ReceiverPhone          string         `json:"receiver_phone"`
-	Payer                  string         `json:"payer"`
-	IsPaid                 bool           `json:"is_paid"`
-	PaidAt                 *time.Time     `json:"paid_at"`
-	PaymentMethod          *string        `json:"payment_method"`
-	AdditionalInstructions string         `json:"additional_instructions"`
-	PackagePhotoUrl        *string        `json:"package_photo_url"`
-	BookingSource          string         `json:"booking_source"`
-	PickupLatitude         pgtype.Numeric `json:"pickup_latitude"`
-	PickupLongitude        pgtype.Numeric `json:"pickup_longitude"`
-	DropoffLatitude        pgtype.Numeric `json:"dropoff_latitude"`
-	DropoffLongitude       pgtype.Numeric `json:"dropoff_longitude"`
-	CreatedAt              time.Time      `json:"created_at"`
-	UpdatedAt              time.Time      `json:"updated_at"`
-	CompanyID              uuid.UUID      `json:"company_id"`
-	CompanySlug            string         `json:"company_slug"`
-	CompanyPhone           string         `json:"company_phone"`
-	CompanyName            string         `json:"company_name"`
-	CompanyLogoUrl         *string        `json:"company_logo_url"`
-	Currency               string         `json:"currency"`
+	ID                       uuid.UUID      `json:"id"`
+	Status                   string         `json:"status"`
+	RequestStatus            string         `json:"request_status"`
+	TrackingCode             *string        `json:"tracking_code"`
+	PickupAddress            string         `json:"pickup_address"`
+	DropoffAddress           string         `json:"dropoff_address"`
+	PackageCategory          string         `json:"package_category"`
+	ItemDescription          string         `json:"item_description"`
+	WeightKg                 pgtype.Numeric `json:"weight_kg"`
+	DeliveryPriceMinor       int64          `json:"delivery_price_minor"`
+	DeclaredValueMinor       int64          `json:"declared_value_minor"`
+	PriceIsEstimate          bool           `json:"price_is_estimate"`
+	DeliverySpeed            string         `json:"delivery_speed"`
+	DistanceKm               pgtype.Numeric `json:"distance_km"`
+	OriginalPriceMinor       int64          `json:"original_price_minor"`
+	RevisedPriceMinor        pgtype.Int8    `json:"revised_price_minor"`
+	QuoteNote                *string        `json:"quote_note"`
+	ProviderResponseDeadline *time.Time     `json:"provider_response_deadline"`
+	PaymentDeadline          *time.Time     `json:"payment_deadline"`
+	PaymentStatus            string         `json:"payment_status"`
+	PaymentReference         *string        `json:"payment_reference"`
+	ReceiptNumber            *string        `json:"receipt_number"`
+	ReceiptToken             *string        `json:"receipt_token"`
+	ReceiptIssuedAt          *time.Time     `json:"receipt_issued_at"`
+	CommissionMinor          int64          `json:"commission_minor"`
+	ProviderAmountMinor      int64          `json:"provider_amount_minor"`
+	DeliveredAt              *time.Time     `json:"delivered_at"`
+	DeliveryVerifiedAt       *time.Time     `json:"delivery_verified_at"`
+	DeliveryCodeSentAt       *time.Time     `json:"delivery_code_sent_at"`
+	DeliveryCodeExpiresAt    *time.Time     `json:"delivery_code_expires_at"`
+	DisputedAt               *time.Time     `json:"disputed_at"`
+	RefundedAt               *time.Time     `json:"refunded_at"`
+	SenderName               string         `json:"sender_name"`
+	SenderPhone              string         `json:"sender_phone"`
+	ReceiverName             string         `json:"receiver_name"`
+	ReceiverPhone            string         `json:"receiver_phone"`
+	Payer                    string         `json:"payer"`
+	IsPaid                   bool           `json:"is_paid"`
+	PaidAt                   *time.Time     `json:"paid_at"`
+	PaymentMethod            *string        `json:"payment_method"`
+	AdditionalInstructions   string         `json:"additional_instructions"`
+	PackagePhotoUrl          *string        `json:"package_photo_url"`
+	BookingSource            string         `json:"booking_source"`
+	PickupLatitude           pgtype.Numeric `json:"pickup_latitude"`
+	PickupLongitude          pgtype.Numeric `json:"pickup_longitude"`
+	DropoffLatitude          pgtype.Numeric `json:"dropoff_latitude"`
+	DropoffLongitude         pgtype.Numeric `json:"dropoff_longitude"`
+	CreatedAt                time.Time      `json:"created_at"`
+	UpdatedAt                time.Time      `json:"updated_at"`
+	CompanyID                uuid.UUID      `json:"company_id"`
+	CompanySlug              string         `json:"company_slug"`
+	CompanyPhone             string         `json:"company_phone"`
+	CompanyName              string         `json:"company_name"`
+	CompanyLogoUrl           *string        `json:"company_logo_url"`
+	Currency                 string         `json:"currency"`
 }
 
 func (q *Queries) GetCustomerBooking(ctx context.Context, arg GetCustomerBookingParams) (GetCustomerBookingRow, error) {
@@ -204,6 +240,24 @@ func (q *Queries) GetCustomerBooking(ctx context.Context, arg GetCustomerBooking
 		&i.PriceIsEstimate,
 		&i.DeliverySpeed,
 		&i.DistanceKm,
+		&i.OriginalPriceMinor,
+		&i.RevisedPriceMinor,
+		&i.QuoteNote,
+		&i.ProviderResponseDeadline,
+		&i.PaymentDeadline,
+		&i.PaymentStatus,
+		&i.PaymentReference,
+		&i.ReceiptNumber,
+		&i.ReceiptToken,
+		&i.ReceiptIssuedAt,
+		&i.CommissionMinor,
+		&i.ProviderAmountMinor,
+		&i.DeliveredAt,
+		&i.DeliveryVerifiedAt,
+		&i.DeliveryCodeSentAt,
+		&i.DeliveryCodeExpiresAt,
+		&i.DisputedAt,
+		&i.RefundedAt,
 		&i.SenderName,
 		&i.SenderPhone,
 		&i.ReceiverName,
@@ -306,7 +360,7 @@ func (q *Queries) GetCustomerBookingOverview(ctx context.Context, customerID *uu
 
 const listCompanyCustomerDeliveries = `-- name: ListCompanyCustomerDeliveries :many
 SELECT
-  d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at,
+  d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at,
   driver.full_name AS assigned_driver_name
 FROM deliveries d
 LEFT JOIN driver_profiles driver ON driver.id = d.assigned_driver_id
@@ -321,46 +375,73 @@ type ListCompanyCustomerDeliveriesParams struct {
 }
 
 type ListCompanyCustomerDeliveriesRow struct {
-	ID                     uuid.UUID      `json:"id"`
-	CompanyID              uuid.UUID      `json:"company_id"`
-	SenderName             string         `json:"sender_name"`
-	SenderPhone            string         `json:"sender_phone"`
-	ReceiverName           string         `json:"receiver_name"`
-	ReceiverPhone          string         `json:"receiver_phone"`
-	PickupAddress          string         `json:"pickup_address"`
-	DropoffAddress         string         `json:"dropoff_address"`
-	ItemDescription        string         `json:"item_description"`
-	DeclaredValueMinor     int64          `json:"declared_value_minor"`
-	DeliveryPriceMinor     int64          `json:"delivery_price_minor"`
-	Payer                  string         `json:"payer"`
-	IsPaid                 bool           `json:"is_paid"`
-	PaymentMethod          *string        `json:"payment_method"`
-	AssignedDriverID       *uuid.UUID     `json:"assigned_driver_id"`
-	Status                 string         `json:"status"`
-	CreatedBy              *uuid.UUID     `json:"created_by"`
-	CreatedAt              time.Time      `json:"created_at"`
-	UpdatedAt              time.Time      `json:"updated_at"`
-	PackageCategory        string         `json:"package_category"`
-	WeightKg               pgtype.Numeric `json:"weight_kg"`
-	AdditionalInstructions string         `json:"additional_instructions"`
-	PackagePhotoUrl        *string        `json:"package_photo_url"`
-	PickupLatitude         pgtype.Numeric `json:"pickup_latitude"`
-	PickupLongitude        pgtype.Numeric `json:"pickup_longitude"`
-	DropoffLatitude        pgtype.Numeric `json:"dropoff_latitude"`
-	DropoffLongitude       pgtype.Numeric `json:"dropoff_longitude"`
-	SelectedRouteID        *uuid.UUID     `json:"selected_route_id"`
-	PriceIsEstimate        bool           `json:"price_is_estimate"`
-	BookingSource          string         `json:"booking_source"`
-	DeliverySpeed          string         `json:"delivery_speed"`
-	DistanceKm             pgtype.Numeric `json:"distance_km"`
-	RequestStatus          string         `json:"request_status"`
-	TrackingCode           *string        `json:"tracking_code"`
-	RiderLinkToken         *string        `json:"rider_link_token"`
-	DeclinedAt             *time.Time     `json:"declined_at"`
-	AcceptedAt             *time.Time     `json:"accepted_at"`
-	CustomerID             *uuid.UUID     `json:"customer_id"`
-	PaidAt                 *time.Time     `json:"paid_at"`
-	AssignedDriverName     *string        `json:"assigned_driver_name"`
+	ID                       uuid.UUID      `json:"id"`
+	CompanyID                uuid.UUID      `json:"company_id"`
+	SenderName               string         `json:"sender_name"`
+	SenderPhone              string         `json:"sender_phone"`
+	ReceiverName             string         `json:"receiver_name"`
+	ReceiverPhone            string         `json:"receiver_phone"`
+	PickupAddress            string         `json:"pickup_address"`
+	DropoffAddress           string         `json:"dropoff_address"`
+	ItemDescription          string         `json:"item_description"`
+	DeclaredValueMinor       int64          `json:"declared_value_minor"`
+	DeliveryPriceMinor       int64          `json:"delivery_price_minor"`
+	Payer                    string         `json:"payer"`
+	IsPaid                   bool           `json:"is_paid"`
+	PaymentMethod            *string        `json:"payment_method"`
+	AssignedDriverID         *uuid.UUID     `json:"assigned_driver_id"`
+	Status                   string         `json:"status"`
+	CreatedBy                *uuid.UUID     `json:"created_by"`
+	CreatedAt                time.Time      `json:"created_at"`
+	UpdatedAt                time.Time      `json:"updated_at"`
+	PackageCategory          string         `json:"package_category"`
+	WeightKg                 pgtype.Numeric `json:"weight_kg"`
+	AdditionalInstructions   string         `json:"additional_instructions"`
+	PackagePhotoUrl          *string        `json:"package_photo_url"`
+	PickupLatitude           pgtype.Numeric `json:"pickup_latitude"`
+	PickupLongitude          pgtype.Numeric `json:"pickup_longitude"`
+	DropoffLatitude          pgtype.Numeric `json:"dropoff_latitude"`
+	DropoffLongitude         pgtype.Numeric `json:"dropoff_longitude"`
+	SelectedRouteID          *uuid.UUID     `json:"selected_route_id"`
+	PriceIsEstimate          bool           `json:"price_is_estimate"`
+	BookingSource            string         `json:"booking_source"`
+	DeliverySpeed            string         `json:"delivery_speed"`
+	DistanceKm               pgtype.Numeric `json:"distance_km"`
+	RequestStatus            string         `json:"request_status"`
+	TrackingCode             *string        `json:"tracking_code"`
+	RiderLinkToken           *string        `json:"rider_link_token"`
+	DeclinedAt               *time.Time     `json:"declined_at"`
+	AcceptedAt               *time.Time     `json:"accepted_at"`
+	CustomerID               *uuid.UUID     `json:"customer_id"`
+	PaidAt                   *time.Time     `json:"paid_at"`
+	OriginalPriceMinor       int64          `json:"original_price_minor"`
+	RevisedPriceMinor        pgtype.Int8    `json:"revised_price_minor"`
+	QuoteNote                *string        `json:"quote_note"`
+	QuoteProposedAt          *time.Time     `json:"quote_proposed_at"`
+	QuoteAcceptedAt          *time.Time     `json:"quote_accepted_at"`
+	ProviderResponseDeadline *time.Time     `json:"provider_response_deadline"`
+	PaymentDeadline          *time.Time     `json:"payment_deadline"`
+	PaymentReference         *string        `json:"payment_reference"`
+	PaymentProvider          *string        `json:"payment_provider"`
+	PaymentStatus            string         `json:"payment_status"`
+	PaymentVerifiedAt        *time.Time     `json:"payment_verified_at"`
+	ReceiptNumber            *string        `json:"receipt_number"`
+	ReceiptToken             *string        `json:"receipt_token"`
+	ReceiptIssuedAt          *time.Time     `json:"receipt_issued_at"`
+	DeliveryCodeHash         *string        `json:"delivery_code_hash"`
+	DeliveryCodeExpiresAt    *time.Time     `json:"delivery_code_expires_at"`
+	DeliveryCodeAttempts     int32          `json:"delivery_code_attempts"`
+	DeliveryCodeUsedAt       *time.Time     `json:"delivery_code_used_at"`
+	DeliveryCodeSentAt       *time.Time     `json:"delivery_code_sent_at"`
+	DeliveryVerifiedAt       *time.Time     `json:"delivery_verified_at"`
+	DeliveredAt              *time.Time     `json:"delivered_at"`
+	ProofOfDeliveryUrl       *string        `json:"proof_of_delivery_url"`
+	RecipientConfirmedName   *string        `json:"recipient_confirmed_name"`
+	CommissionMinor          int64          `json:"commission_minor"`
+	ProviderAmountMinor      int64          `json:"provider_amount_minor"`
+	DisputedAt               *time.Time     `json:"disputed_at"`
+	RefundedAt               *time.Time     `json:"refunded_at"`
+	AssignedDriverName       *string        `json:"assigned_driver_name"`
 }
 
 func (q *Queries) ListCompanyCustomerDeliveries(ctx context.Context, arg ListCompanyCustomerDeliveriesParams) ([]ListCompanyCustomerDeliveriesRow, error) {
@@ -412,6 +493,33 @@ func (q *Queries) ListCompanyCustomerDeliveries(ctx context.Context, arg ListCom
 			&i.AcceptedAt,
 			&i.CustomerID,
 			&i.PaidAt,
+			&i.OriginalPriceMinor,
+			&i.RevisedPriceMinor,
+			&i.QuoteNote,
+			&i.QuoteProposedAt,
+			&i.QuoteAcceptedAt,
+			&i.ProviderResponseDeadline,
+			&i.PaymentDeadline,
+			&i.PaymentReference,
+			&i.PaymentProvider,
+			&i.PaymentStatus,
+			&i.PaymentVerifiedAt,
+			&i.ReceiptNumber,
+			&i.ReceiptToken,
+			&i.ReceiptIssuedAt,
+			&i.DeliveryCodeHash,
+			&i.DeliveryCodeExpiresAt,
+			&i.DeliveryCodeAttempts,
+			&i.DeliveryCodeUsedAt,
+			&i.DeliveryCodeSentAt,
+			&i.DeliveryVerifiedAt,
+			&i.DeliveredAt,
+			&i.ProofOfDeliveryUrl,
+			&i.RecipientConfirmedName,
+			&i.CommissionMinor,
+			&i.ProviderAmountMinor,
+			&i.DisputedAt,
+			&i.RefundedAt,
 			&i.AssignedDriverName,
 		); err != nil {
 			return nil, err
@@ -503,6 +611,24 @@ SELECT
   d.price_is_estimate,
   d.delivery_speed,
   d.distance_km,
+  d.original_price_minor,
+  d.revised_price_minor,
+  d.quote_note,
+  d.provider_response_deadline,
+  d.payment_deadline,
+  d.payment_status,
+  d.payment_reference,
+  d.receipt_number,
+  d.receipt_token,
+  d.receipt_issued_at,
+  d.commission_minor,
+  d.provider_amount_minor,
+  d.delivered_at,
+  d.delivery_verified_at,
+  d.delivery_code_sent_at,
+  d.delivery_code_expires_at,
+  d.disputed_at,
+  d.refunded_at,
   d.sender_name,
   d.sender_phone,
   d.receiver_name,
@@ -536,43 +662,61 @@ LIMIT 200
 `
 
 type ListCustomerBookingsRow struct {
-	ID                     uuid.UUID      `json:"id"`
-	Status                 string         `json:"status"`
-	RequestStatus          string         `json:"request_status"`
-	TrackingCode           *string        `json:"tracking_code"`
-	PickupAddress          string         `json:"pickup_address"`
-	DropoffAddress         string         `json:"dropoff_address"`
-	PackageCategory        string         `json:"package_category"`
-	ItemDescription        string         `json:"item_description"`
-	WeightKg               pgtype.Numeric `json:"weight_kg"`
-	DeliveryPriceMinor     int64          `json:"delivery_price_minor"`
-	DeclaredValueMinor     int64          `json:"declared_value_minor"`
-	PriceIsEstimate        bool           `json:"price_is_estimate"`
-	DeliverySpeed          string         `json:"delivery_speed"`
-	DistanceKm             pgtype.Numeric `json:"distance_km"`
-	SenderName             string         `json:"sender_name"`
-	SenderPhone            string         `json:"sender_phone"`
-	ReceiverName           string         `json:"receiver_name"`
-	ReceiverPhone          string         `json:"receiver_phone"`
-	Payer                  string         `json:"payer"`
-	IsPaid                 bool           `json:"is_paid"`
-	PaidAt                 *time.Time     `json:"paid_at"`
-	PaymentMethod          *string        `json:"payment_method"`
-	AdditionalInstructions string         `json:"additional_instructions"`
-	PackagePhotoUrl        *string        `json:"package_photo_url"`
-	BookingSource          string         `json:"booking_source"`
-	PickupLatitude         pgtype.Numeric `json:"pickup_latitude"`
-	PickupLongitude        pgtype.Numeric `json:"pickup_longitude"`
-	DropoffLatitude        pgtype.Numeric `json:"dropoff_latitude"`
-	DropoffLongitude       pgtype.Numeric `json:"dropoff_longitude"`
-	CreatedAt              time.Time      `json:"created_at"`
-	UpdatedAt              time.Time      `json:"updated_at"`
-	CompanyID              uuid.UUID      `json:"company_id"`
-	CompanySlug            string         `json:"company_slug"`
-	CompanyPhone           string         `json:"company_phone"`
-	CompanyName            string         `json:"company_name"`
-	CompanyLogoUrl         *string        `json:"company_logo_url"`
-	Currency               string         `json:"currency"`
+	ID                       uuid.UUID      `json:"id"`
+	Status                   string         `json:"status"`
+	RequestStatus            string         `json:"request_status"`
+	TrackingCode             *string        `json:"tracking_code"`
+	PickupAddress            string         `json:"pickup_address"`
+	DropoffAddress           string         `json:"dropoff_address"`
+	PackageCategory          string         `json:"package_category"`
+	ItemDescription          string         `json:"item_description"`
+	WeightKg                 pgtype.Numeric `json:"weight_kg"`
+	DeliveryPriceMinor       int64          `json:"delivery_price_minor"`
+	DeclaredValueMinor       int64          `json:"declared_value_minor"`
+	PriceIsEstimate          bool           `json:"price_is_estimate"`
+	DeliverySpeed            string         `json:"delivery_speed"`
+	DistanceKm               pgtype.Numeric `json:"distance_km"`
+	OriginalPriceMinor       int64          `json:"original_price_minor"`
+	RevisedPriceMinor        pgtype.Int8    `json:"revised_price_minor"`
+	QuoteNote                *string        `json:"quote_note"`
+	ProviderResponseDeadline *time.Time     `json:"provider_response_deadline"`
+	PaymentDeadline          *time.Time     `json:"payment_deadline"`
+	PaymentStatus            string         `json:"payment_status"`
+	PaymentReference         *string        `json:"payment_reference"`
+	ReceiptNumber            *string        `json:"receipt_number"`
+	ReceiptToken             *string        `json:"receipt_token"`
+	ReceiptIssuedAt          *time.Time     `json:"receipt_issued_at"`
+	CommissionMinor          int64          `json:"commission_minor"`
+	ProviderAmountMinor      int64          `json:"provider_amount_minor"`
+	DeliveredAt              *time.Time     `json:"delivered_at"`
+	DeliveryVerifiedAt       *time.Time     `json:"delivery_verified_at"`
+	DeliveryCodeSentAt       *time.Time     `json:"delivery_code_sent_at"`
+	DeliveryCodeExpiresAt    *time.Time     `json:"delivery_code_expires_at"`
+	DisputedAt               *time.Time     `json:"disputed_at"`
+	RefundedAt               *time.Time     `json:"refunded_at"`
+	SenderName               string         `json:"sender_name"`
+	SenderPhone              string         `json:"sender_phone"`
+	ReceiverName             string         `json:"receiver_name"`
+	ReceiverPhone            string         `json:"receiver_phone"`
+	Payer                    string         `json:"payer"`
+	IsPaid                   bool           `json:"is_paid"`
+	PaidAt                   *time.Time     `json:"paid_at"`
+	PaymentMethod            *string        `json:"payment_method"`
+	AdditionalInstructions   string         `json:"additional_instructions"`
+	PackagePhotoUrl          *string        `json:"package_photo_url"`
+	BookingSource            string         `json:"booking_source"`
+	PickupLatitude           pgtype.Numeric `json:"pickup_latitude"`
+	PickupLongitude          pgtype.Numeric `json:"pickup_longitude"`
+	DropoffLatitude          pgtype.Numeric `json:"dropoff_latitude"`
+	DropoffLongitude         pgtype.Numeric `json:"dropoff_longitude"`
+	CreatedAt                time.Time      `json:"created_at"`
+	UpdatedAt                time.Time      `json:"updated_at"`
+	CompanyID                uuid.UUID      `json:"company_id"`
+	CompanySlug              string         `json:"company_slug"`
+	CompanyPhone             string         `json:"company_phone"`
+	CompanyName              string         `json:"company_name"`
+	CompanyLogoUrl           *string        `json:"company_logo_url"`
+	Currency                 string         `json:"currency"`
 }
 
 func (q *Queries) ListCustomerBookings(ctx context.Context, customerID *uuid.UUID) ([]ListCustomerBookingsRow, error) {
@@ -599,6 +743,24 @@ func (q *Queries) ListCustomerBookings(ctx context.Context, customerID *uuid.UUI
 			&i.PriceIsEstimate,
 			&i.DeliverySpeed,
 			&i.DistanceKm,
+			&i.OriginalPriceMinor,
+			&i.RevisedPriceMinor,
+			&i.QuoteNote,
+			&i.ProviderResponseDeadline,
+			&i.PaymentDeadline,
+			&i.PaymentStatus,
+			&i.PaymentReference,
+			&i.ReceiptNumber,
+			&i.ReceiptToken,
+			&i.ReceiptIssuedAt,
+			&i.CommissionMinor,
+			&i.ProviderAmountMinor,
+			&i.DeliveredAt,
+			&i.DeliveryVerifiedAt,
+			&i.DeliveryCodeSentAt,
+			&i.DeliveryCodeExpiresAt,
+			&i.DisputedAt,
+			&i.RefundedAt,
 			&i.SenderName,
 			&i.SenderPhone,
 			&i.ReceiverName,

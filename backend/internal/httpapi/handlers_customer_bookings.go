@@ -29,6 +29,24 @@ type customerBookingDTO struct {
 	PriceIsEstimate        bool       `json:"price_is_estimate"`
 	DeliverySpeed          string     `json:"delivery_speed"`
 	DistanceKm             float64    `json:"distance_km"`
+	OriginalPriceMinor     int64      `json:"original_price_minor"`
+	RevisedPriceMinor      *int64     `json:"revised_price_minor"`
+	QuoteNote              *string    `json:"quote_note"`
+	ProviderDeadline       *time.Time `json:"provider_response_deadline"`
+	PaymentDeadline        *time.Time `json:"payment_deadline"`
+	PaymentStatus          string     `json:"payment_status"`
+	PaymentReference       *string    `json:"payment_reference"`
+	ReceiptNumber          *string    `json:"receipt_number"`
+	ReceiptToken           *string    `json:"receipt_token"`
+	ReceiptIssuedAt        *time.Time `json:"receipt_issued_at"`
+	CommissionMinor        int64      `json:"commission_minor"`
+	ProviderAmountMinor    int64      `json:"provider_amount_minor"`
+	DeliveredAt            *time.Time `json:"delivered_at"`
+	DeliveryVerifiedAt     *time.Time `json:"delivery_verified_at"`
+	DeliveryCodeSentAt     *time.Time `json:"delivery_code_sent_at"`
+	DeliveryCodeExpiresAt  *time.Time `json:"delivery_code_expires_at"`
+	DisputedAt             *time.Time `json:"disputed_at"`
+	RefundedAt             *time.Time `json:"refunded_at"`
 	SenderName             string     `json:"sender_name"`
 	SenderPhone            string     `json:"sender_phone"`
 	ReceiverName           string     `json:"receiver_name"`
@@ -72,6 +90,24 @@ func customerBookingDTOFromListRow(row db.ListCustomerBookingsRow, appURL string
 		PriceIsEstimate:        row.PriceIsEstimate,
 		DeliverySpeed:          row.DeliverySpeed,
 		DistanceKm:             numericToFloat64(row.DistanceKm),
+		OriginalPriceMinor:     row.OriginalPriceMinor,
+		RevisedPriceMinor:      int8Pointer(row.RevisedPriceMinor),
+		QuoteNote:              row.QuoteNote,
+		ProviderDeadline:       row.ProviderResponseDeadline,
+		PaymentDeadline:        row.PaymentDeadline,
+		PaymentStatus:          row.PaymentStatus,
+		PaymentReference:       row.PaymentReference,
+		ReceiptNumber:          row.ReceiptNumber,
+		ReceiptToken:           row.ReceiptToken,
+		ReceiptIssuedAt:        row.ReceiptIssuedAt,
+		CommissionMinor:        row.CommissionMinor,
+		ProviderAmountMinor:    row.ProviderAmountMinor,
+		DeliveredAt:            row.DeliveredAt,
+		DeliveryVerifiedAt:     row.DeliveryVerifiedAt,
+		DeliveryCodeSentAt:     row.DeliveryCodeSentAt,
+		DeliveryCodeExpiresAt:  row.DeliveryCodeExpiresAt,
+		DisputedAt:             row.DisputedAt,
+		RefundedAt:             row.RefundedAt,
 		SenderName:             row.SenderName,
 		SenderPhone:            row.SenderPhone,
 		ReceiverName:           row.ReceiverName,
@@ -93,7 +129,7 @@ func customerBookingDTOFromListRow(row db.ListCustomerBookingsRow, appURL string
 		ProviderName:           row.CompanyName,
 		ProviderLogoURL:        row.CompanyLogoUrl,
 		Currency:               row.Currency,
-		CanCancel:              row.Status == "requested" || row.Status == "created",
+		CanCancel:              (row.Status == "requested" || row.Status == "created") && (row.RequestStatus == "pending" || row.RequestStatus == "revised" || row.RequestStatus == "awaiting_payment" || row.RequestStatus == "confirmed"),
 		CreatedAt:              row.CreatedAt,
 		UpdatedAt:              row.UpdatedAt,
 	}
@@ -116,6 +152,24 @@ func customerBookingDTOFromGetRow(row db.GetCustomerBookingRow, appURL string) c
 		PriceIsEstimate:        row.PriceIsEstimate,
 		DeliverySpeed:          row.DeliverySpeed,
 		DistanceKm:             numericToFloat64(row.DistanceKm),
+		OriginalPriceMinor:     row.OriginalPriceMinor,
+		RevisedPriceMinor:      int8Pointer(row.RevisedPriceMinor),
+		QuoteNote:              row.QuoteNote,
+		ProviderDeadline:       row.ProviderResponseDeadline,
+		PaymentDeadline:        row.PaymentDeadline,
+		PaymentStatus:          row.PaymentStatus,
+		PaymentReference:       row.PaymentReference,
+		ReceiptNumber:          row.ReceiptNumber,
+		ReceiptToken:           row.ReceiptToken,
+		ReceiptIssuedAt:        row.ReceiptIssuedAt,
+		CommissionMinor:        row.CommissionMinor,
+		ProviderAmountMinor:    row.ProviderAmountMinor,
+		DeliveredAt:            row.DeliveredAt,
+		DeliveryVerifiedAt:     row.DeliveryVerifiedAt,
+		DeliveryCodeSentAt:     row.DeliveryCodeSentAt,
+		DeliveryCodeExpiresAt:  row.DeliveryCodeExpiresAt,
+		DisputedAt:             row.DisputedAt,
+		RefundedAt:             row.RefundedAt,
 		SenderName:             row.SenderName,
 		SenderPhone:            row.SenderPhone,
 		ReceiverName:           row.ReceiverName,
@@ -137,7 +191,7 @@ func customerBookingDTOFromGetRow(row db.GetCustomerBookingRow, appURL string) c
 		ProviderName:           row.CompanyName,
 		ProviderLogoURL:        row.CompanyLogoUrl,
 		Currency:               row.Currency,
-		CanCancel:              row.Status == "requested" || row.Status == "created",
+		CanCancel:              (row.Status == "requested" || row.Status == "created") && (row.RequestStatus == "pending" || row.RequestStatus == "revised" || row.RequestStatus == "awaiting_payment" || row.RequestStatus == "confirmed"),
 		CreatedAt:              row.CreatedAt,
 		UpdatedAt:              row.UpdatedAt,
 	}
@@ -195,6 +249,8 @@ func (a *API) cancelCustomerBooking(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
+	var wasPaid bool
+	_ = a.svc.DB.QueryRow(ctx, `SELECT is_paid FROM deliveries WHERE id = $1 AND customer_id = $2`, bookingID, user.ID).Scan(&wasPaid)
 	tx, err := a.svc.DB.Begin(ctx)
 	if err != nil {
 		a.handleServiceError(c, err)
@@ -235,10 +291,16 @@ func (a *API) cancelCustomerBooking(c *gin.Context) {
 		Action:     "customer.booking_cancelled",
 		EntityType: "delivery",
 		EntityID:   &bookingID,
-		Metadata:   map[string]any{"tracking_code": row.TrackingCode},
+		Metadata:   map[string]any{"tracking_code": row.TrackingCode, "paid": wasPaid},
 		IP:         c.ClientIP(),
 		UserAgent:  c.Request.UserAgent(),
 	})
+	if wasPaid {
+		if err := a.requestBookingRefund(ctx, bookingID, "Customer cancelled before pickup", &user.ID); err != nil {
+			a.log.Error("could not start refund for cancelled booking", "booking_id", bookingID, "error", err)
+		}
+	}
+	a.notifyBookingEvent(ctx, bookingID, "cancelled", nil)
 	c.JSON(http.StatusOK, gin.H{
 		"booking": gin.H{
 			"id":     row.ID,

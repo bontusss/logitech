@@ -13,6 +13,7 @@ import {
   Settings,
   ShieldCheck,
   Users,
+  Wallet,
 } from 'lucide-vue-next'
 import type { Company } from '~/types/auth'
 
@@ -32,6 +33,7 @@ const links = computed(() => [
   { label: 'Staff', description: 'Invite, assign and suspend team members', to: '/dashboard/company/staff', icon: Users, permission: 'staff.view', iconClass: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' },
   { label: 'Roles & permissions', description: 'Granular access for every company function', to: '/dashboard/company/roles', icon: ShieldCheck, permission: 'staff.roles.manage', iconClass: 'bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200' },
   { label: 'Booking page', description: 'A public page where customers can reach you', to: '/dashboard/company/booking', icon: CalendarCheck, permission: 'bookings.manage', iconClass: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' },
+  { label: 'Settlements', description: 'Payout account, earnings ledger and payouts', to: '/dashboard/company/settlements', icon: Wallet, permission: 'reports.view', iconClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-200' },
   { label: 'Branding', description: 'Colours, logo and company subdomain', to: '/dashboard/company/branding', icon: Palette, permission: 'branding.manage', iconClass: 'bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-200' },
   { label: 'Settings', description: 'Timezone, currency and notifications', to: '/dashboard/company/settings', icon: Settings, permission: 'company.settings.manage', iconClass: 'bg-accent-100 text-accent-700 dark:bg-accent-400/15 dark:text-accent-200' },
 ].filter((link) => can(link.permission)))

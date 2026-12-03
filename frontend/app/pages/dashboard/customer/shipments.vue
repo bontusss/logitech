@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import {
   ArrowRight,
+  BadgeCheck,
   CircleAlert,
   Clock3,
+  CreditCard,
   FileText,
   Loader2,
   MapPin,
@@ -41,6 +43,10 @@ const reportOpen = ref(false)
 const reportBusy = ref(false)
 const receiptOpen = ref(false)
 const receiptBooking = ref<CustomerBooking | null>(null)
+const payingId = ref('')
+const verifyingId = ref('')
+const payError = ref('')
+const quoteBusyId = ref('')
 const report = reactive<{ issue_type: CustomerIssueType; description: string }>({
   issue_type: 'delayed',
   description: '',
@@ -52,6 +58,7 @@ onMounted(async () => {
   if (bookingID) {
     const match = bookings.value.find((booking) => booking.id === bookingID)
     if (match) void openBooking(match)
+    if (match && route.query.payment === 'return') void verifyPayment(match)
   }
 })
 
@@ -61,14 +68,14 @@ const filters = computed(() => [
     key: 'active' as const,
     label: 'Active',
     count: bookings.value.filter((booking) =>
-      booking.request_status === 'accepted' &&
-      !['delivered', 'cancelled'].includes(booking.status),
+      ['confirmed', 'accepted'].includes(booking.request_status) &&
+      !['delivered', 'cancelled', 'delivery_failed', 'returned'].includes(booking.status),
     ).length,
   },
   {
     key: 'pending' as const,
     label: 'Pending',
-    count: bookings.value.filter((booking) => booking.request_status === 'pending' || booking.status === 'requested').length,
+            count: bookings.value.filter((booking) => ['pending', 'revised', 'awaiting_payment'].includes(booking.request_status) || booking.status === 'requested').length,
   },
   {
     key: 'delivered' as const,
@@ -78,7 +85,7 @@ const filters = computed(() => [
   {
     key: 'cancelled' as const,
     label: 'Cancelled',
-    count: bookings.value.filter((booking) => booking.status === 'cancelled' || booking.request_status === 'declined').length,
+    count: bookings.value.filter((booking) => ['cancelled', 'delivery_failed', 'returned'].includes(booking.status) || ['declined', 'expired'].includes(booking.request_status)).length,
   },
 ])
 
@@ -87,14 +94,15 @@ const filtered = computed(() => {
   return bookings.value.filter((booking) => {
     const matchesFilter = (() => {
       if (filter.value === 'active') {
-        return booking.request_status === 'accepted' && !['delivered', 'cancelled'].includes(booking.status)
+        return ['confirmed', 'accepted'].includes(booking.request_status) && !['delivered', 'cancelled', 'delivery_failed', 'returned'].includes(booking.status)
       }
       if (filter.value === 'pending') {
-        return booking.request_status === 'pending' || booking.status === 'requested'
+        return ['pending', 'revised', 'awaiting_payment'].includes(booking.request_status) || booking.status === 'requested'
       }
       if (filter.value === 'delivered') return booking.status === 'delivered'
       if (filter.value === 'cancelled') {
-        return booking.status === 'cancelled' || booking.request_status === 'declined'
+        return ['cancelled', 'delivery_failed', 'returned'].includes(booking.status)
+          || ['declined', 'expired'].includes(booking.request_status)
       }
       return true
     })()
@@ -119,6 +127,14 @@ function formatDate(value: string) {
   })
 }
 
+function formatMinor(minor: number, currencyCode = 'NGN') {
+  return new Intl.NumberFormat('en-NG', {
+    style: 'currency',
+    currency: currencyCode,
+    maximumFractionDigits: 0,
+  }).format(minor / 100)
+}
+
 function formatDateTime(value: string) {
   return new Date(value).toLocaleString('en-NG', {
     day: 'numeric',
@@ -136,6 +152,7 @@ const paymentLabels: Record<string, string> = {
   cash: 'Cash',
   pos: 'Card / POS',
   bank_transfer: 'Bank transfer',
+  nomba: 'Nomba checkout',
 }
 
 function paymentLabel(booking: CustomerBooking) {
@@ -221,6 +238,96 @@ async function submitReport() {
 function openReceipt(booking: CustomerBooking) {
   receiptBooking.value = booking
   receiptOpen.value = true
+}
+
+function paymentDue(booking: CustomerBooking) {
+  return !booking.is_paid && booking.request_status === 'awaiting_payment'
+}
+
+async function payNow(booking: CustomerBooking) {
+  if (payingId.value) return
+  payError.value = ''
+  payingId.value = booking.id
+  try {
+    const result = await api<{ payment: { checkout_url: string; reference: string } }>(
+      `/customer/bookings/${booking.id}/payment`,
+      { method: 'POST' },
+    )
+    const tab = window.open(result.payment.checkout_url, '_blank')
+    if (!tab) payError.value = 'Allow pop-ups to open the secure payment page, or use the verify button after paying.'
+    notify('Complete the payment in the Nomba tab, then verify it here.')
+    await verifyPayment(booking, true)
+  } catch (cause) {
+    payError.value = apiErrorMessage(cause, 'Could not start payment. Please try again.')
+  } finally {
+    payingId.value = ''
+  }
+}
+
+async function verifyPayment(booking: CustomerBooking, quiet = false) {
+  if (verifyingId.value) return
+  verifyingId.value = booking.id
+  payError.value = ''
+  try {
+    let paid = false
+    for (let attempt = 0; attempt < 10 && !paid; attempt += 1) {
+      const result = await api<{ payment: { status: string }; booking: { is_paid: boolean } }>(
+        `/customer/bookings/${booking.id}/payment/verify`,
+        { method: 'POST' },
+      )
+      paid = Boolean(result.booking?.is_paid || result.payment?.status === 'successful')
+      if (!paid && attempt < 9) await new Promise((resolve) => setTimeout(resolve, 3000))
+    }
+    if (paid) {
+      notify('Payment confirmed. Your receipt and delivery code are ready.')
+      await load(true)
+      const refreshed = bookings.value.find((item) => item.id === booking.id)
+      if (refreshed) selected.value = refreshed
+    } else if (!quiet) {
+      payError.value = 'Payment is not confirmed yet. Finish the checkout, then try again.'
+    }
+  } catch (cause) {
+    payError.value = apiErrorMessage(cause, 'Could not verify the payment yet.')
+  } finally {
+    verifyingId.value = ''
+  }
+}
+
+async function acceptQuote(booking: CustomerBooking) {
+  quoteBusyId.value = booking.id
+  payError.value = ''
+  try {
+    await api(`/customer/bookings/${booking.id}/quote/accept`, { method: 'POST', body: {} })
+    notify('Quote accepted. Payment is now due.')
+    await load(true)
+    const refreshed = bookings.value.find((item) => item.id === booking.id)
+    if (refreshed) selected.value = refreshed
+  } catch (cause) {
+    payError.value = apiErrorMessage(cause, 'Could not accept this quote.')
+  } finally {
+    quoteBusyId.value = ''
+  }
+}
+
+async function rejectQuote(booking: CustomerBooking) {
+  const approved = await confirm({
+    title: 'Reject this quote?',
+    message: 'The provider will be told the revised price was not accepted.',
+    confirmLabel: 'Reject quote',
+    danger: true,
+  })
+  if (!approved) return
+  quoteBusyId.value = booking.id
+  payError.value = ''
+  try {
+    await api(`/customer/bookings/${booking.id}/quote/reject`, { method: 'POST', body: {} })
+    notify('Quote rejected.')
+    await load(true)
+  } catch (cause) {
+    payError.value = apiErrorMessage(cause, 'Could not reject this quote.')
+  } finally {
+    quoteBusyId.value = ''
+  }
 }
 </script>
 
@@ -335,6 +442,17 @@ function openReceipt(booking: CustomerBooking) {
             <p class="text-[14px] font-semibold tabular-nums">{{ formatMoney(booking) }}</p>
             <div class="flex items-center gap-1.5">
               <button
+                v-if="paymentDue(booking)"
+                type="button"
+                :disabled="payingId === booking.id"
+                class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[10.5px] font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60"
+                @click="payNow(booking)"
+              >
+                <Loader2 v-if="payingId === booking.id" :size="12" class="animate-spin" />
+                <CreditCard v-else :size="12" /> Pay now
+              </button>
+              <button
+                v-else
                 type="button"
                 class="inline-flex items-center gap-1 rounded-lg border border-ink-900/12 bg-surface px-2.5 py-1.5 text-[10.5px] font-semibold transition hover:bg-canvas"
                 @click="openReceipt(booking)"
@@ -385,6 +503,35 @@ function openReceipt(booking: CustomerBooking) {
             <p v-if="actionError" role="alert" class="mb-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">
               <CircleAlert :size="13" class="mt-0.5 shrink-0" />{{ actionError }}
             </p>
+            <p v-if="payError" role="alert" class="mb-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">
+              <CircleAlert :size="13" class="mt-0.5 shrink-0" />{{ payError }}
+            </p>
+
+            <section v-if="selected.request_status === 'revised' && selected.revised_price_minor !== null" class="mb-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3.5">
+              <p class="text-[9.5px] font-semibold tracking-[0.14em] text-violet-700 uppercase">Revised quote</p>
+              <p class="mt-1 text-[14px] font-semibold tabular-nums">{{ formatMinor(selected.revised_price_minor, selected.currency) }}</p>
+              <p v-if="selected.quote_note" class="mt-1 text-[10.5px] leading-5 text-ink-900/55">{{ selected.quote_note }}</p>
+              <p v-if="selected.payment_deadline" class="mt-1 text-[10px] text-ink-900/45">Accept by {{ formatDateTime(selected.payment_deadline) }} to keep this price.</p>
+              <div class="mt-2.5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  :disabled="quoteBusyId === selected.id"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
+                  @click="acceptQuote(selected)"
+                >
+                  <Loader2 v-if="quoteBusyId === selected.id" :size="12" class="animate-spin" />
+                  <BadgeCheck v-else :size="12" /> Accept quote
+                </button>
+                <button
+                  type="button"
+                  :disabled="quoteBusyId === selected.id"
+                  class="rounded-lg border border-ink-900/15 bg-surface px-3 py-2 text-[11px] font-semibold disabled:opacity-50"
+                  @click="rejectQuote(selected)"
+                >
+                  Reject
+                </button>
+              </div>
+            </section>
 
             <div class="grid gap-3 sm:grid-cols-2">
               <section class="rounded-xl border border-ink-900/8 bg-canvas/50 p-3.5 sm:col-span-2">
@@ -442,6 +589,27 @@ function openReceipt(booking: CustomerBooking) {
                 <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Payment</p>
                 <p class="mt-1.5 text-[13px] font-semibold tabular-nums">{{ formatMoney(selected) }}</p>
                 <p class="mt-0.5 text-[10.5px]" :class="selected.is_paid ? 'text-emerald-700' : 'text-amber-700'">{{ paymentLabel(selected) }}</p>
+                <p v-if="paymentDue(selected) && selected.payment_deadline" class="mt-1 text-[10px] text-amber-700">Pay by {{ formatDateTime(selected.payment_deadline) }}</p>
+                <div v-if="paymentDue(selected)" class="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    :disabled="payingId === selected.id"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                    @click="payNow(selected)"
+                  >
+                    <Loader2 v-if="payingId === selected.id" :size="12" class="animate-spin" />
+                    <CreditCard v-else :size="12" /> Pay with Nomba
+                  </button>
+                  <button
+                    type="button"
+                    :disabled="verifyingId === selected.id"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-ink-900/15 bg-surface px-3 py-2 text-[11px] font-semibold disabled:opacity-50"
+                    @click="verifyPayment(selected)"
+                  >
+                    <Loader2 v-if="verifyingId === selected.id" :size="12" class="animate-spin" />
+                    I’ve paid — verify
+                  </button>
+                </div>
               </section>
 
               <section class="rounded-xl border border-ink-900/8 p-3.5 sm:col-span-2">

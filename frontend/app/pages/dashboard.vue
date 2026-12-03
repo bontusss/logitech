@@ -10,6 +10,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Landmark,
   Loader2,
   MailCheck,
   Route,
@@ -75,6 +76,63 @@ interface CompanyOverview {
   daily: { date: string; bookings: number }[]
 }
 
+interface ProviderFinancial {
+  total_earnings_minor: number
+  available_minor: number
+  pending_minor: number
+  total_paid_minor: number
+  today_earnings_minor: number
+  next_payout_minor: number
+}
+interface EarningsPoint {
+  label: string
+  net_minor: number
+  date?: string
+  start?: string
+  month?: string
+}
+interface EarningsChart {
+  daily: EarningsPoint[]
+  weekly: EarningsPoint[]
+  monthly: EarningsPoint[]
+}
+interface LedgerEntry {
+  id: string
+  booking_reference: string
+  gross_minor: number
+  commission_minor: number
+  net_minor: number
+  status: string
+  available_at: string | null
+  created_at: string
+}
+interface ProviderPayout {
+  id: string
+  amount_minor: number
+  status: string
+  reference: string
+  bank_name: string
+  account_name: string
+  account_number_masked: string
+  failure_reason: string | null
+  requested_at: string | null
+  completed_at: string | null
+  business_date: string
+}
+interface PayoutAccount {
+  bank_name: string
+  account_name: string
+  account_number_masked: string
+  verified: boolean
+}
+interface ProviderSettlements {
+  financial: ProviderFinancial
+  chart: EarningsChart
+  ledger: LedgerEntry[]
+  payouts: ProviderPayout[]
+  payout_account: PayoutAccount | null
+}
+
 const bookingPage = ref<BookingPage | null>(null)
 const drivers = ref<Driver[]>([])
 const overview = ref<CompanyOverview | null>(null)
@@ -87,6 +145,10 @@ const driverError = ref('')
 const marketplaceZones = ref<number | null>(null)
 const marketplaceActiveRoutes = ref<number | null>(null)
 const marketplaceSetupError = ref('')
+const settlements = ref<ProviderSettlements | null>(null)
+const settlementsError = ref('')
+const settlementsLoading = ref(false)
+const chartRange = ref<'daily' | 'weekly' | 'monthly'>('daily')
 const copiedBookingLink = ref(false)
 const bookingShareError = ref('')
 const qrCode = ref('')
@@ -96,9 +158,20 @@ const bookingPageURL = computed(() =>
   bookingPage.value ? `${origin}/book/${bookingPage.value.slug}` : '',
 )
 
-onMounted(() => {
-  if (route.path === '/dashboard') load()
-})
+// Company state hydrates from the session after mount, so wait for both the
+// account type and the selected company before loading the overview. This is
+// what previously left the page empty until another menu was visited.
+let loadedCompanyID = ''
+watch(
+  [isCustomer, () => currentCompany.value?.company_id, () => route.path],
+  ([customer, companyID, path]) => {
+    if (path !== '/dashboard' || customer || !companyID || loading.value) return
+    if (loadedCompanyID === companyID && detail.value) return
+    loadedCompanyID = companyID
+    void load()
+  },
+  { immediate: true },
+)
 
 async function load() {
   if (isCustomer.value || !currentCompany.value) {
@@ -115,6 +188,8 @@ async function load() {
   marketplaceActiveRoutes.value = null
   overview.value = null
   requests.value = []
+  settlements.value = null
+  settlementsError.value = ''
   try {
     detail.value = await api<CompanyDetail>('/companies/me')
     bookingPage.value = null
@@ -160,6 +235,19 @@ async function load() {
         requests.value = result.requests ?? []
       } catch (err) {
         metricsError.value = apiErrorMessage(err, 'Could not load booking requests.')
+      }
+    }
+    if (
+      detail.value.company.status === 'verified' &&
+      detail.value.membership.permissions.includes('reports.view')
+    ) {
+      settlementsLoading.value = true
+      try {
+        settlements.value = await api<ProviderSettlements>('/companies/me/settlements')
+      } catch (err) {
+        settlementsError.value = apiErrorMessage(err, 'Could not load your earnings and payouts.')
+      } finally {
+        settlementsLoading.value = false
       }
     }
     if (
@@ -316,31 +404,83 @@ const recordCount = computed(
   () => overview.value?.bookings.total ?? requests.value.length,
 )
 
+function formatMinor(minor: number) {
+  return formatCurrency(minor / 100)
+}
+
 const financialMetrics = computed(() => {
-  const financial = overview.value?.financial
+  const financial = settlements.value?.financial
   return [
     {
-      label: 'Earned today',
-      value: formatCurrency((financial?.earned_today_minor ?? 0) / 100),
-      detail: 'From deliveries completed today',
+      label: 'Total earnings',
+      value: formatMinor(financial?.total_earnings_minor ?? 0),
+      detail: 'Lifetime completed earnings after BOL commission',
+      tone: 'brand' as const,
+      emphasis: false,
     },
     {
-      label: 'Collected today',
-      value: formatCurrency((financial?.collected_today_minor ?? 0) / 100),
-      detail: 'Payments captured today',
+      label: 'Available balance',
+      value: formatMinor(financial?.available_minor ?? 0),
+      detail: 'Delivered and eligible for payout',
+      tone: 'success' as const,
+      emphasis: true,
     },
     {
-      label: 'Amount owed',
-      value: formatCurrency((financial?.amount_owed_minor ?? 0) / 100),
-      detail: 'Outstanding delivery payments',
+      label: 'Pending earnings',
+      value: formatMinor(financial?.pending_minor ?? 0),
+      detail: 'Paid shipments awaiting delivery',
+      tone: 'accent' as const,
+      emphasis: false,
     },
     {
-      label: 'Cash with drivers',
-      value: formatCurrency((financial?.cash_with_drivers_minor ?? 0) / 100),
-      detail: 'Cash awaiting reconciliation',
+      label: 'Total paid out',
+      value: formatMinor(financial?.total_paid_minor ?? 0),
+      detail: 'Successful provider bank transfers',
+      tone: 'neutral' as const,
+      emphasis: false,
+    },
+    {
+      label: 'Today’s earnings',
+      value: formatMinor(financial?.today_earnings_minor ?? 0),
+      detail: 'Net earnings from deliveries completed today',
+      tone: 'brand' as const,
+      emphasis: false,
+    },
+    {
+      label: 'Next payout',
+      value: formatMinor(financial?.next_payout_minor ?? 0),
+      detail: 'Projected from your available balance',
+      tone: 'neutral' as const,
+      emphasis: false,
     },
   ]
 })
+
+const earningsSeries = computed(() => settlements.value?.chart?.[chartRange.value] ?? [])
+const earningsMax = computed(() => Math.max(1, ...earningsSeries.value.map((point) => point.net_minor)))
+const earningsTotal = computed(() => earningsSeries.value.reduce((total, point) => total + point.net_minor, 0))
+
+const hasPayoutAccount = computed(() => Boolean(settlements.value?.payout_account?.verified))
+
+function earningBarHeight(amount: number) {
+  return `${Math.max(amount > 0 ? 4 : 2, Math.round((amount / earningsMax.value) * 100))}%`
+}
+
+function ledgerStatusLabel(status: string) {
+  return {
+    pending: 'Awaiting delivery',
+    available: 'Available',
+    payout_processing: 'Payout processing',
+    paid: 'Paid out',
+    reversed: 'Reversed',
+    disputed: 'Disputed',
+  }[status] || status.replaceAll('_', ' ')
+}
+
+function formatShortDate(value: string | null) {
+  if (!value) return '—'
+  return new Date(value).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
+}
 
 const bookingMetrics = computed(() => {
   if (overview.value) {
@@ -378,7 +518,6 @@ const bookingMetrics = computed(() => {
   ]
 })
 
-const financialTones = ['brand', 'accent', 'success', 'neutral'] as const
 const bookingTones = ['neutral', 'accent', 'success', 'brand'] as const
 
 const analyticsDays = computed(() => {
@@ -433,7 +572,7 @@ const analyticsPath = computed(() =>
 
   <CustomerDashboard v-else-if="isCustomer" />
 
-  <div v-else class="dashboard-overview">
+  <div v-else-if="user" class="dashboard-overview">
     <div class="overview-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
       <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
       <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
@@ -477,6 +616,29 @@ const analyticsPath = computed(() =>
 
     <template v-else-if="detail">
       <section v-if="isVerified" class="mt-5 space-y-5" aria-label="Company operations overview">
+        <section
+          v-if="settlements && !hasPayoutAccount"
+          class="overview-nudge flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+          aria-labelledby="payout-account-title"
+        >
+          <div class="flex items-start gap-3">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface text-accent-700 dark:bg-white/5 dark:text-accent-300">
+              <Landmark :size="17" />
+            </span>
+            <div>
+              <h2 id="payout-account-title" class="text-[13px] font-semibold">Set up your payout account</h2>
+              <p class="mt-1 max-w-2xl text-[11.5px] leading-relaxed opacity-75">
+                Add a bank account and verify it with Nomba. Without it, your available earnings cannot be paid out.
+              </p>
+            </div>
+          </div>
+          <NuxtLink
+            to="/dashboard/company/settlements"
+            class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-accent-400"
+          >
+            Add payout account <ArrowRight :size="14" />
+          </NuxtLink>
+        </section>
         <section
           v-if="detail.membership.permissions.includes('rates.view') && marketplaceActiveRoutes === 0"
           class="overview-nudge flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -641,22 +803,152 @@ const analyticsPath = computed(() =>
           <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 class="text-[14px] font-semibold">Financial overview</h2>
-              <p class="mt-1 text-[11px] text-ink-900/40">Daily delivery earnings and cash position</p>
+              <p class="mt-1 text-[11px] text-ink-900/40">Net provider earnings after BOL commission</p>
             </div>
             <span class="text-[10px] text-ink-900/35">
-              {{ recordCount ? `${recordCount} delivery records` : 'No financial records yet' }}
+              {{ settlementsLoading ? 'Loading earnings…' : 'Updated from your settlement ledger' }}
             </span>
           </div>
-          <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <p v-if="settlementsError" role="alert" class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">
+            {{ settlementsError }}
+          </p>
+          <div class="grid grid-cols-2 gap-3 xl:grid-cols-3">
             <DashboardStatCard
-              v-for="(metric, index) in financialMetrics"
+              v-for="metric in financialMetrics"
               :key="metric.label"
               :label="metric.label"
               :value="metric.value"
               :detail="metric.detail"
-              :tone="financialTones[index % financialTones.length]"
+              :tone="metric.tone"
+              :emphasis="metric.emphasis"
             />
           </div>
+          <p class="mt-2 text-[10px] leading-relaxed text-ink-900/35">
+            Total earnings and today’s earnings are net of BOL commission. Next payout is not a separate balance — it is the part of your available balance scheduled for the next settlement batch.
+          </p>
+        </div>
+
+        <section class="overview-card rounded-xl border p-4 sm:p-5" aria-labelledby="earnings-chart-title">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="earnings-chart-title" class="text-[14px] font-semibold">Earnings chart</h2>
+              <p class="mt-1 text-[11px] text-ink-900/40">Net earnings by completion date</p>
+            </div>
+            <div class="flex rounded-lg border border-ink-900/10 bg-canvas p-0.5">
+              <button
+                v-for="range in ([
+                  { key: 'daily', label: 'Daily' },
+                  { key: 'weekly', label: 'Weekly' },
+                  { key: 'monthly', label: 'Monthly' },
+                ] as const)"
+                :key="range.key"
+                type="button"
+                class="rounded-md px-2.5 py-1.5 text-[10px] font-semibold capitalize transition"
+                :class="chartRange === range.key ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-900/45'"
+                @click="chartRange = range.key"
+              >
+                {{ range.label }}
+              </button>
+            </div>
+          </div>
+          <div class="mt-4 flex items-end gap-1.5 overflow-x-auto pb-1 sm:gap-2">
+            <div v-for="(point, index) in earningsSeries" :key="`${point.label}-${index}`" class="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+              <span class="text-[8.5px] font-semibold text-ink-900/40 tabular-nums">{{ point.net_minor ? formatMinor(point.net_minor) : '' }}</span>
+              <div class="flex h-28 w-full items-end rounded-md bg-canvas/80">
+                <div class="w-full rounded-md bg-gradient-to-t from-brand-600 to-accent-400 transition-all" :style="{ height: earningBarHeight(point.net_minor) }" :title="`${point.label}: ${formatMinor(point.net_minor)}`" />
+              </div>
+              <span class="truncate text-[8.5px] text-ink-900/40">{{ point.label }}</span>
+            </div>
+          </div>
+          <p class="mt-3 text-[10.5px] text-ink-900/40">
+            {{ earningsTotal ? `${formatMinor(earningsTotal)} net in this period.` : 'Completed deliveries will appear here once they are verified.' }}
+          </p>
+        </section>
+
+        <section class="overview-card overflow-hidden rounded-xl border" aria-labelledby="recent-earnings-title">
+          <div class="flex items-center justify-between gap-3 border-b border-ink-900/8 px-4 py-3.5">
+            <div>
+              <h2 id="recent-earnings-title" class="text-[13.5px] font-semibold">Recent transactions</h2>
+              <p class="mt-0.5 text-[10.5px] text-ink-900/40">Gross, BOL commission and your net earnings</p>
+            </div>
+            <NuxtLink to="/dashboard/company/settlements" class="text-[10.5px] font-semibold text-brand-700 hover:text-brand-600">View ledger</NuxtLink>
+          </div>
+          <div v-if="!settlements?.ledger.length" class="p-6 text-center text-[11.5px] text-ink-900/45">
+            No earnings yet. Paid, delivered shipments will appear here.
+          </div>
+          <div v-else class="overflow-x-auto">
+            <table class="w-full min-w-[680px] text-left text-[11px]">
+              <thead class="text-[9px] tracking-wide text-ink-900/40 uppercase">
+                <tr>
+                  <th class="px-4 py-2.5">Booking</th>
+                  <th class="px-4 py-2.5 text-right">Gross</th>
+                  <th class="px-4 py-2.5 text-right">BOL commission</th>
+                  <th class="px-4 py-2.5 text-right">You earn</th>
+                  <th class="px-4 py-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-ink-900/8">
+                <tr v-for="entry in settlements.ledger.slice(0, 8)" :key="entry.id">
+                  <td class="px-4 py-2.5">
+                    <p class="font-mono font-semibold">{{ entry.booking_reference }}</p>
+                    <p class="mt-0.5 text-[9.5px] text-ink-900/40">{{ formatShortDate(entry.created_at) }}</p>
+                  </td>
+                  <td class="px-4 py-2.5 text-right tabular-nums">{{ formatMinor(entry.gross_minor) }}</td>
+                  <td class="px-4 py-2.5 text-right tabular-nums text-rose-600">−{{ formatMinor(entry.commission_minor) }}</td>
+                  <td class="px-4 py-2.5 text-right font-semibold tabular-nums">{{ formatMinor(entry.net_minor) }}</td>
+                  <td class="px-4 py-2.5">
+                    <span class="rounded-full bg-canvas px-2 py-0.5 text-[9.5px] font-semibold">{{ ledgerStatusLabel(entry.status) }}</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="grid gap-4 lg:grid-cols-2">
+          <section class="overview-card overflow-hidden rounded-xl border" aria-labelledby="payout-history-title">
+            <div class="border-b border-ink-900/8 px-4 py-3.5">
+              <h2 id="payout-history-title" class="text-[13.5px] font-semibold">Payout history</h2>
+              <p class="mt-0.5 text-[10.5px] text-ink-900/40">Transfers to your verified bank account</p>
+            </div>
+            <div v-if="!settlements?.payouts.length" class="p-5 text-[11.5px] text-ink-900/45">No payouts yet.</div>
+            <ul v-else class="divide-y divide-ink-900/8">
+              <li v-for="payout in settlements.payouts.slice(0, 6)" :key="payout.id" class="px-4 py-3 text-[11px]">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="font-semibold tabular-nums">{{ formatMinor(payout.amount_minor) }}</p>
+                  <span class="rounded-full bg-canvas px-2 py-0.5 text-[9px] font-semibold capitalize">{{ payout.status.replaceAll('_', ' ') }}</span>
+                </div>
+                <p class="mt-1 text-[10px] text-ink-900/45">{{ payout.bank_name }} · {{ payout.account_number_masked }} · {{ formatShortDate(payout.completed_at || payout.business_date) }}</p>
+                <p class="mt-0.5 font-mono text-[9px] text-ink-900/35">{{ payout.reference }}</p>
+                <p v-if="payout.failure_reason" class="mt-0.5 text-[10px] text-rose-600">{{ payout.failure_reason }}</p>
+              </li>
+            </ul>
+          </section>
+
+          <section class="overview-card rounded-xl border p-4 sm:p-5" aria-labelledby="payout-account-card-title">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="payout-account-card-title" class="text-[13.5px] font-semibold">Payout account</h2>
+                <p class="mt-0.5 text-[10.5px] text-ink-900/40">Where your earnings are sent</p>
+              </div>
+              <Landmark :size="17" class="text-brand-600" />
+            </div>
+            <div v-if="settlements?.payout_account" class="mt-3 rounded-lg bg-canvas px-3 py-3">
+              <div class="flex items-center gap-1.5">
+                <CheckCircle2 :size="13" class="text-success-600" />
+                <p class="text-[10px] font-semibold text-success-700">Verified with Nomba</p>
+              </div>
+              <p class="mt-1.5 text-[12px] font-semibold">{{ settlements.payout_account.account_name }}</p>
+              <p class="mt-0.5 text-[10.5px] text-ink-900/50">{{ settlements.payout_account.bank_name }} · {{ settlements.payout_account.account_number_masked }}</p>
+            </div>
+            <div v-else class="mt-3 rounded-lg border border-dashed border-accent-300 bg-accent-50/50 px-3 py-3">
+              <p class="text-[11.5px] font-semibold">No payout account yet</p>
+              <p class="mt-1 text-[10.5px] leading-relaxed text-ink-900/50">Verify a bank account to receive your available balance.</p>
+            </div>
+            <NuxtLink to="/dashboard/company/settlements" class="mt-3 inline-flex items-center gap-1 text-[10.5px] font-semibold text-brand-700 hover:text-brand-600">
+              {{ settlements?.payout_account ? 'Manage payout account' : 'Set up payout account' }} <ArrowRight :size="11" />
+            </NuxtLink>
+          </section>
         </div>
 
         <div>
@@ -815,5 +1107,9 @@ const analyticsPath = computed(() =>
     </template>
 
     <RoadmapComingSoon audience="provider" class="mt-5" />
+  </div>
+
+  <div v-else class="mt-6 flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-8 text-[12px] text-ink-900/45">
+    <Loader2 :size="15" class="animate-spin" /> Preparing your dashboard…
   </div>
 </template>

@@ -18,7 +18,7 @@ SELECT id, status, tracking_code, pickup_address, dropoff_address, updated_at
 FROM deliveries
 WHERE company_id = $1
   AND assigned_driver_id = $2
-  AND status IN ('assigned', 'picked_up', 'in_transit')
+  AND status IN ('assigned', 'picked_up', 'in_transit', 'out_for_delivery')
 ORDER BY updated_at DESC
 LIMIT 1
 `

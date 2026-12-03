@@ -41,7 +41,7 @@ func (a *API) listBookingRequests(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"requests": result})
 }
 
-func (a *API) acceptBookingRequest(c *gin.Context) {
+func (a *API) acceptBookingRequestLegacy(c *gin.Context) {
 	tenant, _ := currentTenant(c)
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -125,7 +125,7 @@ func deliveryAcceptanceDTO(row db.GetCompanyDeliveryRow, trackingCode, appURL st
 	return gin.H{"id": row.ID, "tracking_code": trackingCode, "tracking_url": trackingURL, "status": "assigned", "request_status": "accepted", "assigned_driver_id": row.AssignedDriverID}
 }
 
-func (a *API) declineBookingRequest(c *gin.Context) {
+func (a *API) declineBookingRequestLegacy(c *gin.Context) {
 	tenant, _ := currentTenant(c)
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -252,6 +252,18 @@ func (a *API) updateDeliveryPayment(c *gin.Context) {
 	if !req.IsPaid {
 		req.PaymentMethod = ""
 	}
+	var bookingSource string
+	if err := a.svc.DB.QueryRow(c.Request.Context(),
+		`SELECT booking_source FROM deliveries WHERE id = $1 AND company_id = $2`,
+		id, tenant.CompanyID).Scan(&bookingSource); err != nil {
+		fail(c, http.StatusNotFound, "delivery_not_found", "That delivery was not found.")
+		return
+	}
+	if bookingSource == "booking_page" {
+		fail(c, http.StatusConflict, "payment_managed_by_nomba",
+			"Booking-page payments are confirmed only through Nomba checkout.")
+		return
+	}
 	updated, err := a.svc.Q.UpdateCompanyDeliveryPayment(c.Request.Context(), db.UpdateCompanyDeliveryPaymentParams{
 		CompanyID:     tenant.CompanyID,
 		ID:            id,
@@ -285,12 +297,25 @@ func (a *API) updateDeliveryStatus(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_status", "Choose a valid delivery status.")
 		return
 	}
-	allowed := map[string]bool{"created": true, "assigned": true, "picked_up": true, "in_transit": true, "delivered": true, "cancelled": true}
+	allowed := map[string]bool{
+		"created": true, "assigned": true, "picked_up": true, "in_transit": true,
+		"out_for_delivery": true, "delivery_failed": true, "returned": true,
+		"delivered": true, "cancelled": true,
+	}
 	if !allowed[req.Status] {
 		fail(c, http.StatusBadRequest, "invalid_status", "Choose a valid delivery status.")
 		return
 	}
+	if req.Status == "delivered" {
+		fail(c, http.StatusConflict, "delivery_verification_required", "Confirm delivery with the receiver's six-digit code instead.")
+		return
+	}
 	previous, previousErr := a.svc.Q.GetCompanyDelivery(c.Request.Context(), db.GetCompanyDeliveryParams{CompanyID: tenant.CompanyID, ID: id})
+	if previousErr == nil && previous.BookingSource == "booking_page" && !previous.IsPaid &&
+		req.Status != "created" && req.Status != "cancelled" {
+		fail(c, http.StatusConflict, "payment_required", "Payment must be confirmed before this shipment can move.")
+		return
+	}
 	updated, err := a.svc.Q.UpdateCompanyDeliveryStatus(c.Request.Context(), db.UpdateCompanyDeliveryStatusParams{CompanyID: tenant.CompanyID, ID: id, Status: req.Status})
 	if err != nil {
 		fail(c, http.StatusNotFound, "delivery_not_found", "That delivery was not found.")

@@ -32,8 +32,10 @@ interface RequestItem {
   delivery_price_minor: number
   price_is_estimate?: boolean
   is_paid: boolean
-  payment_method: 'cash' | 'pos' | 'bank_transfer' | null
-  request_status: 'pending' | 'accepted' | 'declined'
+  payment_method: 'cash' | 'pos' | 'bank_transfer' | 'nomba' | null
+  request_status: 'pending' | 'revised' | 'awaiting_payment' | 'confirmed' | 'accepted' | 'declined' | 'expired' | 'cancelled'
+  payment_deadline?: string | null
+  provider_response_deadline?: string | null
 }
 interface Driver { id: string; full_name: string; phone: string; vehicle_plate: string; status: 'active' | 'suspended' | 'inactive' }
 
@@ -45,13 +47,13 @@ const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
 const searchQuery = ref('')
-const filter = ref<'pending' | 'accepted' | 'declined'>('pending')
+const filter = ref<'pending' | 'paying' | 'confirmed' | 'declined'>('pending')
 const acceptOpen = ref(false)
 const accepting = ref<RequestItem | null>(null)
 const selectedDriver = ref('')
 const acceptedPrice = ref('')
 const paymentSavingId = ref('')
-const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer'>>({})
+const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer' | 'nomba'>>({})
 const currency = computed(() => detail.value?.settings.currency || 'NGN')
 
 onMounted(async () => { await load(); await Promise.all([fetchRequests(), fetchDrivers()]) })
@@ -99,31 +101,55 @@ async function fetchDrivers(){
 }
 const filtered = computed(() => {
   const q=searchQuery.value.trim().toLowerCase()
-  return requests.value.filter(r => r.request_status === filter.value && (!q || [r.sender_name,r.sender_phone,r.receiver_name,r.receiver_phone,r.pickup_address,r.dropoff_address,r.package_category,r.item_description].some(v => (v||'').toLowerCase().includes(q))))
+  const matches = (r: RequestItem) => filter.value === 'pending'
+    ? r.request_status === 'pending'
+    : filter.value === 'paying'
+      ? ['awaiting_payment', 'revised'].includes(r.request_status)
+      : filter.value === 'confirmed'
+        ? ['confirmed', 'accepted'].includes(r.request_status)
+        : ['declined', 'expired', 'cancelled'].includes(r.request_status)
+  return requests.value.filter(r => matches(r) && (!q || [r.sender_name,r.sender_phone,r.receiver_name,r.receiver_phone,r.pickup_address,r.dropoff_address,r.package_category,r.item_description].some(v => (v||'').toLowerCase().includes(q))))
 })
-const counts=computed(()=>({pending:requests.value.filter(r=>r.request_status==='pending').length,accepted:requests.value.filter(r=>r.request_status==='accepted').length,declined:requests.value.filter(r=>r.request_status==='declined').length}))
+const counts=computed(()=>({
+  pending:requests.value.filter(r=>r.request_status==='pending').length,
+  paying:requests.value.filter(r=>['awaiting_payment','revised'].includes(r.request_status)).length,
+  confirmed:requests.value.filter(r=>['confirmed','accepted'].includes(r.request_status)).length,
+  declined:requests.value.filter(r=>['declined','expired','cancelled'].includes(r.request_status)).length,
+}))
 
 function formatMoney(minor:number){return new Intl.NumberFormat('en-NG',{style:'currency',currency:currency.value,maximumFractionDigits:2}).format(minor/100)}
 function openAccept(request:RequestItem){
   accepting.value=request
-  selectedDriver.value=''
   acceptedPrice.value=(request.delivery_price_minor/100).toFixed(2)
   error.value=''
   acceptOpen.value=true
 }
 function priceMinor(){return Math.round(Number(acceptedPrice.value)*100)}
 async function acceptRequest(){
-  if(!accepting.value||!selectedDriver.value){error.value='Choose a driver to accept this request.';return}
+  if(!accepting.value){return}
   const minor=priceMinor()
-  if(!Number.isFinite(minor)||minor<0){error.value='Enter the final delivery price before accepting.';return}
+  if(!Number.isFinite(minor)||minor<=0){error.value='Enter the final delivery price before accepting.';return}
   saving.value=true
   error.value=''
   try{
-    await api(`/companies/me/requests/${accepting.value.id}/accept`,{method:'POST',body:{driver_id:selectedDriver.value,delivery_price_minor:minor}})
-    acceptOpen.value=false;notify('Request accepted at the confirmed price.');await fetchRequests();filter.value='accepted'
+    await api(`/companies/me/requests/${accepting.value.id}/accept`,{method:'POST',body:{delivery_price_minor:minor}})
+    acceptOpen.value=false;notify('Request accepted. The customer has been asked to pay.');await fetchRequests();filter.value='paying'
   }catch(err){error.value=apiErrorMessage(err,'Could not accept this request.')}
   finally{saving.value=false}
 }
+async function quoteRequest(){
+  if(!accepting.value){return}
+  const minor=priceMinor()
+  if(!Number.isFinite(minor)||minor<=0){error.value='Enter the revised price before sending a quote.';return}
+  saving.value=true
+  error.value=''
+  try{
+    await api(`/companies/me/requests/${accepting.value.id}/quote`,{method:'POST',body:{price_minor:minor}})
+    acceptOpen.value=false;notify('Revised quote sent to the customer.');await fetchRequests();filter.value='paying'
+  }catch(err){error.value=apiErrorMessage(err,'Could not send this quote.')}
+  finally{saving.value=false}
+}
+
 async function declineRequest(request:RequestItem){
   const approved=await confirm({title:'Decline request?',message:`Decline the request from ${request.sender_name}?`,confirmLabel:'Decline request',danger:true});if(!approved)return
   try{await api(`/companies/me/requests/${request.id}/decline`,{method:'POST'});notify('Request declined.');await fetchRequests()}catch(err){error.value=apiErrorMessage(err,'Could not decline this request.')}
@@ -156,12 +182,13 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
       <CircleAlert :size="14" class="mt-0.5 shrink-0" />{{ error }}
     </p>
 
-    <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
+    <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
       <button
         v-for="tab in ([
           { key: 'pending', label: 'Pending', icon: Clock3, tone: 'accent' },
-          { key: 'accepted', label: 'Accepted', icon: CheckCircle2, tone: 'success' },
-          { key: 'declined', label: 'Declined', icon: XCircle, tone: 'accent' },
+          { key: 'paying', label: 'Awaiting pay', icon: Clock3, tone: 'accent' },
+          { key: 'confirmed', label: 'Confirmed', icon: CheckCircle2, tone: 'success' },
+          { key: 'declined', label: 'Closed', icon: XCircle, tone: 'accent' },
         ] as const)"
         :key="tab.key"
         type="button"
@@ -221,15 +248,16 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                 </p>
               </div>
             </div>
-            <span
-              class="rounded-full px-2.5 py-1 text-[9px] font-semibold capitalize"
+                          <span class="rounded-full px-2.5 py-1 text-[9px] font-semibold capitalize"
               :class="request.request_status === 'pending'
                 ? 'bg-accent-50 text-accent-700 dark:bg-accent-400/10 dark:text-accent-200'
-                : request.request_status === 'accepted'
+                : ['confirmed', 'accepted'].includes(request.request_status)
                   ? 'bg-success-50 text-success-700 dark:bg-success-500/10 dark:text-success-200'
-                  : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'"
+                  : ['awaiting_payment', 'revised'].includes(request.request_status)
+                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-200'
+                    : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'"
             >
-              {{ request.request_status }}
+              {{ request.request_status.replaceAll('_', ' ') }}
             </span>
           </div>
           <div class="mt-4 grid gap-3 text-[11px] sm:grid-cols-2">
@@ -328,8 +356,14 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                 <Check :size="12" /> Accept
               </button>
             </div>
+            <span
+              v-else-if="['awaiting_payment', 'revised'].includes(request.request_status)"
+              class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10.5px] font-semibold text-amber-700"
+            >
+              Waiting for customer payment
+            </span>
             <button
-              v-else-if="request.request_status === 'accepted'"
+              v-else-if="['confirmed', 'accepted'].includes(request.request_status)"
               type="button"
               class="rounded-lg border border-brand-200 bg-brand-50/60 px-3 py-2 text-[10.5px] font-semibold text-brand-700 transition hover:bg-brand-50"
               @click="openDelivery(request.id)"
@@ -356,8 +390,8 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
             </span>
             <div>
               <p class="text-[9.5px] font-semibold tracking-[0.16em] text-brand-700 uppercase dark:text-brand-200">ACCEPT REQUEST</p>
-              <h2 class="mt-1 text-[15px] font-semibold">Assign a driver</h2>
-              <p class="mt-1 text-[11px] text-ink-900/50">A delivery is created as soon as you assign it.</p>
+              <h2 class="mt-1 text-[15px] font-semibold">Confirm the final price</h2>
+              <p class="mt-1 text-[11px] text-ink-900/50">The customer is emailed and asked to pay before pickup is scheduled.</p>
             </div>
           </div>
           <button type="button" class="rounded-lg p-1.5 text-ink-900/45 hover:bg-ink-900/5" aria-label="Close" @click="acceptOpen = false">
@@ -388,27 +422,26 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
               This price is saved as the final confirmed amount when you accept. The customer sees it on their booking and receipt.
             </span>
           </label>
-          <label class="block">
-            <span class="mb-1.5 block text-[11px] font-medium">Driver</span>
-            <select v-model="selectedDriver" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-[12px]">
-              <option value="">Select active driver</option>
-              <option v-for="driver in drivers.filter((d) => d.status === 'active')" :key="driver.id" :value="driver.id">
-                {{ driver.full_name }} · {{ driver.vehicle_plate }}
-              </option>
-            </select>
-          </label>
-          <p v-if="!drivers.filter((d) => d.status === 'active').length" class="mt-2 text-[10.5px] text-accent-700">
-            Create an active driver before accepting the request.
+          <p class="rounded-lg bg-canvas px-3 py-2.5 text-[10.5px] leading-relaxed text-ink-900/50">
+            Once paid, the booking appears under deliveries where you can assign a rider and update its status.
           </p>
         </div>
         <div class="flex justify-end gap-2 border-t border-ink-900/8 bg-white px-5 py-4 dark:bg-white/5">
           <button type="button" class="rounded-lg border px-3 py-2 text-[11px] font-semibold" @click="acceptOpen = false">Cancel</button>
           <button
+            type="button"
+            :disabled="saving"
+            class="rounded-lg border border-violet-200 bg-violet-50 px-4 py-2 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100 disabled:opacity-50"
+            @click="quoteRequest"
+          >
+            Send revised quote
+          </button>
+          <button
             type="submit"
-            :disabled="saving || !selectedDriver"
+            :disabled="saving"
             class="rounded-lg bg-accent-500 px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
           >
-            {{ saving ? 'Accepting…' : 'Accept & assign' }}
+            {{ saving ? 'Accepting…' : 'Accept & request payment' }}
           </button>
         </div>
       </form>

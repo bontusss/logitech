@@ -22,6 +22,18 @@ export interface CustomerRegistrationPayload {
 export type CompanySetupPayload = Omit<CompanyRegistrationPayload, 'password'>
 
 const DEV_VERIFY_KEY = 'bol_dev_verify_token'
+const AUTH_SYNC_KEY = 'bol-auth-sync'
+
+// Session cookies are HttpOnly, so other tabs cannot inspect them directly.
+// A small public marker lets them know to revalidate with the API instead.
+function notifyAuthChange() {
+  if (!import.meta.client) return
+  try {
+    localStorage.setItem(AUTH_SYNC_KEY, String(Date.now()))
+  } catch {
+    // Storage may be unavailable in private contexts.
+  }
+}
 
 export function useAuth() {
   const user = useState<AuthUser | null>('auth.user', () => null)
@@ -33,6 +45,7 @@ export function useAuth() {
     user.value = session.user
     syncCompanies(session.companies)
     loaded.value = true
+    notifyAuthChange()
   }
 
   function rememberDevToken(token?: string) {
@@ -114,6 +127,7 @@ export function useAuth() {
       user.value = null
       syncCompanies([])
       loaded.value = true
+      notifyAuthChange()
       const { selectCompany } = useCompany()
       selectCompany(null)
     }

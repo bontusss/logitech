@@ -1,4 +1,12 @@
-export type RequestStatus = 'pending' | 'accepted' | 'declined'
+export type RequestStatus =
+  | 'pending'
+  | 'revised'
+  | 'awaiting_payment'
+  | 'confirmed'
+  | 'accepted'
+  | 'declined'
+  | 'expired'
+  | 'cancelled'
 
 export type DeliveryStatus =
   | 'requested'
@@ -6,7 +14,10 @@ export type DeliveryStatus =
   | 'assigned'
   | 'picked_up'
   | 'in_transit'
+  | 'out_for_delivery'
   | 'delivered'
+  | 'delivery_failed'
+  | 'returned'
   | 'cancelled'
 
 export interface CustomerBooking {
@@ -32,7 +43,20 @@ export interface CustomerBooking {
   payer: 'sender' | 'receiver'
   is_paid: boolean
   paid_at: string | null
-  payment_method: 'cash' | 'pos' | 'bank_transfer' | null
+  payment_method: 'cash' | 'pos' | 'bank_transfer' | 'nomba' | null
+  original_price_minor: number
+  revised_price_minor: number | null
+  quote_note: string | null
+  provider_response_deadline: string | null
+  payment_deadline: string | null
+  payment_status: string
+  receipt_number: string | null
+  receipt_token: string | null
+  receipt_issued_at: string | null
+  delivery_verified_at: string | null
+  delivery_code_expires_at: string | null
+  disputed_at: string | null
+  refunded_at: string | null
   additional_instructions: string
   package_photo_url: string | null
   booking_source: 'dashboard' | 'booking_page'
@@ -147,6 +171,53 @@ export interface TrackingResult {
   dropoff_address: string
   updated_at: string
   timeline: TrackingEvent[]
+}
+
+export interface CustomerFinancialSummary {
+  total_spent_minor: number
+  active_shipments: number
+  pending_payments_minor: number
+  pending_payments_count: number
+  completed_shipments: number
+  pending_quotes: number
+  refunds_minor: number
+  refunds_count: number
+  currency: string
+}
+
+export interface CustomerSpendingPoint {
+  label: string
+  spent_minor: number
+  date?: string
+  start?: string
+  month?: string
+}
+
+export interface CustomerSpendingChart {
+  daily: CustomerSpendingPoint[]
+  weekly: CustomerSpendingPoint[]
+  monthly: CustomerSpendingPoint[]
+}
+
+export interface CustomerTransaction {
+  id: string
+  type: 'payment' | 'refund'
+  reference: string
+  payment_reference: string
+  booking_reference: string
+  delivery_id: string
+  amount_minor: number
+  status: string
+  occurred_at: string
+  pickup_address: string
+  dropoff_address: string
+  provider: string
+}
+
+export interface CustomerFinancials {
+  financial: CustomerFinancialSummary
+  chart: CustomerSpendingChart
+  transactions: CustomerTransaction[]
 }
 
 export interface CustomerBookingOverview {

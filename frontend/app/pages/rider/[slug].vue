@@ -37,6 +37,9 @@ const error = ref('')
 const sharing = ref(false)
 const starting = ref(false)
 const shareError = ref('')
+const deliveryCode = ref('')
+const verifyBusy = ref(false)
+const verifyError = ref('')
 const lastSentAt = ref('')
 let watchId: number | null = null
 let lastPostAt = 0
@@ -46,6 +49,7 @@ const assignmentStatus = computed(() => {
   const status = portal.value?.active_assignment?.status
   if (status === 'picked_up') return { label: 'Picked up', class: 'bg-accent-50 text-accent-700' }
   if (status === 'in_transit') return { label: 'In transit', class: 'bg-success-50 text-success-700' }
+  if (status === 'out_for_delivery') return { label: 'Out for delivery', class: 'bg-success-50 text-success-700' }
   return { label: 'Assigned', class: 'bg-brand-50 text-brand-700' }
 })
 
@@ -64,6 +68,24 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+async function verifyDelivery() {
+  if (!/^\d{6}$/.test(deliveryCode.value) || !portal.value?.active_assignment) return
+  verifyBusy.value = true
+  verifyError.value = ''
+  try {
+    await api(`/public/riders/${encodeURIComponent(slug.value)}/deliveries/${portal.value.active_assignment.id}/verify-delivery`, {
+      method: 'POST',
+      body: { code: deliveryCode.value },
+    })
+    deliveryCode.value = ''
+    portal.value = await api<DriverPortal>(`/public/riders/${encodeURIComponent(slug.value)}`)
+  } catch (err) {
+    verifyError.value = apiErrorMessage(err, 'That delivery code could not be verified.')
+  } finally {
+    verifyBusy.value = false
+  }
+}
 
 onBeforeUnmount(() => {
   if (watchId !== null) {
@@ -254,6 +276,19 @@ async function stopSharing(notifyServer = true) {
             <p v-if="sharing" class="mt-2 text-[10px] leading-relaxed text-ink-900/35">
               Keep this page open while sharing. Sharing stops when you close it or the delivery ends.
             </p>
+          </div>
+
+          <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+            <p class="text-[11px] font-semibold text-emerald-900">Confirm handover</p>
+            <p class="mt-0.5 text-[10px] leading-relaxed text-emerald-800/70">Ask the receiver for their six-digit code. Do not share this code or complete the delivery without it.</p>
+            <div class="mt-2 flex gap-2">
+              <input v-model="deliveryCode" maxlength="6" inputmode="numeric" placeholder="000000" class="w-28 rounded-lg border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[13px] tracking-[0.2em]" />
+              <button type="button" :disabled="verifyBusy" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11.5px] font-semibold text-white disabled:opacity-50" @click="verifyDelivery">
+                <Loader2 v-if="verifyBusy" :size="13" class="animate-spin" />
+                Complete delivery
+              </button>
+            </div>
+            <p v-if="verifyError" role="alert" class="mt-2 text-[10.5px] text-red-700">{{ verifyError }}</p>
           </div>
         </div>
 

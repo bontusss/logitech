@@ -73,6 +73,29 @@ type Config struct {
 	R2Endpoint        string
 	R2PublicBaseURL   string
 	R2PresignTTL      time.Duration
+
+	// Booking lifecycle and Nomba payments. Missing Nomba credentials disable
+	// checkout and payouts without stopping the API.
+	NombaClientID         string
+	NombaClientSecret     string
+	NombaAccountID        string
+	NombaBaseURL          string
+	NombaWebhookSecret    string
+	NombaCallbackURL      string
+	PlatformCommissionBPS int
+	ProviderResponseTTL   time.Duration
+	QuoteAcceptanceTTL    time.Duration
+	PaymentTTL            time.Duration
+	DeliveryCodeTTL       time.Duration
+	DeliveryCodeAttempts  int
+	BusinessTimezone      string
+	PayoutRunTime         string
+	PayoutsEnabled        bool
+}
+
+// NombaConfigured reports whether checkout and transfer calls can be made.
+func (c *Config) NombaConfigured() bool {
+	return c != nil && c.NombaClientID != "" && c.NombaClientSecret != "" && c.NombaAccountID != ""
 }
 
 // R2Configured reports whether object storage has complete credentials.
@@ -140,6 +163,21 @@ func Load() (*Config, error) {
 		VAPIDPublicKey:             strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY")),
 		VAPIDPrivateKey:            strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY")),
 		VAPIDSubject:               getenv("VAPID_SUBJECT", "mailto:support@bolapp.ng"),
+		NombaClientID:              strings.TrimSpace(os.Getenv("NOMBA_CLIENT_ID")),
+		NombaClientSecret:          strings.TrimSpace(os.Getenv("NOMBA_CLIENT_SECRET")),
+		NombaAccountID:             strings.TrimSpace(os.Getenv("NOMBA_ACCOUNT_ID")),
+		NombaBaseURL:               strings.TrimRight(getenv("NOMBA_BASE_URL", "https://sandbox.nomba.com"), "/"),
+		NombaWebhookSecret:         strings.TrimSpace(os.Getenv("NOMBA_WEBHOOK_SECRET")),
+		NombaCallbackURL:           strings.TrimSpace(os.Getenv("NOMBA_CALLBACK_URL")),
+		PlatformCommissionBPS:      intEnv("PLATFORM_COMMISSION_BPS", 0, 10000),
+		ProviderResponseTTL:        durationEnv("BOOKING_PROVIDER_RESPONSE_TIMEOUT", 30*time.Minute),
+		QuoteAcceptanceTTL:         durationEnv("BOOKING_QUOTE_ACCEPTANCE_TIMEOUT", 2*time.Hour),
+		PaymentTTL:                 durationEnv("BOOKING_PAYMENT_TIMEOUT", 2*time.Hour),
+		DeliveryCodeTTL:            durationEnv("DELIVERY_CODE_TTL", 7*24*time.Hour),
+		DeliveryCodeAttempts:       intEnv("DELIVERY_CODE_MAX_ATTEMPTS", 5, 20),
+		BusinessTimezone:           getenv("BUSINESS_TIMEZONE", "Africa/Lagos"),
+		PayoutRunTime:              getenv("PAYOUT_RUN_TIME", "18:00"),
+		PayoutsEnabled:             boolEnv("PAYOUTS_ENABLED", false),
 	}
 
 	// Fall back to APP_URL's host and the tenant domain so enabling Turnstile
@@ -246,6 +284,18 @@ func intEnv(key string, fallback, max int) int {
 	}
 	value, err := strconv.Atoi(raw)
 	if err != nil || value < 0 || value > max {
+		return fallback
+	}
+	return value
+}
+
+func boolEnv(key string, fallback bool) bool {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback
+	}
+	value, err := strconv.ParseBool(raw)
+	if err != nil {
 		return fallback
 	}
 	return value

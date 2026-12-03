@@ -972,3 +972,201 @@ CREATE INDEX email_jobs_status_idx ON email_jobs (status, created_at DESC);
 
 CREATE INDEX email_jobs_provider_idx ON email_jobs (provider_message_id)
   WHERE provider_message_id IS NOT NULL;
+
+-- ---------------------------------------------------------------------------
+-- Booking lifecycle, Nomba payments, provider ledger and payouts
+
+ALTER TABLE deliveries
+  ADD COLUMN original_price_minor bigint NOT NULL DEFAULT 0,
+  ADD COLUMN revised_price_minor bigint,
+  ADD COLUMN quote_note text,
+  ADD COLUMN quote_proposed_at timestamptz,
+  ADD COLUMN quote_accepted_at timestamptz,
+  ADD COLUMN provider_response_deadline timestamptz,
+  ADD COLUMN payment_deadline timestamptz,
+  ADD COLUMN payment_reference text,
+  ADD COLUMN payment_provider text,
+  ADD COLUMN payment_status text NOT NULL DEFAULT 'unpaid',
+  ADD COLUMN payment_verified_at timestamptz,
+  ADD COLUMN receipt_number text,
+  ADD COLUMN receipt_token text,
+  ADD COLUMN receipt_issued_at timestamptz,
+  ADD COLUMN delivery_code_hash text,
+  ADD COLUMN delivery_code_expires_at timestamptz,
+  ADD COLUMN delivery_code_attempts integer NOT NULL DEFAULT 0,
+  ADD COLUMN delivery_code_used_at timestamptz,
+  ADD COLUMN delivery_code_sent_at timestamptz,
+  ADD COLUMN delivery_verified_at timestamptz,
+  ADD COLUMN delivered_at timestamptz,
+  ADD COLUMN proof_of_delivery_url text,
+  ADD COLUMN recipient_confirmed_name text,
+  ADD COLUMN commission_minor bigint NOT NULL DEFAULT 0,
+  ADD COLUMN provider_amount_minor bigint NOT NULL DEFAULT 0,
+  ADD COLUMN disputed_at timestamptz,
+  ADD COLUMN refunded_at timestamptz;
+
+CREATE UNIQUE INDEX deliveries_payment_reference_unique
+  ON deliveries (payment_reference) WHERE payment_reference IS NOT NULL;
+CREATE UNIQUE INDEX deliveries_receipt_number_unique
+  ON deliveries (receipt_number) WHERE receipt_number IS NOT NULL;
+CREATE UNIQUE INDEX deliveries_receipt_token_unique
+  ON deliveries (receipt_token) WHERE receipt_token IS NOT NULL;
+CREATE INDEX deliveries_lifecycle_deadline_idx
+  ON deliveries (request_status, provider_response_deadline, payment_deadline)
+  WHERE request_status IN ('pending', 'revised', 'awaiting_payment');
+
+CREATE TABLE booking_payments (
+  id                      uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  delivery_id             uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  company_id              uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  customer_id             uuid REFERENCES users (id) ON DELETE SET NULL,
+  reference               text NOT NULL UNIQUE,
+  provider                text NOT NULL DEFAULT 'nomba',
+  amount_minor            bigint NOT NULL CHECK (amount_minor > 0),
+  currency                text NOT NULL DEFAULT 'NGN',
+  status                  text NOT NULL DEFAULT 'pending',
+  checkout_url            text,
+  provider_order_id       text,
+  provider_transaction_id text,
+  failure_reason          text,
+  metadata                jsonb NOT NULL DEFAULT '{}'::jsonb,
+  paid_at                 timestamptz,
+  verified_at             timestamptz,
+  created_at              timestamptz NOT NULL DEFAULT now(),
+  updated_at              timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX booking_payments_delivery_idx ON booking_payments (delivery_id, created_at DESC);
+CREATE INDEX booking_payments_customer_idx ON booking_payments (customer_id, created_at DESC);
+
+CREATE TRIGGER booking_payments_set_updated_at
+BEFORE UPDATE ON booking_payments
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE provider_ledger_entries (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id        uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  delivery_id       uuid NOT NULL UNIQUE REFERENCES deliveries (id) ON DELETE RESTRICT,
+  payment_id        uuid NOT NULL REFERENCES booking_payments (id) ON DELETE RESTRICT,
+  booking_reference text NOT NULL,
+  payment_reference text NOT NULL,
+  gross_minor       bigint NOT NULL CHECK (gross_minor >= 0),
+  commission_minor  bigint NOT NULL DEFAULT 0 CHECK (commission_minor >= 0),
+  net_minor         bigint NOT NULL CHECK (net_minor >= 0),
+  currency          text NOT NULL DEFAULT 'NGN',
+  status            text NOT NULL DEFAULT 'pending',
+  available_at      timestamptz,
+  payout_id         uuid,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX provider_ledger_company_status_idx
+  ON provider_ledger_entries (company_id, status, available_at);
+CREATE INDEX provider_ledger_payout_idx
+  ON provider_ledger_entries (payout_id) WHERE payout_id IS NOT NULL;
+
+CREATE TRIGGER provider_ledger_entries_set_updated_at
+BEFORE UPDATE ON provider_ledger_entries
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE provider_payout_accounts (
+  company_id            uuid PRIMARY KEY REFERENCES companies (id) ON DELETE CASCADE,
+  bank_code             text NOT NULL,
+  bank_name             text NOT NULL,
+  account_number        text NOT NULL,
+  account_name          text NOT NULL,
+  verified_at           timestamptz NOT NULL,
+  verification_source   text NOT NULL DEFAULT 'nomba',
+  updated_by            uuid REFERENCES users (id) ON DELETE SET NULL,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER provider_payout_accounts_set_updated_at
+BEFORE UPDATE ON provider_payout_accounts
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE payout_batches (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_date   date NOT NULL UNIQUE,
+  status          text NOT NULL DEFAULT 'pending',
+  provider_count  integer NOT NULL DEFAULT 0,
+  total_minor     bigint NOT NULL DEFAULT 0,
+  currency        text NOT NULL DEFAULT 'NGN',
+  started_at      timestamptz,
+  completed_at    timestamptz,
+  failure_reason  text,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER payout_batches_set_updated_at
+BEFORE UPDATE ON payout_batches
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE provider_payouts (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  batch_id              uuid NOT NULL REFERENCES payout_batches (id) ON DELETE RESTRICT,
+  company_id            uuid NOT NULL REFERENCES companies (id) ON DELETE RESTRICT,
+  amount_minor          bigint NOT NULL CHECK (amount_minor > 0),
+  currency              text NOT NULL DEFAULT 'NGN',
+  status                text NOT NULL DEFAULT 'pending',
+  reference             text NOT NULL UNIQUE,
+  provider_transfer_id  text,
+  bank_code             text NOT NULL,
+  bank_name             text NOT NULL,
+  account_number        text NOT NULL,
+  account_name          text NOT NULL,
+  failure_reason        text,
+  requested_at          timestamptz,
+  completed_at          timestamptz,
+  last_checked_at       timestamptz,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (batch_id, company_id)
+);
+
+CREATE INDEX provider_payouts_company_idx ON provider_payouts (company_id, created_at DESC);
+CREATE INDEX provider_payouts_status_idx ON provider_payouts (status, created_at);
+
+CREATE TRIGGER provider_payouts_set_updated_at
+BEFORE UPDATE ON provider_payouts
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE payment_refunds (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  payment_id            uuid NOT NULL REFERENCES booking_payments (id) ON DELETE RESTRICT,
+  delivery_id           uuid NOT NULL REFERENCES deliveries (id) ON DELETE RESTRICT,
+  amount_minor          bigint NOT NULL CHECK (amount_minor > 0),
+  currency              text NOT NULL DEFAULT 'NGN',
+  reason                text NOT NULL,
+  status                text NOT NULL DEFAULT 'pending',
+  provider_reference    text,
+  requested_by          uuid REFERENCES users (id) ON DELETE SET NULL,
+  failure_reason        text,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX payment_refunds_delivery_idx ON payment_refunds (delivery_id, created_at DESC);
+
+CREATE TRIGGER payment_refunds_set_updated_at
+BEFORE UPDATE ON payment_refunds
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE provider_recoveries (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id        uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  delivery_id       uuid NOT NULL REFERENCES deliveries (id) ON DELETE RESTRICT,
+  refund_id         uuid NOT NULL REFERENCES payment_refunds (id) ON DELETE RESTRICT,
+  amount_minor      bigint NOT NULL CHECK (amount_minor > 0),
+  status            text NOT NULL DEFAULT 'open',
+  note              text,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TRIGGER provider_recoveries_set_updated_at
+BEFORE UPDATE ON provider_recoveries
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();

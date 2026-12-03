@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import {
   ArrowRight,
+  ChevronDown,
+  ChevronUp,
   CircleAlert,
+  Download,
   Loader2,
   MapPin,
   Pencil,
@@ -9,6 +12,7 @@ import {
   Route,
   Save,
   Trash2,
+  Upload,
   X,
 } from 'lucide-vue-next'
 
@@ -70,6 +74,10 @@ const { can, confirm } = useWorkspace()
 const loading = ref(true)
 const savingZone = ref(false)
 const savingRoute = ref(false)
+const importing = ref(false)
+const importInput = ref<HTMLInputElement | null>(null)
+const zonesExpanded = ref(false)
+const ZONE_PREVIEW_COUNT = 5
 const error = ref('')
 const notice = ref('')
 const states = ref<string[]>([])
@@ -109,6 +117,10 @@ const sortedRoutes = computed(() =>
 const zoneOptions = computed(() =>
   [...zones.value].sort((a, b) => zoneLabel(a).localeCompare(zoneLabel(b))),
 )
+const visibleZones = computed(() =>
+  zonesExpanded.value ? zoneOptions.value : zoneOptions.value.slice(0, ZONE_PREVIEW_COUNT),
+)
+const hiddenZoneCount = computed(() => Math.max(0, zoneOptions.value.length - ZONE_PREVIEW_COUNT))
 const areaSuggestions = computed(() =>
   geoZones.value
     .filter((zone) => zone.parent_id === zoneForm.geoZoneId)
@@ -143,6 +155,422 @@ function hoursLabel(hours: number | null) {
   if (hours < 24) return `~${Math.round(hours)}h`
   const days = Math.ceil(hours / 24)
   return `~${days} day${days === 1 ? '' : 's'}`
+}
+
+const CSV_HEADERS = [
+  'type',
+  'state',
+  'lga',
+  'area',
+  'to_state',
+  'to_lga',
+  'to_area',
+  'price',
+  'extra_per_kg',
+  'included_weight_kg',
+  'pickup',
+  'dropoff',
+  'pickup_hours',
+  'delivery_hours',
+  'dropoff_branch',
+  'status',
+]
+
+function normalizeName(value?: string | null) {
+  return (value ?? '').trim().replace(/\s+/g, ' ')
+}
+
+// A zone is identified by state + LGA + optional neighbourhood. Exports never
+// contain ids, so files can be imported into another provider account.
+function zoneKey(state: string, lga: string, area?: string | null) {
+  return [state, lga, area ?? '']
+    .map((part) => normalizeName(part).toLowerCase())
+    .join('|')
+}
+
+function zoneArea(zone: ServiceZone) {
+  return zone.geo_name && zone.geo_name.toLowerCase() !== zone.lga.toLowerCase()
+    ? zone.geo_name
+    : ''
+}
+
+function findZone(state: string, lga: string, area?: string | null) {
+  const key = zoneKey(state, lga, area)
+  return zones.value.find((zone) => zoneKey(zone.state, zone.lga, zoneArea(zone)) === key)
+}
+
+const geoZoneCache = new Map<string, GeoZone[]>()
+
+async function geoZonesForState(state: string) {
+  const cacheKey = normalizeName(state).toLowerCase()
+  if (!geoZoneCache.has(cacheKey)) {
+    const params = new URLSearchParams({ state: state.trim() })
+    const response = await api<{ zones: GeoZone[] }>(`/companies/me/geo/zones?${params}`)
+    geoZoneCache.set(cacheKey, response.zones ?? [])
+  }
+  return geoZoneCache.get(cacheKey) ?? []
+}
+
+async function ensureServiceZone(state: string, lga: string, area?: string): Promise<ServiceZone> {
+  const existing = findZone(state, lga, area)
+  if (existing) return existing
+  const geoZones = await geoZonesForState(state)
+  const lgaZone = geoZones.find(
+    (zone) =>
+      !zone.parent_id &&
+      normalizeName(zone.lga).toLowerCase() === normalizeName(lga).toLowerCase(),
+  )
+  if (!lgaZone) throw new Error(`"${lga}" was not found in ${state}.`)
+  const body: Record<string, string> = { geo_zone_id: lgaZone.id }
+  if (area) body.area_name = area
+  const response = await api<{ zone: { id: string; state: string; lga: string } }>(
+    '/companies/me/service-zones',
+    { method: 'POST', body },
+  )
+  const created: ServiceZone = {
+    id: response.zone.id,
+    name: area || lgaZone.name,
+    geo_zone_id: lgaZone.id,
+    state: response.zone.state ?? state,
+    lga: response.zone.lga ?? lga,
+    geo_name: area || lgaZone.name,
+    parent_zone_id: null,
+  }
+  zones.value = [...zones.value, created]
+  return created
+}
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let inQuotes = false
+  const source = text.replace(/^\uFEFF/, '')
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i]
+    if (inQuotes) {
+      if (char === '"') {
+        if (source[i + 1] === '"') {
+          field += '"'
+          i++
+        } else {
+          inQuotes = false
+        }
+      } else {
+        field += char
+      }
+    } else if (char === '"') {
+      inQuotes = true
+    } else if (char === ',') {
+      row.push(field)
+      field = ''
+    } else if (char === '\n') {
+      row.push(field)
+      rows.push(row)
+      row = []
+      field = ''
+    } else if (char !== '\r') {
+      field += char
+    }
+  }
+  if (field !== '' || row.length) {
+    row.push(field)
+    rows.push(row)
+  }
+  return rows.filter((cells) => cells.some((cell) => cell.trim() !== ''))
+}
+
+function csvCell(value: unknown) {
+  const text = value === null || value === undefined ? '' : String(value)
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+interface ImportRow {
+  line: number
+  values: Record<string, string>
+}
+
+function readImportRows(text: string): ImportRow[] {
+  const table = parseCsv(text)
+  if (!table.length) throw new Error('The file is empty.')
+  const header = table[0]!.map((cell) => cell.trim().toLowerCase())
+  for (const required of ['type', 'state', 'lga']) {
+    if (!header.includes(required)) {
+      throw new Error(`The CSV is missing the "${required}" column. Export a file first to get the right headers.`)
+    }
+  }
+  return table.slice(1).map((cells, index) => ({
+    line: index + 2,
+    values: Object.fromEntries(header.map((key, position) => [key, normalizeName(cells[position])])),
+  }))
+}
+
+function parseFlag(value: string, fallback: boolean) {
+  const normalized = value.trim().toLowerCase()
+  if (!normalized) return fallback
+  if (['true', 'yes', 'y', '1'].includes(normalized)) return true
+  if (['false', 'no', 'n', '0'].includes(normalized)) return false
+  throw new Error(`expected true or false, got "${value}".`)
+}
+
+function parseOptionalHours(value: string, max: number) {
+  if (!value.trim()) return null
+  const hours = Number(value)
+  if (!Number.isFinite(hours) || hours < 0 || hours > max) {
+    throw new Error(`"${value}" is not a valid number of hours.`)
+  }
+  return hours
+}
+
+async function importRoute(row: ImportRow, problems: string[]): Promise<'created' | 'skipped'> {
+  const { line, values } = row
+  const fromState = values.state
+  const fromLga = values.lga
+  const fromArea = values.area
+  const toState = values.to_state
+  const toLga = values.to_lga
+  const toArea = values.to_area
+  if (!fromState || !fromLga) throw new Error('state and lga are required for the from zone.')
+  if (!toState || !toLga) throw new Error('to_state and to_lga are required for the destination zone.')
+  const priceValue = values.price ?? ''
+  if (priceValue === '') throw new Error('price is required.')
+  const price = nairaToMinor(priceValue)
+  if (price === null) throw new Error('price must be a valid amount.')
+  const extraValue = values.extra_per_kg ?? ''
+  const extra = extraValue === '' ? 0 : nairaToMinor(extraValue)
+  if (extra === null) throw new Error('extra_per_kg must be a valid amount.')
+  const includedValue = values.included_weight_kg ?? ''
+  const included = includedValue === '' ? 5 : Number(includedValue)
+  if (!Number.isFinite(included) || included < 0) {
+    throw new Error('included_weight_kg must be zero or more.')
+  }
+  const pickup = parseFlag(values.pickup ?? '', true)
+  const dropoff = parseFlag(values.dropoff ?? '', true)
+  if (!pickup && !dropoff) throw new Error('enable pickup, drop-off, or both.')
+  const pickupHours = parseOptionalHours(values.pickup_hours ?? '', 720)
+  const deliveryHours = parseOptionalHours(values.delivery_hours ?? '', 2160)
+  const status = (values.status || 'active').toLowerCase()
+  if (status !== 'active' && status !== 'inactive') {
+    throw new Error('status must be active or inactive.')
+  }
+  let branchId: string | null = null
+  const branchName = values.dropoff_branch ?? ''
+  if (branchName) {
+    const branch = branches.value.find(
+      (item) => normalizeName(item.name).toLowerCase() === branchName.toLowerCase(),
+    )
+    if (branch) branchId = branch.id
+    else problems.push(`Row ${line}: drop-off branch "${branchName}" was not found; imported without a hub.`)
+  }
+  const fromZone = await ensureServiceZone(fromState, fromLga, fromArea)
+  const toZone = await ensureServiceZone(toState, toLga, toArea)
+  const exists = routes.value.some(
+    (route) => route.from_zone_id === fromZone.id && route.to_zone_id === toZone.id,
+  )
+  if (exists) return 'skipped'
+  await api('/companies/me/zone-routes', {
+    method: 'POST',
+    body: {
+      from_zone_id: fromZone.id,
+      to_zone_id: toZone.id,
+      price_minor: price,
+      included_weight_kg: included,
+      additional_weight_fee_minor: extra,
+      pickup_available: pickup,
+      dropoff_available: dropoff,
+      estimated_pickup_hours: pickupHours,
+      estimated_delivery_hours: deliveryHours,
+      dropoff_branch_id: branchId,
+      status,
+    },
+  })
+  // Track the new lane so duplicate rows later in the same file are skipped.
+  routes.value = [
+    ...routes.value,
+    {
+      id: `import-${fromZone.id}-${toZone.id}`,
+      from_zone_id: fromZone.id,
+      from_zone_name: fromZone.name,
+      from_state: fromZone.state,
+      from_lga: fromZone.lga,
+      to_zone_id: toZone.id,
+      to_zone_name: toZone.name,
+      to_state: toZone.state,
+      to_lga: toZone.lga,
+      price_minor: price,
+      included_weight_kg: included,
+      additional_weight_fee_minor: extra,
+      pickup_available: pickup,
+      dropoff_available: dropoff,
+      estimated_pickup_hours: pickupHours,
+      estimated_delivery_hours: deliveryHours,
+      dropoff_branch_id: branchId,
+      dropoff_branch_name: null,
+      dropoff_branch_address: null,
+      status: status as 'active' | 'inactive',
+    },
+  ]
+  return 'created'
+}
+
+async function refreshCoverage() {
+  const [zonesResponse, routesResponse] = await Promise.all([
+    api<{ zones: ServiceZone[] }>('/companies/me/service-zones'),
+    api<{ routes: ZoneRoute[] }>('/companies/me/zone-routes'),
+  ])
+  zones.value = zonesResponse.zones ?? []
+  routes.value = routesResponse.routes ?? []
+  if (!routeForm.from || !zones.value.some((zone) => zone.id === routeForm.from)) {
+    routeForm.from = zones.value[0]?.id ?? ''
+  }
+  if (!routeForm.to || !zones.value.some((zone) => zone.id === routeForm.to)) {
+    routeForm.to = zones.value[0]?.id ?? ''
+  }
+}
+
+async function onImportFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  error.value = ''
+  notice.value = ''
+  let rows: ImportRow[]
+  try {
+    rows = readImportRows(await file.text())
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Could not read that CSV file.'
+    return
+  }
+  if (!rows.length) {
+    error.value = 'The CSV has no data rows.'
+    return
+  }
+  const zoneRows = rows.filter((row) => row.values.type === 'zone').length
+  const routeRows = rows.filter((row) => row.values.type === 'route').length
+  const confirmed = await confirm({
+    title: 'Import zones & routes?',
+    message: `${zoneRows} zone rows and ${routeRows} route rows from ${file.name} will be added. Existing zones and routes are skipped, not overwritten.`,
+    confirmLabel: 'Import file',
+  })
+  if (!confirmed) return
+
+  importing.value = true
+  const counts = { zonesAdded: 0, zonesSkipped: 0, routesAdded: 0, routesSkipped: 0 }
+  const problems: string[] = []
+  try {
+    for (const row of rows) {
+      const type = (row.values.type ?? '').toLowerCase()
+      if (type === 'zone') {
+        const { state, lga, area } = row.values
+        if (!state || !lga) {
+          problems.push(`Row ${row.line}: state and lga are required for a zone.`)
+          continue
+        }
+        if (findZone(state, lga, area)) {
+          counts.zonesSkipped++
+          continue
+        }
+        try {
+          await ensureServiceZone(state, lga, area)
+          counts.zonesAdded++
+        } catch (cause) {
+          problems.push(
+            `Row ${row.line}: ${cause instanceof Error ? cause.message : apiErrorMessage(cause, 'could not add that zone.')}`,
+          )
+        }
+      } else if (type === 'route') {
+        try {
+          const result = await importRoute(row, problems)
+          if (result === 'skipped') counts.routesSkipped++
+          else counts.routesAdded++
+        } catch (cause) {
+          problems.push(
+            `Row ${row.line}: ${cause instanceof Error ? cause.message : apiErrorMessage(cause, 'could not import that route.')}`,
+          )
+        }
+      } else {
+        problems.push(`Row ${row.line}: type must be "zone" or "route".`)
+      }
+    }
+    await refreshCoverage()
+    const summary = []
+    summary.push(
+      `${counts.zonesAdded} zone${counts.zonesAdded === 1 ? '' : 's'} added` +
+        (counts.zonesSkipped ? ` (${counts.zonesSkipped} already existed)` : ''),
+    )
+    summary.push(
+      `${counts.routesAdded} route${counts.routesAdded === 1 ? '' : 's'} added` +
+        (counts.routesSkipped ? ` (${counts.routesSkipped} already existed)` : ''),
+    )
+    notice.value = `Import finished: ${summary.join(' · ')}.`
+    if (problems.length) {
+      const shown = problems.slice(0, 4).join(' ')
+      error.value = `${shown}${problems.length > 4 ? ` (+${problems.length - 4} more issue${problems.length - 4 === 1 ? '' : 's'})` : ''}`
+    }
+  } catch (cause) {
+    error.value = apiErrorMessage(cause, 'Could not finish importing that file.')
+  } finally {
+    importing.value = false
+  }
+}
+
+function exportCsv() {
+  error.value = ''
+  notice.value = ''
+  const rows: string[][] = [CSV_HEADERS]
+  for (const zone of zoneOptions.value) {
+    rows.push([
+      'zone',
+      zone.state,
+      zone.lga,
+      zoneArea(zone),
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+    ])
+  }
+  for (const route of sortedRoutes.value) {
+    const from = zones.value.find((zone) => zone.id === route.from_zone_id)
+    const to = zones.value.find((zone) => zone.id === route.to_zone_id)
+    if (!from || !to) continue
+    rows.push([
+      'route',
+      from.state,
+      from.lga,
+      zoneArea(from),
+      to.state,
+      to.lga,
+      zoneArea(to),
+      minorToNaira(route.price_minor),
+      minorToNaira(route.additional_weight_fee_minor),
+      String(route.included_weight_kg),
+      route.pickup_available ? 'true' : 'false',
+      route.dropoff_available ? 'true' : 'false',
+      route.estimated_pickup_hours === null ? '' : String(route.estimated_pickup_hours),
+      route.estimated_delivery_hours === null ? '' : String(route.estimated_delivery_hours),
+      route.dropoff_branch_name ?? '',
+      route.status,
+    ])
+  }
+  const content = rows.map((row) => row.map(csvCell).join(',')).join('\r\n')
+  const blob = new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `zones-routes-${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  URL.revokeObjectURL(url)
+  notice.value = `Exported ${zoneOptions.value.length} zones and ${sortedRoutes.value.length} routes.`
 }
 
 async function load() {
@@ -384,11 +812,40 @@ onMounted(load)
         <h1 class="mt-1 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Zones & Routes</h1>
         <p class="mt-1 max-w-[640px] text-[12.5px] text-ink-900/60">
           Add the LGAs you serve, then publish a price for each direction you cover. The marketplace only matches these active routes.
+          You can also bulk-load coverage from a CSV, or export everything as a backup.
         </p>
       </div>
-      <div class="flex gap-2 text-[11px] font-semibold">
+      <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
         <span class="rounded-full border border-ink-900/10 bg-white px-3 py-1.5">{{ zones.length }} zones</span>
         <span class="rounded-full border border-ink-900/10 bg-white px-3 py-1.5">{{ activeRoutes }} active routes</span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-full border border-ink-900/12 bg-white px-3 py-1.5 text-ink-900/70 transition hover:border-ink-900/25 hover:text-ink-900 disabled:opacity-50"
+          :disabled="!canCreate || importing"
+          title="Import zones and routes from a CSV file"
+          @click="importInput?.click()"
+        >
+          <Loader2 v-if="importing" :size="13" class="animate-spin" />
+          <Upload v-else :size="13" />
+          {{ importing ? 'Importing…' : 'Import CSV' }}
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-full border border-ink-900/12 bg-white px-3 py-1.5 text-ink-900/70 transition hover:border-ink-900/25 hover:text-ink-900 disabled:opacity-50"
+          :disabled="loading"
+          title="Download your zones and routes as a CSV file"
+          @click="exportCsv"
+        >
+          <Download :size="13" />
+          Export CSV
+        </button>
+        <input
+          ref="importInput"
+          type="file"
+          accept=".csv,text/csv"
+          class="hidden"
+          @change="onImportFile"
+        />
       </div>
     </header>
 
@@ -461,7 +918,7 @@ onMounted(load)
           No zones yet. Add your first LGA to start publishing routes.
         </div>
         <ul v-else class="mt-4 space-y-2">
-          <li v-for="zone in zoneOptions" :key="zone.id" class="flex items-center justify-between gap-2 rounded-xl border border-ink-900/8 bg-canvas/60 px-3 py-2.5">
+          <li v-for="zone in visibleZones" :key="zone.id" class="flex items-center justify-between gap-2 rounded-xl border border-ink-900/8 bg-canvas/60 px-3 py-2.5">
             <div class="min-w-0">
               <p class="truncate text-[12.5px] font-semibold">{{ zone.geo_name || zone.lga }}</p>
               <p class="text-[10.5px] text-ink-900/45">
@@ -479,6 +936,17 @@ onMounted(load)
             </button>
           </li>
         </ul>
+        <button
+          v-if="hiddenZoneCount"
+          type="button"
+          class="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-ink-900/10 bg-canvas/60 px-3 py-2 text-[11.5px] font-semibold text-ink-900/60 transition hover:border-ink-900/20 hover:text-ink-900"
+          :aria-expanded="zonesExpanded"
+          @click="zonesExpanded = !zonesExpanded"
+        >
+          <ChevronUp v-if="zonesExpanded" :size="14" />
+          <ChevronDown v-else :size="14" />
+          {{ zonesExpanded ? 'Show fewer zones' : `Show all ${zoneOptions.length} zones (+${hiddenZoneCount})` }}
+        </button>
       </section>
 
       <section class="rounded-2xl border border-ink-900/10 bg-white p-4">

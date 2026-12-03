@@ -320,7 +320,8 @@ const serviceCoverage = computed(() => {
   }
   return items.slice(0, 12)
 })
-const signedIn = ref(false)
+const { user, fetchMe } = useAuth()
+const signedIn = computed(() => Boolean(user.value))
 const reviewOpen = ref(false)
 const reviewSaving = ref(false)
 const reviewError = ref('')
@@ -402,10 +403,8 @@ const accountForm = reactive({
   phone: '',
   password: '',
 })
-const { user, fetchMe } = useAuth()
+const authRequired = ref(false)
 const saving = ref(false)
-const bookingTurnstileToken = ref('')
-const bookingTurnstile = ref<{ reset: () => void } | null>(null)
 const uploading = ref(false)
 const error = ref('')
 const bookingReference = ref('')
@@ -505,6 +504,58 @@ if (prefill.senderPhone) form.senderPhone = prefill.senderPhone
 if (prefill.receiverName) form.receiverName = prefill.receiverName
 if (prefill.receiverPhone) form.receiverPhone = prefill.receiverPhone
 if (prefill.instructions) form.instructions = prefill.instructions
+
+const bookingDraftKey = computed(() => `bol-booking-draft:${slug.value}`)
+
+// Google OAuth leaves the page, so keep the package and contact details in a
+// slug-scoped draft until the customer returns or the booking is submitted.
+function httpStatus(cause: unknown) {
+  const error = cause as { statusCode?: number; status?: number; response?: { status?: number } }
+  return error?.statusCode ?? error?.status ?? error?.response?.status
+}
+
+function saveBookingDraft() {
+  if (!import.meta.client) return
+  try {
+    sessionStorage.setItem(bookingDraftKey.value, JSON.stringify({
+      form: { ...form },
+      currentStep: currentStep.value,
+    }))
+  } catch {
+    // Private browsing can reject storage; the normal form still works.
+  }
+}
+
+function restoreBookingDraft() {
+  if (!import.meta.client) return
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(bookingDraftKey.value) || 'null') as {
+      form?: Partial<typeof form>
+      currentStep?: BookingStep
+    } | null
+    if (!saved) return
+    if (saved.form) Object.assign(form, saved.form)
+    if (saved.currentStep !== undefined) currentStep.value = saved.currentStep
+  } catch {
+    // Ignore malformed drafts and start from the normal booking flow.
+  }
+}
+
+function clearBookingDraft() {
+  if (!import.meta.client) return
+  try {
+    sessionStorage.removeItem(bookingDraftKey.value)
+  } catch {
+    // Nothing else to clean up.
+  }
+}
+
+watch(signedIn, (value) => {
+  if (value && authRequired.value) {
+    authRequired.value = false
+    currentStep.value = 3
+  }
+})
 
 const routeSelected = computed(() => routes.value.find((item) => item.id === form.selectedRouteId) ?? null)
 
@@ -712,7 +763,7 @@ function nextStep() {
       error.value = 'Enter a package weight between 0.1 and 500 kg.'
       return
     }
-  } else if (currentStep.value === 2) {
+    } else if (currentStep.value === 2) {
     if (form.senderName.trim().length < 2 || form.senderPhone.trim().length < 7) {
       error.value = 'Add the sender’s name and a valid phone number.'
       return
@@ -721,7 +772,12 @@ function nextStep() {
       error.value = 'Add the receiver’s name and a valid phone number.'
       return
     }
+    if (!signedIn.value) {
+      authRequired.value = true
+      return
+    }
   }
+
   currentStep.value = Math.min(3, currentStep.value + 1) as BookingStep
 }
 
@@ -770,6 +826,11 @@ function removePhoto() {
 }
 
 async function createBooking() {
+  if (!signedIn.value) {
+    authRequired.value = true
+    error.value = ''
+    return
+  }
   error.value = ''
   saving.value = true
   try {
@@ -787,7 +848,6 @@ async function createBooking() {
       {
         baseURL: apiBase,
         method: 'POST',
-        headers: { 'X-Turnstile-Token': bookingTurnstileToken.value },
         body: {
           sender_name: form.senderName.trim(),
           sender_phone: form.senderPhone.trim(),
@@ -818,12 +878,18 @@ async function createBooking() {
     trackingUrl.value = response.booking.tracking_url
       || (trackingCode.value ? `${origin}/track/${trackingCode.value}` : '')
     bookingSavedToAccount.value = Boolean(response.booking.customer_linked)
-    accountForm.fullName = form.senderName.trim()
-    accountForm.phone = form.senderPhone.trim()
+    clearBookingDraft()
     currentStep.value = 4
+    await navigateTo(`/dashboard/customer/shipments?booking=${encodeURIComponent(response.booking.reference)}`)
+    return
   } catch (cause) {
-    bookingTurnstile.value?.reset()
-    error.value = apiErrorMessage(cause, 'Could not send this booking request. Please try again.')
+    if (httpStatus(cause) === 401) {
+      await fetchMe()
+      authRequired.value = true
+      error.value = ''
+    } else {
+      error.value = apiErrorMessage(cause, 'Could not send this booking request. Please try again.')
+    }
   } finally {
     saving.value = false
   }
@@ -869,7 +935,6 @@ async function claimBooking() {
     if (response.booking?.tracking_url) trackingUrl.value = response.booking.tracking_url
     bookingSavedToAccount.value = true
     await fetchMe()
-    signedIn.value = true
   } catch (cause) {
     registerError.value = apiErrorMessage(
       cause,
@@ -893,7 +958,10 @@ async function copyTrackingLink() {
 }
 
 onMounted(async () => {
-  signedIn.value = Boolean(await fetchMe())
+  restoreBookingDraft()
+  // The shared session may already be hydrated from the dashboard, so do not
+  // reset it to signed-out just because this public page mounts.
+  if (!user.value) await fetchMe()
 })
 
 const bookingCode = computed(() => bookingReference.value
@@ -1477,6 +1545,26 @@ const bookingCode = computed(() => bookingReference.value
                   <label class="block"><span class="mb-1 block text-[10px] font-semibold text-slate-600">Phone number</span><input v-model="form.receiverPhone" maxlength="30" type="tel" placeholder="+234 800 000 0000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] outline-none focus:border-[var(--booking-primary)]" /></label>
                 </section>
               </div>
+
+              <div v-if="authRequired && !signedIn" class="mt-5 rounded-2xl border border-brand-200 bg-brand-50/50 p-3.5 sm:p-4 dark:border-brand-400/20 dark:bg-brand-400/5">
+                <p class="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-brand-700 uppercase dark:text-brand-200">
+                  <UserRound :size="13" /> Account required
+                </p>
+                <h3 class="mt-1.5 text-[14px] font-bold">Continue with Google</h3>
+                <p class="mt-1 text-[10.5px] leading-5 text-slate-500">
+                  Sign in or create your BOL account with Google to finish this booking. Your route and package details are kept.
+                </p>
+                <div class="mt-3" @click.capture="saveBookingDraft">
+                  <GoogleAuthButton
+                    intent="customer"
+                    :next="route.fullPath"
+                    label="Continue with Google"
+                  />
+                </div>
+                <p class="mt-2 text-center text-[9.5px] leading-4 text-slate-400">
+                  New to BOL? Your account is created automatically.
+                </p>
+              </div>
             </div>
 
             <div v-else-if="currentStep === 3 && !bookingReference" class="booking-panel rounded-3xl border p-4 sm:p-6">
@@ -1486,6 +1574,25 @@ const bookingCode = computed(() => bookingReference.value
                   <div><h2 class="text-[16px] font-bold tracking-tight">Everything look right?</h2><p class="mt-1 text-[11.5px] text-slate-500">Review your details before sending this booking request.</p></div>
                 </div>
                 <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold tracking-wide text-slate-500 uppercase sm:inline dark:bg-white/10 dark:text-slate-300">Step 4 of 5</span>
+              </div>
+              <div v-if="authRequired && !signedIn" class="mt-4 rounded-2xl border border-brand-200 bg-brand-50/50 p-3.5 sm:p-4 dark:border-brand-400/20 dark:bg-brand-400/5">
+                <p class="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-brand-700 uppercase dark:text-brand-200">
+                  <UserRound :size="13" /> Account required
+                </p>
+                <h3 class="mt-1.5 text-[14px] font-bold">Continue with Google</h3>
+                <p class="mt-1 text-[10.5px] leading-5 text-slate-500">
+                  Sign in or create your BOL account with Google to send this booking. Your review details are kept.
+                </p>
+                <div class="mt-3" @click.capture="saveBookingDraft">
+                  <GoogleAuthButton
+                    intent="customer"
+                    :next="route.fullPath"
+                    label="Continue with Google"
+                  />
+                </div>
+                <p class="mt-2 text-center text-[9.5px] leading-4 text-slate-400">
+                  New to BOL? Your account is created automatically.
+                </p>
               </div>
               <div class="mt-5 space-y-3">
                 <section class="rounded-2xl border border-brand-200/60 bg-gradient-to-br from-brand-50 to-brand-50/60 p-3.5 dark:border-brand-400/20 dark:from-brand-400/10 dark:to-brand-400/5">
@@ -1551,7 +1658,7 @@ const bookingCode = computed(() => bookingReference.value
 
               <div class="relative mt-6 grid gap-3 text-left md:grid-cols-2">
                 <section
-                  v-if="!bookingSavedToAccount"
+                  v-if="!bookingSavedToAccount && signedIn"
                   class="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-sm dark:border-white/10 dark:bg-white/5"
                 >
                   <p class="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-success-700 uppercase dark:text-success-200">
@@ -1571,7 +1678,6 @@ const bookingCode = computed(() => bookingReference.value
                   </p>
 
                   <button
-                    v-if="signedIn"
                     type="button"
                     :disabled="registering"
                     class="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-[11px] font-bold text-white disabled:opacity-60"
@@ -1582,53 +1688,6 @@ const bookingCode = computed(() => bookingReference.value
                     <UserPlus v-else :size="13" />
                     {{ registering ? 'Saving…' : 'Save to my account' }}
                   </button>
-                  <form v-else class="mt-3 space-y-2" @submit.prevent="claimBooking">
-                    <input
-                      v-model="accountForm.fullName"
-                      required
-                      maxlength="120"
-                      autocomplete="name"
-                      placeholder="Full name"
-                      class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] outline-none focus:border-[var(--booking-primary)]"
-                    />
-                    <input
-                      v-model="accountForm.email"
-                      required
-                      type="email"
-                      maxlength="254"
-                      autocomplete="email"
-                      placeholder="Email address"
-                      class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] outline-none focus:border-[var(--booking-primary)]"
-                    />
-                    <input
-                      v-model="accountForm.phone"
-                      type="tel"
-                      maxlength="30"
-                      autocomplete="tel"
-                      placeholder="Phone number (optional)"
-                      class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] outline-none focus:border-[var(--booking-primary)]"
-                    />
-                    <input
-                      v-model="accountForm.password"
-                      required
-                      type="password"
-                      minlength="8"
-                      maxlength="128"
-                      autocomplete="new-password"
-                      placeholder="Password (8+ characters)"
-                      class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] outline-none focus:border-[var(--booking-primary)]"
-                    />
-                    <button
-                      type="submit"
-                      :disabled="registering"
-                      class="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-[11px] font-bold text-white disabled:opacity-60"
-                      :style="{ backgroundColor: primary }"
-                    >
-                      <Loader2 v-if="registering" :size="13" class="animate-spin" />
-                      <UserPlus v-else :size="13" />
-                      {{ registering ? 'Creating account…' : 'Create account & save booking' }}
-                    </button>
-                  </form>
                   <p class="mt-2 text-[9.5px] text-slate-400">You can skip this and still track the parcel with the link beside it.</p>
                 </section>
 
@@ -1689,14 +1748,6 @@ const bookingCode = computed(() => bookingReference.value
               <p class="relative mt-4 text-center text-[10px] text-slate-400">
                 Keep the reference or tracking link handy if you contact the provider.
               </p>
-            </div>
-
-            <div v-if="currentStep === 3" class="mt-4">
-              <TurnstileWidget
-                ref="bookingTurnstile"
-                v-model="bookingTurnstileToken"
-                action="public_booking"
-              />
             </div>
 
             <div v-if="currentStep < 4" class="mt-4 flex items-center justify-between gap-3">

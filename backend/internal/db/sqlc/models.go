@@ -45,6 +45,27 @@ type BookingPage struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
+type BookingPayment struct {
+	ID                    uuid.UUID  `json:"id"`
+	DeliveryID            uuid.UUID  `json:"delivery_id"`
+	CompanyID             uuid.UUID  `json:"company_id"`
+	CustomerID            *uuid.UUID `json:"customer_id"`
+	Reference             string     `json:"reference"`
+	Provider              string     `json:"provider"`
+	AmountMinor           int64      `json:"amount_minor"`
+	Currency              string     `json:"currency"`
+	Status                string     `json:"status"`
+	CheckoutUrl           *string    `json:"checkout_url"`
+	ProviderOrderID       *string    `json:"provider_order_id"`
+	ProviderTransactionID *string    `json:"provider_transaction_id"`
+	FailureReason         *string    `json:"failure_reason"`
+	Metadata              []byte     `json:"metadata"`
+	PaidAt                *time.Time `json:"paid_at"`
+	VerifiedAt            *time.Time `json:"verified_at"`
+	CreatedAt             time.Time  `json:"created_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
+}
+
 type Branch struct {
 	ID              uuid.UUID   `json:"id"`
 	CompanyID       uuid.UUID   `json:"company_id"`
@@ -268,45 +289,72 @@ type CustomerSavedQuote struct {
 }
 
 type Delivery struct {
-	ID                     uuid.UUID      `json:"id"`
-	CompanyID              uuid.UUID      `json:"company_id"`
-	SenderName             string         `json:"sender_name"`
-	SenderPhone            string         `json:"sender_phone"`
-	ReceiverName           string         `json:"receiver_name"`
-	ReceiverPhone          string         `json:"receiver_phone"`
-	PickupAddress          string         `json:"pickup_address"`
-	DropoffAddress         string         `json:"dropoff_address"`
-	ItemDescription        string         `json:"item_description"`
-	DeclaredValueMinor     int64          `json:"declared_value_minor"`
-	DeliveryPriceMinor     int64          `json:"delivery_price_minor"`
-	Payer                  string         `json:"payer"`
-	IsPaid                 bool           `json:"is_paid"`
-	PaymentMethod          *string        `json:"payment_method"`
-	AssignedDriverID       *uuid.UUID     `json:"assigned_driver_id"`
-	Status                 string         `json:"status"`
-	CreatedBy              *uuid.UUID     `json:"created_by"`
-	CreatedAt              time.Time      `json:"created_at"`
-	UpdatedAt              time.Time      `json:"updated_at"`
-	PackageCategory        string         `json:"package_category"`
-	WeightKg               pgtype.Numeric `json:"weight_kg"`
-	AdditionalInstructions string         `json:"additional_instructions"`
-	PackagePhotoUrl        *string        `json:"package_photo_url"`
-	PickupLatitude         pgtype.Numeric `json:"pickup_latitude"`
-	PickupLongitude        pgtype.Numeric `json:"pickup_longitude"`
-	DropoffLatitude        pgtype.Numeric `json:"dropoff_latitude"`
-	DropoffLongitude       pgtype.Numeric `json:"dropoff_longitude"`
-	SelectedRouteID        *uuid.UUID     `json:"selected_route_id"`
-	PriceIsEstimate        bool           `json:"price_is_estimate"`
-	BookingSource          string         `json:"booking_source"`
-	DeliverySpeed          string         `json:"delivery_speed"`
-	DistanceKm             pgtype.Numeric `json:"distance_km"`
-	RequestStatus          string         `json:"request_status"`
-	TrackingCode           *string        `json:"tracking_code"`
-	RiderLinkToken         *string        `json:"rider_link_token"`
-	DeclinedAt             *time.Time     `json:"declined_at"`
-	AcceptedAt             *time.Time     `json:"accepted_at"`
-	CustomerID             *uuid.UUID     `json:"customer_id"`
-	PaidAt                 *time.Time     `json:"paid_at"`
+	ID                       uuid.UUID      `json:"id"`
+	CompanyID                uuid.UUID      `json:"company_id"`
+	SenderName               string         `json:"sender_name"`
+	SenderPhone              string         `json:"sender_phone"`
+	ReceiverName             string         `json:"receiver_name"`
+	ReceiverPhone            string         `json:"receiver_phone"`
+	PickupAddress            string         `json:"pickup_address"`
+	DropoffAddress           string         `json:"dropoff_address"`
+	ItemDescription          string         `json:"item_description"`
+	DeclaredValueMinor       int64          `json:"declared_value_minor"`
+	DeliveryPriceMinor       int64          `json:"delivery_price_minor"`
+	Payer                    string         `json:"payer"`
+	IsPaid                   bool           `json:"is_paid"`
+	PaymentMethod            *string        `json:"payment_method"`
+	AssignedDriverID         *uuid.UUID     `json:"assigned_driver_id"`
+	Status                   string         `json:"status"`
+	CreatedBy                *uuid.UUID     `json:"created_by"`
+	CreatedAt                time.Time      `json:"created_at"`
+	UpdatedAt                time.Time      `json:"updated_at"`
+	PackageCategory          string         `json:"package_category"`
+	WeightKg                 pgtype.Numeric `json:"weight_kg"`
+	AdditionalInstructions   string         `json:"additional_instructions"`
+	PackagePhotoUrl          *string        `json:"package_photo_url"`
+	PickupLatitude           pgtype.Numeric `json:"pickup_latitude"`
+	PickupLongitude          pgtype.Numeric `json:"pickup_longitude"`
+	DropoffLatitude          pgtype.Numeric `json:"dropoff_latitude"`
+	DropoffLongitude         pgtype.Numeric `json:"dropoff_longitude"`
+	SelectedRouteID          *uuid.UUID     `json:"selected_route_id"`
+	PriceIsEstimate          bool           `json:"price_is_estimate"`
+	BookingSource            string         `json:"booking_source"`
+	DeliverySpeed            string         `json:"delivery_speed"`
+	DistanceKm               pgtype.Numeric `json:"distance_km"`
+	RequestStatus            string         `json:"request_status"`
+	TrackingCode             *string        `json:"tracking_code"`
+	RiderLinkToken           *string        `json:"rider_link_token"`
+	DeclinedAt               *time.Time     `json:"declined_at"`
+	AcceptedAt               *time.Time     `json:"accepted_at"`
+	CustomerID               *uuid.UUID     `json:"customer_id"`
+	PaidAt                   *time.Time     `json:"paid_at"`
+	OriginalPriceMinor       int64          `json:"original_price_minor"`
+	RevisedPriceMinor        pgtype.Int8    `json:"revised_price_minor"`
+	QuoteNote                *string        `json:"quote_note"`
+	QuoteProposedAt          *time.Time     `json:"quote_proposed_at"`
+	QuoteAcceptedAt          *time.Time     `json:"quote_accepted_at"`
+	ProviderResponseDeadline *time.Time     `json:"provider_response_deadline"`
+	PaymentDeadline          *time.Time     `json:"payment_deadline"`
+	PaymentReference         *string        `json:"payment_reference"`
+	PaymentProvider          *string        `json:"payment_provider"`
+	PaymentStatus            string         `json:"payment_status"`
+	PaymentVerifiedAt        *time.Time     `json:"payment_verified_at"`
+	ReceiptNumber            *string        `json:"receipt_number"`
+	ReceiptToken             *string        `json:"receipt_token"`
+	ReceiptIssuedAt          *time.Time     `json:"receipt_issued_at"`
+	DeliveryCodeHash         *string        `json:"delivery_code_hash"`
+	DeliveryCodeExpiresAt    *time.Time     `json:"delivery_code_expires_at"`
+	DeliveryCodeAttempts     int32          `json:"delivery_code_attempts"`
+	DeliveryCodeUsedAt       *time.Time     `json:"delivery_code_used_at"`
+	DeliveryCodeSentAt       *time.Time     `json:"delivery_code_sent_at"`
+	DeliveryVerifiedAt       *time.Time     `json:"delivery_verified_at"`
+	DeliveredAt              *time.Time     `json:"delivered_at"`
+	ProofOfDeliveryUrl       *string        `json:"proof_of_delivery_url"`
+	RecipientConfirmedName   *string        `json:"recipient_confirmed_name"`
+	CommissionMinor          int64          `json:"commission_minor"`
+	ProviderAmountMinor      int64          `json:"provider_amount_minor"`
+	DisputedAt               *time.Time     `json:"disputed_at"`
+	RefundedAt               *time.Time     `json:"refunded_at"`
 }
 
 type DeliveryIssue struct {
@@ -355,18 +403,26 @@ type DriverProfile struct {
 }
 
 type EmailJob struct {
-	ID          uuid.UUID  `json:"id"`
-	UserID      uuid.UUID  `json:"user_id"`
-	CompanyID   *uuid.UUID `json:"company_id"`
-	Kind        string     `json:"kind"`
-	Sequence    int16      `json:"sequence"`
-	Status      string     `json:"status"`
-	ScheduledAt time.Time  `json:"scheduled_at"`
-	ClaimedAt   *time.Time `json:"claimed_at"`
-	SentAt      *time.Time `json:"sent_at"`
-	Attempts    int16      `json:"attempts"`
-	LastError   *string    `json:"last_error"`
-	CreatedAt   time.Time  `json:"created_at"`
+	ID                uuid.UUID  `json:"id"`
+	Kind              string     `json:"kind"`
+	ToEmail           string     `json:"to_email"`
+	Subject           string     `json:"subject"`
+	Body              string     `json:"body"`
+	FromEmail         string     `json:"from_email"`
+	FromName          string     `json:"from_name"`
+	ReplyTo           *string    `json:"reply_to"`
+	Status            string     `json:"status"`
+	Attempts          int16      `json:"attempts"`
+	MaxAttempts       int16      `json:"max_attempts"`
+	NextAttemptAt     time.Time  `json:"next_attempt_at"`
+	LeaseExpiresAt    *time.Time `json:"lease_expires_at"`
+	IdempotencyKey    string     `json:"idempotency_key"`
+	ProviderMessageID *string    `json:"provider_message_id"`
+	LastError         *string    `json:"last_error"`
+	SentAt            *time.Time `json:"sent_at"`
+	DeliveredAt       *time.Time `json:"delivered_at"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
 }
 
 type EmailVerification struct {
@@ -505,6 +561,35 @@ type PasswordReset struct {
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
+type PaymentRefund struct {
+	ID                uuid.UUID  `json:"id"`
+	PaymentID         uuid.UUID  `json:"payment_id"`
+	DeliveryID        uuid.UUID  `json:"delivery_id"`
+	AmountMinor       int64      `json:"amount_minor"`
+	Currency          string     `json:"currency"`
+	Reason            string     `json:"reason"`
+	Status            string     `json:"status"`
+	ProviderReference *string    `json:"provider_reference"`
+	RequestedBy       *uuid.UUID `json:"requested_by"`
+	FailureReason     *string    `json:"failure_reason"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+}
+
+type PayoutBatch struct {
+	ID            uuid.UUID   `json:"id"`
+	BusinessDate  pgtype.Date `json:"business_date"`
+	Status        string      `json:"status"`
+	ProviderCount int32       `json:"provider_count"`
+	TotalMinor    int64       `json:"total_minor"`
+	Currency      string      `json:"currency"`
+	StartedAt     *time.Time  `json:"started_at"`
+	CompletedAt   *time.Time  `json:"completed_at"`
+	FailureReason *string     `json:"failure_reason"`
+	CreatedAt     time.Time   `json:"created_at"`
+	UpdatedAt     time.Time   `json:"updated_at"`
+}
+
 type Permission struct {
 	ID          uuid.UUID `json:"id"`
 	Key         string    `json:"key"`
@@ -529,6 +614,70 @@ type PricingZoneRate struct {
 	EstimatedPickupHours     pgtype.Numeric `json:"estimated_pickup_hours"`
 	EstimatedDeliveryHours   pgtype.Numeric `json:"estimated_delivery_hours"`
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+}
+
+type ProviderLedgerEntry struct {
+	ID               uuid.UUID  `json:"id"`
+	CompanyID        uuid.UUID  `json:"company_id"`
+	DeliveryID       uuid.UUID  `json:"delivery_id"`
+	PaymentID        uuid.UUID  `json:"payment_id"`
+	BookingReference string     `json:"booking_reference"`
+	PaymentReference string     `json:"payment_reference"`
+	GrossMinor       int64      `json:"gross_minor"`
+	CommissionMinor  int64      `json:"commission_minor"`
+	NetMinor         int64      `json:"net_minor"`
+	Currency         string     `json:"currency"`
+	Status           string     `json:"status"`
+	AvailableAt      *time.Time `json:"available_at"`
+	PayoutID         *uuid.UUID `json:"payout_id"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+}
+
+type ProviderPayout struct {
+	ID                 uuid.UUID  `json:"id"`
+	BatchID            uuid.UUID  `json:"batch_id"`
+	CompanyID          uuid.UUID  `json:"company_id"`
+	AmountMinor        int64      `json:"amount_minor"`
+	Currency           string     `json:"currency"`
+	Status             string     `json:"status"`
+	Reference          string     `json:"reference"`
+	ProviderTransferID *string    `json:"provider_transfer_id"`
+	BankCode           string     `json:"bank_code"`
+	BankName           string     `json:"bank_name"`
+	AccountNumber      string     `json:"account_number"`
+	AccountName        string     `json:"account_name"`
+	FailureReason      *string    `json:"failure_reason"`
+	RequestedAt        *time.Time `json:"requested_at"`
+	CompletedAt        *time.Time `json:"completed_at"`
+	LastCheckedAt      *time.Time `json:"last_checked_at"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+}
+
+type ProviderPayoutAccount struct {
+	CompanyID          uuid.UUID  `json:"company_id"`
+	BankCode           string     `json:"bank_code"`
+	BankName           string     `json:"bank_name"`
+	AccountNumber      string     `json:"account_number"`
+	AccountName        string     `json:"account_name"`
+	VerifiedAt         time.Time  `json:"verified_at"`
+	VerificationSource string     `json:"verification_source"`
+	UpdatedBy          *uuid.UUID `json:"updated_by"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+}
+
+type ProviderRecovery struct {
+	ID          uuid.UUID `json:"id"`
+	CompanyID   uuid.UUID `json:"company_id"`
+	DeliveryID  uuid.UUID `json:"delivery_id"`
+	RefundID    uuid.UUID `json:"refund_id"`
+	AmountMinor int64     `json:"amount_minor"`
+	Status      string    `json:"status"`
+	Note        *string   `json:"note"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 type RefreshToken struct {

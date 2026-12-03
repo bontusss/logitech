@@ -57,7 +57,7 @@ interface Delivery {
   booking_source?: 'dashboard' | 'booking_page'
   delivery_speed?: 'standard' | 'express' | 'same_day'
   distance_km?: number
-  status: 'requested' | 'created' | 'assigned' | 'picked_up' | 'in_transit' | 'delivered' | 'cancelled'
+  status: 'requested' | 'created' | 'assigned' | 'picked_up' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'delivery_failed' | 'returned' | 'cancelled'
   created_at: string
   tracking_code?: string | null
   tracking_url?: string | null
@@ -77,11 +77,11 @@ interface BookingRequest {
   dropoff_address: string
   item_description: string
   delivery_price_minor: number
-  request_status: 'pending' | 'accepted' | 'declined'
+  request_status: 'pending' | 'revised' | 'awaiting_payment' | 'confirmed' | 'accepted' | 'declined' | 'expired' | 'cancelled'
 }
 
 const { api } = useApi()
-const { detail, load, can } = useWorkspace()
+const { detail, load, can, notify } = useWorkspace()
 
 const activeTab = ref<DeliveryTab>('dispatch')
 const dispatchStage = ref<DispatchStage>('inbox')
@@ -239,6 +239,31 @@ async function reassignDriver(delivery: Delivery, driverId: string) {
     await api(`/companies/me/deliveries/${delivery.id}/driver`, { method: 'PUT', body: { driver_id: driverId || null } })
     await fetchDeliveries()
   } catch (err) { error.value = apiErrorMessage(err, 'Could not update the assigned driver.') }
+}
+
+const verifyCode = ref('')
+const verifyBusyId = ref('')
+
+async function verifyDelivery(delivery: Delivery) {
+  if (!/^\d{6}$/.test(verifyCode.value)) {
+    error.value = 'Enter the six-digit code from the receiver.'
+    return
+  }
+  verifyBusyId.value = delivery.id
+  error.value = ''
+  try {
+    await api(`/companies/me/deliveries/${delivery.id}/verify-delivery`, {
+      method: 'POST',
+      body: { code: verifyCode.value },
+    })
+    verifyCode.value = ''
+    notify('Delivery verified and completed.')
+    await fetchDeliveries()
+  } catch (err) {
+    error.value = apiErrorMessage(err, 'Could not verify that delivery code.')
+  } finally {
+    verifyBusyId.value = ''
+  }
 }
 
 async function updateDeliveryStatus(delivery: Delivery, status: Delivery['status']) {
@@ -692,7 +717,7 @@ function paymentLabel(delivery: Delivery) {
               <option v-for="driver in availableDrivers" :key="driver.id" :value="driver.id">{{ driver.full_name }} · {{ driver.vehicle_plate }}</option>
             </select>
             <select :value="delivery.status" :disabled="!can('shipments.update')" class="rounded-lg border border-ink-900/10 bg-white px-2.5 py-2 text-[10.5px]" @change="updateDeliveryStatus(delivery, ($event.target as HTMLSelectElement).value as Delivery['status'])">
-              <option value="created">Created</option><option value="assigned">Assigned</option><option value="picked_up">Picked up</option><option value="in_transit">In transit</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option>
+              <option value="created">Created</option><option value="assigned">Assigned</option><option value="picked_up">Picked up</option><option value="in_transit">In transit</option><option value="out_for_delivery">Out for delivery</option><option value="delivery_failed">Delivery failed</option><option value="returned">Returned</option><option value="cancelled">Cancelled</option>
             </select>
             <a :href="whatsappHref(delivery.sender_phone, `Hello ${delivery.sender_name}, here is an update for your delivery ${deliveryReference(delivery.id)}.`)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg border border-success-200 px-2.5 py-2 text-[10.5px] font-semibold text-success-700"><MessageCircle :size="12" />Sender</a>
             <a :href="whatsappHref(delivery.receiver_phone, `Hello ${delivery.receiver_name}, here is an update for your delivery ${deliveryReference(delivery.id)}.`)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg border border-success-200 px-2.5 py-2 text-[10.5px] font-semibold text-success-700"><MessageCircle :size="12" />Receiver</a>
@@ -725,6 +750,17 @@ function paymentLabel(delivery: Delivery) {
               >
                 <ExternalLink :size="10" /> Open
               </a>
+            </div>
+          </div>
+          <div v-if="['picked_up', 'in_transit', 'out_for_delivery'].includes(delivery.status)" class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+            <p class="text-[10.5px] font-semibold text-emerald-800">Verify delivery with receiver code</p>
+            <p class="mt-0.5 text-[10px] text-emerald-700/70">The receiver has a six-digit code. Enter it here to complete the delivery and release your earnings.</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <input v-model="verifyCode" maxlength="6" inputmode="numeric" placeholder="000000" class="w-28 rounded-lg border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[12px] tracking-[0.2em]" />
+              <button type="button" :disabled="verifyBusyId === delivery.id" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" @click="verifyDelivery(delivery)">
+                <Loader2 v-if="verifyBusyId === delivery.id" :size="12" class="animate-spin" />
+                Verify & complete
+              </button>
             </div>
           </div>
           <div v-if="detailOpenId===delivery.id" class="mt-3 rounded-xl border border-ink-900/8 bg-canvas p-3">

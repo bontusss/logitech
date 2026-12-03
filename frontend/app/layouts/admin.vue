@@ -25,7 +25,7 @@ const initials = computed(() => {
 <template>
   <div class="admin-shell min-h-dvh text-ink-900">
     <header class="app-topbar sticky top-0 z-30 border-b backdrop-blur-xl">
-      <div class="mx-auto flex h-16 max-w-[1180px] items-center gap-3 px-4 sm:px-6">
+      <div class="mx-auto flex min-h-16 max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
         <NuxtLink to="/admin" class="rounded-lg" aria-label="BOL platform administration">
           <AppLogo :size="32" />
         </NuxtLink>
@@ -34,7 +34,7 @@ const initials = computed(() => {
           Platform admin
         </span>
 
-        <nav class="ml-2 flex items-center gap-1">
+        <nav class="order-3 flex w-full items-center gap-1 sm:order-none sm:ml-2 sm:w-auto">
           <NuxtLink
             to="/admin"
             class="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition"
@@ -48,6 +48,13 @@ const initials = computed(() => {
             :class="route.path.startsWith('/admin/businesses') ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
           >
             Businesses
+          </NuxtLink>
+          <NuxtLink
+            to="/admin/settlements"
+            class="rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition"
+            :class="route.path === '/admin/settlements' ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
+          >
+            Settlements
           </NuxtLink>
           <NuxtLink
             to="/admin/emails"

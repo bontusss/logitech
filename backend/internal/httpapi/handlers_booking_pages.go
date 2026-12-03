@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -17,7 +18,6 @@ import (
 	"github.com/bol-platform/backend/internal/files"
 	"github.com/bol-platform/backend/internal/service"
 	"github.com/bol-platform/backend/internal/storage"
-	"github.com/bol-platform/backend/internal/turnstile"
 )
 
 var bookingPageSlugPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$`)
@@ -461,9 +461,8 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_booking", "Check the package, route and contact details.")
 		return
 	}
-	if !a.requireHuman(c, turnstile.ActionPublicBooking) {
-		return
-	}
+	// This endpoint already requires a signed-in customer, so a Turnstile
+	// challenge adds friction without protecting an anonymous action.
 	if req.DeclaredValueMinor > 10_000_000_000_00 {
 		fail(c, http.StatusBadRequest, "invalid_item_value", "The item value is too large.")
 		return
@@ -610,12 +609,14 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	}
 	trackingCode = "TRK-" + strings.ToUpper(trackingCode[:12])
 
-	var customerID *uuid.UUID
-	var customer *db.User
-	if user, ok := currentUser(c); ok {
-		customerID = &user.ID
-		customer = &user
+	// Registration is part of the booking flow: a booking is never persisted
+	// for an anonymous visitor, and the customer account owns it immediately.
+	customer, ok := currentUser(c)
+	if !ok {
+		fail(c, http.StatusUnauthorized, "sign_in_required", "Create an account or sign in to complete this booking.")
+		return
 	}
+	customerID := &customer.ID
 
 	delivery, err := a.svc.Q.CreatePublicBookingDelivery(c.Request.Context(), db.CreatePublicBookingDeliveryParams{
 		CompanyID:              page.CompanyID,
@@ -651,6 +652,20 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
+	// Snapshot the listed price and start the provider response clock.
+	_, err = a.svc.DB.Exec(c.Request.Context(), `
+		UPDATE deliveries
+		SET original_price_minor = $2,
+		    provider_amount_minor = $2,
+		    provider_response_deadline = now() + $3::interval,
+		    payment_status = 'unpaid',
+		    updated_at = now()
+		WHERE id = $1`, delivery.ID, delivery.DeliveryPriceMinor,
+		fmt.Sprintf("%d seconds", int(a.cfg.ProviderResponseTTL.Seconds())))
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
 	a.svc.Audit(c.Request.Context(), service.AuditEntry{
 		CompanyID:  &page.CompanyID,
 		Action:     "company.booking_requested",
@@ -660,9 +675,7 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		IP:         c.ClientIP(),
 		UserAgent:  c.Request.UserAgent(),
 	})
-	if customer != nil {
-		a.notifyBookingCreated(c.Request.Context(), customer.ID, customer.Email, stringValue(customer.Phone), customer.FullName, page.PublicName, delivery, page.Currency)
-	}
+	a.notifyBookingCreated(c.Request.Context(), customer.ID, customer.Email, stringValue(customer.Phone), customer.FullName, page.PublicName, delivery, page.Currency)
 	a.notifyProviderBookingRequest(c.Request.Context(), page.BusinessEmail, page.PublicName, delivery, page.Currency)
 	booking := gin.H{
 		"reference":            delivery.ID,
