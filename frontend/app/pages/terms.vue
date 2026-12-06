@@ -272,6 +272,33 @@ const prohibitedItems = [
       </p>
     </section>
 
+    <section id="founding-partners" class="scroll-mt-24">
+      <h2>9A. Founding partners</h2>
+      <p>
+        The first 20 logistics businesses approved on BOL in Abia State become founding partners.
+        Other states may get their own founding partner offer later; it will be listed here.
+      </p>
+      <h3>What founding partners get</h3>
+      <ul>
+        <li>No commission on bookings BOL brings you for 3 months, counted from your first completed booking.</li>
+        <li>10% commission for the rest of your first year on BOL.</li>
+        <li>12% commission after that, for as long as you stay on BOL. The normal rate is 15%.</li>
+        <li>You show before non-founding companies on routes you cover. Where several founding partners cover the same route, the order changes on each search so everyone gets a fair turn.</li>
+        <li>A founding partner badge on your BOL profile.</li>
+      </ul>
+      <h3>When BOL can remove the badge and the rates</h3>
+      <ul>
+        <li>No booking completed on BOL for 60 days in a row.</li>
+        <li>Charging a customer more than the price shown on BOL, or asking for money outside BOL. If a price needs to change, change it on BOL so the customer can accept it.</li>
+        <li>Taking customers who found you on BOL off BOL.</li>
+        <li>Repeated complaints that are not resolved.</li>
+      </ul>
+      <p>
+        If we remove it, we will tell you why on WhatsApp or email first. From then on the normal
+        rate applies, and the spot can go to another business.
+      </p>
+    </section>
+
     <section>
       <h2>10. Delivery, risk and claims</h2>
       <p>
