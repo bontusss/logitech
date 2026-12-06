@@ -257,9 +257,16 @@ const prohibitedItems = [
       <h2>9. Payments and refunds</h2>
       <h3>9.1 Delivery payments</h3>
       <p>
-        The delivery fee is set by the provider and paid to the provider. BOL does not hold shipment
-        funds, act as escrow or guarantee a provider’s payment terms. Where a provider records a cash,
-        POS or bank-transfer payment, that record and its receipt appear against the shipment.
+        The delivery fee is set by the provider. When you pay on BOL, your payment is collected
+        through our payment partner, Paystack. BOL keeps its commission and pays the rest into the
+        provider’s bank account, usually by 6pm on the day the delivery is completed. Until then the
+        money is held with our payment partner, not by the provider.
+      </p>
+      <p>
+        If you pay a provider directly (cash, POS or bank transfer), that payment is between you and
+        the provider. The provider can record it against the shipment so both of you have the record.
+        Always pay on BOL or as the booking shows. Never pay a rider or any person who asks for money
+        outside BOL.
       </p>
 
       <h3>9.2 Refunds</h3>

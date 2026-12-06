@@ -28,9 +28,9 @@ useSeoMeta({
   ogDescription: 'Be one of the first 20 logistics businesses on BOL in Abia.',
 })
 
-// Placeholder until the backend can count founding partners by itself.
+// Update by hand until the backend can count founding partners by itself.
 const foundingSpots = 20
-const foundingTaken = 7
+const foundingTaken = 0
 const spotsLeft = foundingSpots - foundingTaken
 
 const lifeToday = [
