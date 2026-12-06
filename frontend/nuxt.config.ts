@@ -61,10 +61,11 @@ export default defineNuxtConfig({
       // Booking page or contact form for logistics businesses.
       demoUrl: process.env.NUXT_PUBLIC_DEMO_URL ?? '/book-demo',
       // Full click-to-chat URL (https://wa.me/<number>) once a number is confirmed.
-      whatsappUrl: process.env.NUXT_PUBLIC_WHATSAPP_URL ?? '',
+      whatsappUrl: process.env.NUXT_PUBLIC_WHATSAPP_URL ?? 'https://wa.me/2348061977760',
       // Social pages for the footer. Leave empty until each page exists;
       // the footer shows an empty one as a plain label instead of a link.
-      socialWhatsappChannel: process.env.NUXT_PUBLIC_SOCIAL_WHATSAPP_CHANNEL ?? '',
+      socialWhatsappChannel:
+        process.env.NUXT_PUBLIC_SOCIAL_WHATSAPP_CHANNEL ?? 'https://whatsapp.com/channel/0029Vb9PAylAzNbsZGvxgS01',
       socialInstagram: process.env.NUXT_PUBLIC_SOCIAL_INSTAGRAM ?? '',
       socialTiktok: process.env.NUXT_PUBLIC_SOCIAL_TIKTOK ?? '',
       socialFacebook: process.env.NUXT_PUBLIC_SOCIAL_FACEBOOK ?? '',

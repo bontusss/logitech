@@ -147,7 +147,7 @@ function setPlace(value: BookingLocation | null) {
   <div class="rounded-2xl border border-ink-900/10 bg-canvas/50 p-3" style="--booking-primary: #ff7a00; --booking-primary-soft: rgba(255, 122, 0, 0.12)">
     <p class="mb-2.5 text-[11.5px] font-semibold text-ink-900">{{ label }}</p>
 
-    <div class="grid grid-cols-2 gap-2">
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
       <label>
         <span :class="labelClass">State</span>
         <select
@@ -162,7 +162,7 @@ function setPlace(value: BookingLocation | null) {
         </select>
       </label>
       <label>
-        <span :class="labelClass">Zone / LGA</span>
+        <span :class="labelClass">LGA</span>
         <select
           :value="modelValue.lgaKey"
           :class="fieldClass"

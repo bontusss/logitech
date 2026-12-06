@@ -52,12 +52,12 @@ const inputClass =
   <section id="routes" class="scroll-mt-24 border-t border-ink-900/10 bg-surface">
     <div class="mx-auto grid max-w-[1200px] gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
       <div class="max-lg:text-center">
-        <SectionEyebrow label="Not sure who goes there?" />
+        <SectionEyebrow label="For regular senders" />
         <h2 class="mt-4 text-[clamp(1.8rem,3.6vw,2.6rem)] leading-[1.08] font-semibold tracking-[-0.035em] text-balance">
           Do you send to the same places every week?
         </h2>
         <p class="mt-4 text-[16px] leading-[1.7] text-ink-900/65">
-          Tell us where. We’ll find logistics companies that go there and keep you updated.
+          Tell us where you send. We’ll find logistics companies that go there and keep you updated.
         </p>
       </div>
 

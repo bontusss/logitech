@@ -25,7 +25,9 @@ const cards = [
 
 <template>
   <section class="border-t border-ink-900/10 bg-surface">
-    <div v-reveal class="mx-auto grid max-w-[1200px] gap-3 px-5 py-16 sm:grid-cols-3 sm:px-8 sm:py-20">
+    <div class="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 sm:py-20">
+      <SectionHeading title="Here’s what changes with BOL." align="center" />
+    <div v-reveal class="mt-10 grid gap-3 sm:grid-cols-3">
       <article
         v-for="(card, index) in cards"
         :key="card.title"
@@ -38,6 +40,7 @@ const cards = [
         <h2 class="mt-5 text-[18px] font-semibold tracking-[-0.02em]">{{ card.title }}</h2>
         <p class="mt-2 text-[14px] leading-[1.7] text-ink-900/65">{{ card.body }}</p>
       </article>
+    </div>
     </div>
   </section>
 </template>

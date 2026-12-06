@@ -28,23 +28,24 @@ const steps = [
     <div class="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-24">
       <SectionHeading eyebrow="How it works" title="Send it in three steps." align="center" />
 
-      <ol v-reveal class="mt-10 grid gap-3 sm:grid-cols-3">
+      <ol class="mt-10 grid gap-3 sm:grid-cols-3">
         <li
+          v-reveal
           v-for="(step, index) in steps"
           :key="step.title"
           :style="{ '--d': `${index * 0.15}s` }"
-          class="m-rise site-card relative rounded-2xl border p-6 max-sm:text-center"
+          class="m-rise site-card relative flex flex-col rounded-2xl border p-6 max-sm:text-center"
         >
-          <HomeStepPreview :step="(index + 1) as 1 | 2 | 3" />
+          <HomeStepPreview :step="(index + 1) as 1 | 2 | 3" class="max-sm:order-last max-sm:mt-5 max-sm:mb-0" />
           <div class="flex items-center justify-between max-sm:flex-col max-sm:gap-3">
-            <IconTile :tone="step.tone">
+            <IconTile :tone="step.tone" class="max-sm:hidden">
               <component :is="step.icon" :size="18" />
             </IconTile>
             <span class="rounded-full border border-ink-900/10 bg-canvas px-2.5 py-1 text-[11px] font-semibold tracking-[0.12em] text-ink-900/50">
               0{{ index + 1 }}
             </span>
           </div>
-          <h3 class="mt-5 text-[17px] font-semibold tracking-[-0.02em]">{{ step.title }}</h3>
+          <h3 class="mt-5 text-[17px] max-sm:mt-3 font-semibold tracking-[-0.02em]">{{ step.title }}</h3>
           <p class="mt-2 text-[14px] leading-[1.7] text-ink-900/65">{{ step.body }}</p>
           <span
             v-if="index < steps.length - 1"
