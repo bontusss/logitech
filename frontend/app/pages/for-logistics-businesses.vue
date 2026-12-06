@@ -28,11 +28,6 @@ useSeoMeta({
   ogDescription: 'Be one of the first 20 logistics businesses on BOL in Abia.',
 })
 
-// Update by hand until the backend can count founding partners by itself.
-const foundingSpots = 20
-const foundingTaken = 0
-const spotsLeft = foundingSpots - foundingTaken
-
 const lifeToday = [
   { icon: Footprints, text: 'Most of your customers are people who walk in, or people someone sent to you.' },
   { icon: NotebookPen, text: 'Everything is in books, on paper, or in one person’s head. When that person is not around, nobody can find anything.' },
@@ -164,7 +159,7 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
               class="mt-5 inline-flex items-center gap-2 rounded-full border border-accent-500/30 bg-accent-50 px-3.5 py-2 text-[12.5px] font-semibold text-accent-800 transition hover:border-accent-500/60 dark:bg-accent-400/10 dark:text-accent-200"
             >
               <Sparkles :size="14" />
-              {{ spotsLeft }} of {{ foundingSpots }} founding partner spots left in Abia
+              Only 20 founding partner spots in Abia
               <ArrowRight :size="13" />
             </a>
           </div>
@@ -322,7 +317,7 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
           <div class="text-center">
             <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-1.5 text-[12px] font-bold text-white shadow-lg shadow-accent-500/25">
               <BadgeCheck :size="14" />
-              {{ spotsLeft }} of {{ foundingSpots }} spots left
+              Only 20 spots in Abia
             </span>
             <h2 class="mx-auto mt-5 max-w-[720px] text-[clamp(1.9rem,4vw,2.8rem)] leading-[1.06] font-semibold tracking-[-0.045em] text-balance">
               Be one of the first 20 logistics businesses on BOL in Abia.
