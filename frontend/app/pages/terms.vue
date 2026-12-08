@@ -18,7 +18,7 @@ const reviewNotes = [
 const summary = [
   'BOL helps you find a logistics company, book it and track your goods. The logistics company carries your goods, not BOL.',
   'The logistics company sets the price and is responsible for your goods from pickup until delivery.',
-  'For now you pay the logistics company directly. BOL does not hold your money.',
+  'You pay on BOL when you book, through our licensed payment partner. No cash on delivery.',
   'Describe your goods honestly, and don’t send anything illegal or dangerous.',
 ]
 
@@ -143,8 +143,9 @@ const prohibitedItems = [
           support.
         </li>
         <li>
-          Record delivery payments honestly. BOL’s payment record is a record of what the provider
-          states it received; BOL does not verify or hold those funds.
+          Payment for a booking made on BOL is collected through BOL’s licensed payment partner and
+          paid out to the provider, less any commission agreed with BOL. Do not collect a second
+          payment from the customer for the same booking.
         </li>
       </ul>
 
@@ -187,8 +188,8 @@ const prohibitedItems = [
           phone number for both.
         </li>
         <li>
-          Pay the provider the confirmed delivery price through the method the provider accepts. BOL
-          does not collect the delivery fee.
+          Pay for the booking on BOL when you book. A booking is confirmed only once it is paid. Cash
+          on delivery is not accepted.
         </li>
         <li>
           Check the parcel and report loss, damage or a delivery problem promptly with enough detail
@@ -257,9 +258,11 @@ const prohibitedItems = [
       <h2>9. Payments and refunds</h2>
       <h3>9.1 Delivery payments</h3>
       <p>
-        The delivery fee is set by the provider and paid to the provider. BOL does not hold shipment
-        funds, act as escrow or guarantee a provider’s payment terms. Where a provider records a cash,
-        POS or bank-transfer payment, that record and its receipt appear against the shipment.
+        The delivery price is set by the provider. You pay it on BOL when you book, through BOL’s
+        licensed payment partner, which collects the payment and pays the provider. A booking is
+        confirmed only once payment is complete. BOL may keep a commission agreed with the provider;
+        this does not change the price you were shown. Cash on delivery is not accepted for bookings
+        made on BOL.
       </p>
 
       <h3>9.2 Refunds</h3>
