@@ -212,12 +212,12 @@ async function useSavedAddress(event: Event, role: 'origin' | 'destination') {
   const location = savedAddressLocation(address, list)
   if (!location) {
     error.value = role === 'origin'
-      ? `We could not match ${address.label} to a service zone yet. Pick the zone manually below.`
-      : `${address.label} is not reachable from this pickup zone. Pick another saved address or zone.`
+      ? `We couldn’t place ${address.label} yet. Choose the area below.`
+      : `No company on BOL goes from your pickup area to ${address.label} yet. Choose another address or area.`
     return
   }
   if (location.latitude === null || location.longitude === null) {
-    savedNotice.value = `${address.label} has no map pin saved yet. Confirm the exact spot below so providers can collect it.`
+    savedNotice.value = `${address.label} has no exact spot saved yet. Confirm it below so the company can find you.`
   }
   if (role === 'origin') {
     await assignLocation(form.origin, location)
@@ -228,7 +228,7 @@ async function useSavedAddress(event: Event, role: 'origin' | 'destination') {
       pendingDestination.value = location
       return
     }
-    error.value = `${address.label} is not reachable from this pickup zone. Pick another saved address or zone.`
+    error.value = `No company on BOL goes from your pickup area to ${address.label} yet. Choose another address or area.`
     return
   }
   await assignLocation(form.destination, location)
@@ -355,7 +355,7 @@ onMounted(async () => {
     // Wait for the shipper to choose the start mode and the origin zone. An
     // auto-selected origin would skip the progressive location step.
   } catch (cause) {
-    zoneError.value = apiErrorMessage(cause, 'Could not load service zones.')
+    zoneError.value = apiErrorMessage(cause, 'We couldn’t load the areas. Please try again.')
   } finally {
     zonesLoading.value = false
   }
@@ -394,8 +394,8 @@ async function loadReachable() {
     zoneError.value = apiErrorMessage(
       cause,
       form.mode === 'dropoff'
-        ? 'Could not load destinations reachable from that drop-off zone.'
-        : 'Could not load destination zones for that pickup zone.',
+        ? 'We couldn’t load where it can go. Please try again.'
+        : 'We couldn’t load where it can go. Please try again.',
     )
   } finally {
     if (requestId === reachableRequestId) reachableLoading.value = false
@@ -433,14 +433,14 @@ function submitSearch() {
   error.value = ''
   if (!form.origin.zoneId) {
     error.value = form.mode === 'dropoff'
-      ? 'Choose the state and zone where you will drop off the parcel.'
-      : 'Choose your pickup state, LGA and area.'
+      ? 'Choose where you’ll drop off the parcel.'
+      : 'Choose the state, LGA and area for pickup.'
     return
   }
   if (!form.destination.zoneId) {
     error.value = form.mode === 'dropoff'
-      ? 'Choose a destination zone reachable from that drop-off hub.'
-      : 'Choose a destination zone with an active provider route.'
+      ? 'Choose a place a company goes to from that drop-off area.'
+      : 'Choose where it’s going.'
     return
   }
   if (!validatePackage()) return
@@ -477,9 +477,9 @@ function submitSearch() {
     <div class="flex items-start justify-between gap-4">
       <div>
         <p class="text-[10px] font-bold tracking-[0.18em] text-accent-700 uppercase dark:text-accent-400">where are you sending?</p>
-        <h2 class="mt-1.5 text-[19px] font-semibold tracking-[-0.03em]">{{ heading || 'Start with your route' }}</h2>
+        <h2 class="mt-1.5 text-[19px] font-semibold tracking-[-0.03em]">{{ heading || 'Check the price' }}</h2>
         <p class="mt-1 text-[12.5px] text-ink-900/65">
-          Pick the lane first. You will see who covers it before adding package details.
+          See who goes there and what they charge.
         </p>
       </div>
       <IconTile tone="accent" size="lg" rounded="2xl">
@@ -492,8 +492,7 @@ function submitSearch() {
       <div class="flex items-center gap-2">
         <span class="flex size-6 items-center justify-center rounded-lg bg-accent-500 text-[10px] font-bold text-white">1</span>
         <div>
-          <p class="text-[11.5px] font-semibold text-ink-900">How should the parcel start?</p>
-          <p class="text-[10.5px] text-ink-900/45">Pick one option. The route fields appear next.</p>
+          <p class="text-[11.5px] font-semibold text-ink-900">Will they come to you, or will you take it to them?</p>
         </div>
       </div>
 
@@ -504,7 +503,7 @@ function submitSearch() {
           :class="modeChosen && form.mode === 'pickup' ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-900/50 hover:text-ink-900/75'"
           @click="chooseMode('pickup')"
         >
-          <Truck :size="14" /> Pick up from me
+          <Truck :size="14" /> Come to me
         </button>
         <button
           type="button"
@@ -512,22 +511,10 @@ function submitSearch() {
           :class="modeChosen && form.mode === 'dropoff' ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-900/50 hover:text-ink-900/75'"
           @click="chooseMode('dropoff')"
         >
-          <Warehouse :size="14" /> Drop off at a hub
+          <Warehouse :size="14" /> I’ll take it to them
         </button>
       </div>
 
-      <p class="-mt-1 text-[11px] leading-relaxed text-ink-900/50">
-        <template v-if="!modeChosen">
-          Choose how the parcel starts. The route fields appear after your choice.
-        </template>
-        <template v-else-if="form.mode === 'pickup'">
-          A provider collects from your pickup zone and delivers toward the destination. You can add
-          exact addresses later.
-        </template>
-        <template v-else>
-          Choose the zone where you can hand the parcel to a provider hub, then where it is going.
-        </template>
-      </p>
       </template>
 
       <div
@@ -542,7 +529,7 @@ function submitSearch() {
           <div class="min-w-0">
             <p class="text-[9px] font-semibold tracking-[0.1em] text-ink-900/40 uppercase">Start</p>
             <p class="truncate text-[11.5px] font-semibold">
-              {{ form.mode === 'pickup' ? 'Pick up from me' : 'Drop off at a hub' }}
+              {{ form.mode === 'pickup' ? 'They pick it up from me' : 'I’ll take it to their office' }}
             </p>
           </div>
         </div>
@@ -561,9 +548,8 @@ function submitSearch() {
         <span class="flex size-6 items-center justify-center rounded-lg bg-brand-600 text-[10px] font-bold text-white">2</span>
         <div>
           <p class="text-[11.5px] font-semibold text-ink-900">
-            {{ form.mode === 'dropoff' ? 'Where will you drop it off?' : 'Where should we collect it?' }}
+            {{ form.mode === 'dropoff' ? 'Where are you sending from?' : 'Where should they pick it up?' }}
           </p>
-          <p class="text-[10.5px] text-ink-900/45">Choose the state, LGA and area. No map pin needed yet.</p>
         </div>
       </div>
 
@@ -579,17 +565,12 @@ function submitSearch() {
 
       <SearchLocationPicker
         v-model="form.origin"
-        :label="form.mode === 'dropoff' ? 'Drop-off hub' : 'Pickup'"
+        :label="form.mode === 'dropoff' ? 'Sending from' : 'Pickup'"
         :zones="zones"
         :loading="zonesLoading"
         :show-pin="false"
       />
 
-      <p
-        class="rounded-xl border border-dashed border-ink-900/15 bg-canvas/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-ink-900/50 dark:border-white/10 dark:bg-white/[0.03]"
-      >
-        Choose the {{ form.mode === 'dropoff' ? 'drop-off hub' : 'pickup' }} zone to continue to the destination.
-      </p>
       </template>
 
       <div
@@ -598,7 +579,7 @@ function submitSearch() {
       >
         <div class="min-w-0">
           <p class="text-[9px] font-semibold tracking-[0.1em] text-ink-900/40 uppercase">
-            {{ form.mode === 'dropoff' ? 'Drop-off hub' : 'Pickup' }}
+            {{ form.mode === 'dropoff' ? 'Sending from' : 'Pickup' }}
           </p>
           <p class="truncate text-[11.5px] font-semibold">{{ locationLabel(form.origin, zones) }}</p>
         </div>
@@ -616,7 +597,6 @@ function submitSearch() {
         <span class="flex size-6 items-center justify-center rounded-lg bg-brand-600 text-[10px] font-bold text-white">3</span>
         <div>
           <p class="text-[11.5px] font-semibold text-ink-900">Where is it going?</p>
-          <p class="text-[10.5px] text-ink-900/45">Only destinations with an active provider route are shown.</p>
         </div>
       </div>
 
@@ -643,7 +623,7 @@ function submitSearch() {
       />
 
       <p v-if="savedAddresses.length" class="text-[10.5px] leading-relaxed text-ink-900/45">
-        Saved addresses fill the zone for you. Exact pins are optional at this stage.
+        A saved address fills this in for you.
         <NuxtLink to="/dashboard/customer/addresses" class="font-semibold text-brand-700 hover:text-brand-600">
           Manage addresses
         </NuxtLink>
@@ -654,8 +634,8 @@ function submitSearch() {
         class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] font-medium text-amber-800"
       >
         {{ form.mode === 'dropoff'
-          ? 'No provider has a drop-off hub in that zone yet. Try another zone or pickup instead.'
-          : 'No provider has an active route from that pickup zone yet.' }}
+          ? 'No company on BOL has an office in that area yet. Try a nearby area, or ask them to pick it up.'
+          : 'No company on BOL picks up from that area yet. Try a nearby area.' }}
       </p>
 
       </template>
@@ -687,15 +667,14 @@ function submitSearch() {
       <div v-if="routeReady" class="flex items-center gap-2 pt-1">
         <span class="flex size-6 items-center justify-center rounded-lg bg-brand-600 text-[10px] font-bold text-white">4</span>
         <div>
-          <p class="text-[11.5px] font-semibold text-ink-900">Add shipment details</p>
-          <p class="text-[10.5px] text-ink-900/45">Weight and type turn route coverage into an accurate price.</p>
+          <p class="text-[11.5px] font-semibold text-ink-900">Tell us about the parcel</p>
         </div>
       </div>
 
       <template v-if="routeReady">
       <div class="grid grid-cols-2 gap-3">
         <label>
-          <span :class="labelClass">Package weight</span>
+          <span :class="labelClass">How heavy is it?</span>
           <span class="relative block">
             <input
               v-model.number="form.weight"
@@ -712,7 +691,7 @@ function submitSearch() {
           </span>
         </label>
         <label>
-          <span :class="labelClass">Package type</span>
+          <span :class="labelClass">What’s inside?</span>
           <select v-model="form.category" :class="fieldClass" name="category">
             <option v-for="category in categories" :key="category.value" :value="category.value">
               {{ category.label }}
@@ -723,7 +702,7 @@ function submitSearch() {
 
       <details class="group">
         <summary class="cursor-pointer list-none text-[11.5px] font-semibold text-ink-900/55 marker:hidden [&::-webkit-details-marker]:hidden">
-          Add package dimensions <span class="font-normal text-ink-900/35">(optional)</span>
+          Add its size <span class="font-normal text-ink-900/35">(optional)</span>
         </summary>
         <div class="mt-3 grid grid-cols-3 gap-2">
           <label v-for="dimension in dimensions" :key="dimension.key">
@@ -742,13 +721,6 @@ function submitSearch() {
       </details>
       </template>
 
-      <p
-        v-else-if="modeChosen"
-        class="rounded-xl border border-dashed border-ink-900/15 bg-canvas/60 px-3.5 py-3 text-[11.5px] leading-relaxed text-ink-900/50 dark:border-white/10 dark:bg-white/[0.03]"
-      >
-        Choose an origin and destination to unlock package details. The panel beside this form will
-        show the providers covering your lane as soon as the route is set.
-      </p>
 
       <p
         v-if="savedNotice"
@@ -772,14 +744,13 @@ function submitSearch() {
       >
         <Loader2 v-if="loading" :size="16" class="animate-spin" />
         <Search v-else :size="16" />
-        {{ loading ? 'Checking providers…' : 'See live prices for this route' }}
-        <ArrowRight :size="15" class="ml-auto" />
+        {{ loading ? 'Checking companies…' : 'Show me prices' }}
+        <ArrowRight :size="15" />
       </button>
     </form>
 
     <p class="mt-3 text-center text-[10.5px] leading-relaxed text-ink-900/40">
-      Only providers with an active route for this service and direction are shown. No exact map pin
-      or account is needed to compare prices.
+      No account needed to check prices.
     </p>
   </div>
 </template>

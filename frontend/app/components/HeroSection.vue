@@ -45,7 +45,7 @@ async function loadCoverage(route: MarketplaceRoutePreview) {
     if (currentRequest === routeRequestId) coverage.value = response
   } catch (error: unknown) {
     if (currentRequest === routeRequestId) {
-      coverageError.value = apiErrorMessage(error, 'Could not load route coverage.')
+      coverageError.value = apiErrorMessage(error, 'We couldn’t check who goes there.')
     }
   } finally {
     if (currentRequest === routeRequestId) coverageLoading.value = false
@@ -126,7 +126,7 @@ async function runSearch(payload: MarketplaceSearchPayload) {
         </div>
       </div>
 
-      <div class="reveal reveal-2 mx-auto mt-9 grid max-w-[1080px] items-start gap-4 lg:grid-cols-2">
+      <div class="reveal reveal-2 mx-auto mt-9 grid max-w-[1080px] grid-cols-1 items-start gap-4 lg:grid-cols-2">
         <ShippingRateSearch
           :loading="searchLoading"
           @route="handleRoute"
@@ -163,9 +163,6 @@ async function runSearch(payload: MarketplaceSearchPayload) {
         </div>
       </div>
 
-      <p class="mx-auto mt-6 max-w-2xl text-center text-[11px] leading-relaxed text-ink-900/40">
-        You only see companies that actually go your route, with the price they set.
-      </p>
     </div>
   </section>
 </template>

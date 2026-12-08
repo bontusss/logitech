@@ -23,7 +23,10 @@ const lines = [
     <div class="relative mx-auto max-w-[1200px] px-5 py-14 sm:px-8 sm:py-16">
       <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div>
-          <SectionEyebrow label="Sending goods today" tone="light" class="max-sm:mx-auto max-sm:flex max-sm:w-fit" />
+          <SectionEyebrow label="Does this sound familiar?" tone="light" class="max-sm:mx-auto max-sm:flex max-sm:w-fit" />
+          <h2 class="mt-4 text-[clamp(1.8rem,3.6vw,2.6rem)] leading-[1.08] font-semibold tracking-[-0.035em] text-balance text-white max-sm:text-center">
+            This is what sending goods is like today.
+          </h2>
           <ul v-reveal class="mt-6 grid gap-3">
             <li
               v-for="(line, index) in lines"
