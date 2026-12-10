@@ -47,12 +47,12 @@ var (
 )
 
 type Service struct {
-	DB       *pgxpool.Pool
-	Q        *db.Queries
-	Auth     *auth.Manager
-	Redis    *redis.Client
-	Cfg      *config.Config
-	Mailer   mailer.Mailer
+	DB            *pgxpool.Pool
+	Q             *db.Queries
+	Auth          *auth.Manager
+	Redis         *redis.Client
+	Cfg           *config.Config
+	Mailer        mailer.Mailer
 	WhatsApp      whatsapp.Notifier
 	Files         *files.Service
 	Notifications *notifications.Service
@@ -171,34 +171,41 @@ func (s *Service) RegisterCustomer(ctx context.Context, fullName, email, passwor
 	return session, nil
 }
 
-func (s *Service) Login(ctx context.Context, email, password, ip, ua string) (Session, error) {
+// Login verifies the password. Provider accounts then finish a second factor:
+// a six-digit code emailed to them, or their authenticator app when TOTP is
+// enabled. The returned challenge is non-nil when no session was issued yet.
+func (s *Service) Login(ctx context.Context, email, password, ip, ua string) (Session, *LoginChallenge, error) {
 	user, err := s.Q.GetUserByEmail(ctx, normalizeEmail(email))
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return Session{}, ErrInvalidCredentials
+			return Session{}, nil, ErrInvalidCredentials
 		}
-		return Session{}, fmt.Errorf("login lookup: %w", err)
+		return Session{}, nil, fmt.Errorf("login lookup: %w", err)
 	}
 	if user.Status != "active" || user.DeletedAt != nil {
-		return Session{}, ErrUserSuspended
+		return Session{}, nil, ErrUserSuspended
 	}
 
 	valid, err := auth.VerifyPassword(user.PasswordHash, password)
 	if err != nil || !valid {
-		return Session{}, ErrInvalidCredentials
+		return Session{}, nil, ErrInvalidCredentials
 	}
 
-	_ = s.Q.TouchLastLogin(ctx, user.ID)
-	s.Audit(ctx, AuditEntry{
-		ActorID:    &user.ID,
-		Action:     "auth.login",
-		EntityType: "user",
-		EntityID:   &user.ID,
-		IP:         ip,
-		UserAgent:  ua,
-	})
+	provider, err := s.isProviderUser(ctx, user.ID)
+	if err != nil {
+		return Session{}, nil, fmt.Errorf("login provider lookup: %w", err)
+	}
+	if provider {
+		challenge, err := s.startLoginChallenge(ctx, user, ip, ua)
+		if err != nil {
+			return Session{}, nil, err
+		}
+		return Session{}, &challenge, nil
+	}
 
-	return s.startSession(ctx, user, uuid.Nil, ip, ua)
+	s.recordLogin(ctx, user, "auth.login", ip, ua)
+	session, err := s.startSession(ctx, user, uuid.Nil, ip, ua)
+	return session, nil, err
 }
 
 // ---------------------------------------------------------------------------

@@ -1,0 +1,7 @@
+{{define "login_code"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;">Use this code to finish signing in to your provider dashboard.</p>
+<p style="margin:0 0 8px;font-size:34px;font-weight:700;letter-spacing:0.28em;color:#0b1f44;">{{.Code}}</p>
+<p style="margin:0 0 24px;font-size:14px;color:#4e6e96;">This code expires in {{.Expires}}.</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">If you did not try to sign in, change your BOL password right away.</p>
+{{end}}

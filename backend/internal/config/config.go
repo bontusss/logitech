@@ -74,14 +74,12 @@ type Config struct {
 	R2PublicBaseURL   string
 	R2PresignTTL      time.Duration
 
-	// Booking lifecycle and Nomba payments. Missing Nomba credentials disable
-	// checkout and payouts without stopping the API.
-	NombaClientID         string
-	NombaClientSecret     string
-	NombaAccountID        string
-	NombaBaseURL          string
-	NombaWebhookSecret    string
-	NombaCallbackURL      string
+	// Booking lifecycle and Paystack payments. Missing Paystack credentials
+	// disable checkout and payouts without stopping the API.
+	PaystackSecretKey     string
+	PaystackBaseURL       string
+	PaystackWebhookSecret string
+	PaystackCallbackURL   string
 	PlatformCommissionBPS int
 	ProviderResponseTTL   time.Duration
 	QuoteAcceptanceTTL    time.Duration
@@ -93,9 +91,21 @@ type Config struct {
 	PayoutsEnabled        bool
 }
 
-// NombaConfigured reports whether checkout and transfer calls can be made.
-func (c *Config) NombaConfigured() bool {
-	return c != nil && c.NombaClientID != "" && c.NombaClientSecret != "" && c.NombaAccountID != ""
+// PaystackConfigured reports whether checkout and transfer calls can be made.
+func (c *Config) PaystackConfigured() bool {
+	return c != nil && c.PaystackSecretKey != ""
+}
+
+// PaystackWebhookKey returns the key Paystack signs webhook payloads with.
+// Paystack signs with the project secret key unless an override is set.
+func (c *Config) PaystackWebhookKey() string {
+	if c == nil {
+		return ""
+	}
+	if c.PaystackWebhookSecret != "" {
+		return c.PaystackWebhookSecret
+	}
+	return c.PaystackSecretKey
 }
 
 // R2Configured reports whether object storage has complete credentials.
@@ -163,12 +173,10 @@ func Load() (*Config, error) {
 		VAPIDPublicKey:             strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY")),
 		VAPIDPrivateKey:            strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY")),
 		VAPIDSubject:               getenv("VAPID_SUBJECT", "mailto:support@bolapp.ng"),
-		NombaClientID:              strings.TrimSpace(os.Getenv("NOMBA_CLIENT_ID")),
-		NombaClientSecret:          strings.TrimSpace(os.Getenv("NOMBA_CLIENT_SECRET")),
-		NombaAccountID:             strings.TrimSpace(os.Getenv("NOMBA_ACCOUNT_ID")),
-		NombaBaseURL:               strings.TrimRight(getenv("NOMBA_BASE_URL", "https://sandbox.nomba.com"), "/"),
-		NombaWebhookSecret:         strings.TrimSpace(os.Getenv("NOMBA_WEBHOOK_SECRET")),
-		NombaCallbackURL:           strings.TrimSpace(os.Getenv("NOMBA_CALLBACK_URL")),
+		PaystackSecretKey:          strings.TrimSpace(os.Getenv("PAYSTACK_SECRET_KEY")),
+		PaystackBaseURL:            strings.TrimRight(getenv("PAYSTACK_BASE_URL", "https://api.paystack.co"), "/"),
+		PaystackWebhookSecret:      strings.TrimSpace(os.Getenv("PAYSTACK_WEBHOOK_SECRET")),
+		PaystackCallbackURL:        strings.TrimSpace(os.Getenv("PAYSTACK_CALLBACK_URL")),
 		PlatformCommissionBPS:      intEnv("PLATFORM_COMMISSION_BPS", 0, 10000),
 		ProviderResponseTTL:        durationEnv("BOOKING_PROVIDER_RESPONSE_TIMEOUT", 30*time.Minute),
 		QuoteAcceptanceTTL:         durationEnv("BOOKING_QUOTE_ACCEPTANCE_TIMEOUT", 2*time.Hour),

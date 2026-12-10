@@ -140,7 +140,7 @@ async function refundBooking() {
       method: 'POST',
       body: { reason: refundReason.value.trim() },
     })
-    adminMessage.value = 'Refund started through Nomba.'
+    adminMessage.value = 'Refund started through Paystack.'
     refundReason.value = ''
     await fetchSettlements()
   } catch (cause) {
@@ -185,7 +185,7 @@ const totals = computed(() => ({
       <div>
         <h1 class="text-[22px] font-semibold tracking-[-0.035em]">Provider settlements</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
-          Delivery earnings, payout batches and Nomba transfer status across every provider.
+          Delivery earnings, payout batches and Paystack transfer status across every provider.
         </p>
       </div>
       <button type="button" :disabled="running" class="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-4 py-2.5 text-[11.5px] font-semibold text-white disabled:opacity-60" @click="runPayouts">

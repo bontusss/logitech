@@ -152,7 +152,7 @@ const paymentLabels: Record<string, string> = {
   cash: 'Cash',
   pos: 'Card / POS',
   bank_transfer: 'Bank transfer',
-  nomba: 'Nomba checkout',
+  paystack: 'Paystack checkout',
 }
 
 function paymentLabel(booking: CustomerBooking) {
@@ -255,7 +255,7 @@ async function payNow(booking: CustomerBooking) {
     )
     const tab = window.open(result.payment.checkout_url, '_blank')
     if (!tab) payError.value = 'Allow pop-ups to open the secure payment page, or use the verify button after paying.'
-    notify('Complete the payment in the Nomba tab, then verify it here.')
+    notify('Complete the payment in the Paystack tab, then verify it here.')
     await verifyPayment(booking, true)
   } catch (cause) {
     payError.value = apiErrorMessage(cause, 'Could not start payment. Please try again.')
@@ -598,7 +598,7 @@ async function rejectQuote(booking: CustomerBooking) {
                     @click="payNow(selected)"
                   >
                     <Loader2 v-if="payingId === selected.id" :size="12" class="animate-spin" />
-                    <CreditCard v-else :size="12" /> Pay with Nomba
+                    <CreditCard v-else :size="12" /> Pay with Paystack
                   </button>
                   <button
                     type="button"

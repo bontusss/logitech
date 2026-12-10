@@ -63,6 +63,12 @@ var emailDefinitions = map[string]emailDefinition{
 		body:      "verify_email",
 		sender:    senderAuth,
 	},
+	"login_code": {
+		subject:   "{{.Code}} is your BOL sign-in code",
+		preheader: "Use this code to finish signing in. It expires shortly.",
+		body:      "login_code",
+		sender:    senderAuth,
+	},
 	"password_reset": {
 		subject:   "Reset your BOL password",
 		preheader: "Choose a new password for your BOL account.",
@@ -183,6 +189,8 @@ type EmailData struct {
 	PackageLabel   string
 	Weight         string
 	RequestsURL    string
+	Code           string
+	Expires        string
 	FailureCount   int
 	AlertThreshold int
 	QueueDepth     int

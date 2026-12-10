@@ -20,7 +20,7 @@ import (
 	"github.com/bol-platform/backend/internal/service"
 )
 
-// initiateBookingPayment creates a fresh Nomba checkout order for the final
+// initiateBookingPayment creates a fresh Paystack checkout for the final
 // booking price. Every attempt gets its own reference.
 func (a *API) initiateBookingPayment(c *gin.Context) {
 	user, _ := currentUser(c)
@@ -67,9 +67,9 @@ func (a *API) initiateBookingPayment(c *gin.Context) {
 
 	reference := newPaymentReference(id)
 	checkout, err := a.svc.Payments.CreateCheckout(ctx, reference, booking.PriceMinor, booking.Currency,
-		user.Email, a.nombaCallbackURL(id))
+		user.Email, a.paymentCallbackURL(id))
 	if err != nil {
-		a.log.Error("could not create Nomba checkout", "error", err, "booking_id", id)
+		a.log.Error("could not create Paystack checkout", "error", err, "booking_id", id)
 		fail(c, http.StatusBadGateway, "payment_start_failed", "Could not start payment. Please try again.")
 		return
 	}
@@ -87,7 +87,7 @@ func (a *API) initiateBookingPayment(c *gin.Context) {
 	}
 	_, err = a.svc.DB.Exec(ctx, `
 		UPDATE deliveries
-		SET payment_reference = $2, payment_provider = 'nomba', payment_status = 'pending',
+		SET payment_reference = $2, payment_provider = 'paystack', payment_status = 'pending',
 		    updated_at = now()
 		WHERE id = $1`, id, reference)
 	if err != nil {
@@ -142,7 +142,7 @@ func (a *API) verifyBookingPayment(c *gin.Context) {
 	}
 	transaction, err := a.svc.Payments.VerifyCheckout(ctx, reference)
 	if err != nil {
-		a.log.Warn("could not verify Nomba payment", "error", err, "reference", reference)
+		a.log.Warn("could not verify Paystack payment", "error", err, "reference", reference)
 		fail(c, http.StatusBadGateway, "payment_verify_failed", "Could not verify the payment yet. Try again in a moment.")
 		return
 	}
@@ -154,7 +154,7 @@ func (a *API) verifyBookingPayment(c *gin.Context) {
 		return
 	}
 	if transaction.AmountMinor != amount {
-		a.log.Error("Nomba payment amount mismatch", "reference", reference, "expected", amount, "got", transaction.AmountMinor)
+		a.log.Error("Paystack payment amount mismatch", "reference", reference, "expected", amount, "got", transaction.AmountMinor)
 		fail(c, http.StatusConflict, "payment_amount_mismatch", "The paid amount does not match this booking.")
 		return
 	}
@@ -165,9 +165,9 @@ func (a *API) verifyBookingPayment(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"paid": true, "booking": gin.H{"id": id, "request_status": requestConfirmed}})
 }
 
-func (a *API) nombaCallbackURL(bookingID uuid.UUID) string {
-	if strings.TrimSpace(a.cfg.NombaCallbackURL) != "" {
-		return a.cfg.NombaCallbackURL
+func (a *API) paymentCallbackURL(bookingID uuid.UUID) string {
+	if strings.TrimSpace(a.cfg.PaystackCallbackURL) != "" {
+		return a.cfg.PaystackCallbackURL
 	}
 	return strings.TrimRight(a.cfg.AppURL, "/") + "/dashboard/customer/shipments?booking=" + bookingID.String() + "&payment=return"
 }
@@ -244,7 +244,7 @@ func (a *API) confirmBookingPayment(ctx context.Context, deliveryID, paymentID u
 
 		_, err = tx.Exec(ctx, `
 			UPDATE deliveries
-			SET is_paid = true, paid_at = now(), payment_method = 'nomba', payment_status = 'paid',
+			SET is_paid = true, paid_at = now(), payment_method = 'paystack', payment_status = 'paid',
 			    payment_verified_at = now(), payment_reference = $2,
 			    request_status = 'confirmed', status = 'created',
 			    receipt_number = $3, receipt_token = $4, receipt_issued_at = now(),
@@ -275,7 +275,7 @@ func (a *API) confirmBookingPayment(ctx context.Context, deliveryID, paymentID u
 			return err
 		}
 		a.addBookingEvent(ctx, tx, companyID, deliveryID, "confirmed",
-			"Payment confirmed through Nomba", nil)
+			"Payment confirmed through Paystack", nil)
 		return nil
 	})
 	if err != nil {
@@ -295,14 +295,14 @@ func (a *API) confirmBookingPayment(ctx context.Context, deliveryID, paymentID u
 	return nil
 }
 
-func (a *API) nombaWebhook(c *gin.Context) {
+func (a *API) paystackWebhook(c *gin.Context) {
 	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
 	if err != nil {
 		c.Status(http.StatusBadRequest)
 		return
 	}
-	if !payments.VerifyWebhookSignature(raw, a.cfg.NombaWebhookSecret, c.Request.Header) {
-		a.log.Warn("rejected Nomba webhook with an invalid signature")
+	if !payments.VerifyWebhookSignature(raw, a.cfg.PaystackWebhookKey(), c.Request.Header) {
+		a.log.Warn("rejected Paystack webhook with an invalid signature")
 		c.Status(http.StatusUnauthorized)
 		return
 	}
@@ -313,8 +313,8 @@ func (a *API) nombaWebhook(c *gin.Context) {
 	}
 
 	ctx := c.Request.Context()
-	switch event.EventType {
-	case "payment_success":
+	switch event.Event {
+	case "charge.success":
 		reference := event.OrderReference()
 		if reference == "" {
 			c.Status(http.StatusOK)
@@ -325,49 +325,53 @@ func (a *API) nombaWebhook(c *gin.Context) {
 		if err := a.svc.DB.QueryRow(ctx, `
 			SELECT id, delivery_id, amount_minor FROM booking_payments WHERE reference = $1`,
 			reference).Scan(&paymentID, &deliveryID, &amount); err != nil {
-			a.log.Warn("Nomba payment webhook for an unknown reference", "reference", reference)
+			a.log.Warn("Paystack payment webhook for an unknown reference", "reference", reference)
 			c.Status(http.StatusOK)
 			return
 		}
-		// Never trust the webhook alone: confirm against Nomba.
+		// Never trust the webhook alone: confirm against Paystack.
 		if !a.svc.Payments.Configured() {
 			c.Status(http.StatusServiceUnavailable)
 			return
 		}
 		transaction, verifyErr := a.svc.Payments.VerifyCheckout(ctx, reference)
 		if verifyErr != nil {
-			a.log.Warn("could not verify a Nomba webhook payment", "reference", reference, "error", verifyErr)
+			a.log.Warn("could not verify a Paystack webhook payment", "reference", reference, "error", verifyErr)
 			c.Status(http.StatusBadGateway)
 			return
 		}
 		if transaction.Status != "SUCCESS" || transaction.AmountMinor != amount {
-			a.log.Warn("Nomba webhook payment did not verify", "reference", reference,
+			a.log.Warn("Paystack webhook payment did not verify", "reference", reference,
 				"status", transaction.Status, "expected", amount, "got", transaction.AmountMinor)
 			c.Status(http.StatusOK)
 			return
 		}
-		if err := a.confirmBookingPayment(ctx, deliveryID, paymentID, transaction.ID, "nomba_webhook"); err != nil {
-			a.log.Error("could not confirm a verified Nomba payment", "error", err, "reference", reference)
+		if err := a.confirmBookingPayment(ctx, deliveryID, paymentID, transaction.ID, "paystack_webhook"); err != nil {
+			a.log.Error("could not confirm a verified Paystack payment", "error", err, "reference", reference)
 			c.Status(http.StatusInternalServerError)
 			return
 		}
-	case "payment_failed":
+	case "charge.failed":
 		reference := event.OrderReference()
 		if reference != "" {
 			_, _ = a.svc.DB.Exec(ctx, `
 				UPDATE booking_payments SET status = 'failed', failure_reason = $2, updated_at = now()
-				WHERE reference = $1 AND status = 'pending'`, reference, "Nomba reported a failed payment")
+				WHERE reference = $1 AND status = 'pending'`, reference, "Paystack reported a failed payment")
 			_, _ = a.svc.DB.Exec(ctx, `
 				UPDATE deliveries SET payment_status = 'failed', updated_at = now()
 				WHERE payment_reference = $1 AND NOT is_paid`, reference)
 		}
-	case "payment_reversal":
+	case "refund.processed":
 		reference := event.OrderReference()
 		if reference != "" {
 			_, _ = a.svc.DB.Exec(ctx, `
 				UPDATE booking_payments SET status = 'reversed', updated_at = now()
 				WHERE reference = $1`, reference)
 		}
+	case "transfer.success", "transfer.failed", "transfer.reversed":
+		// Payouts are reconciled by verifying the transfer with Paystack, so a
+		// forged event can never move money state.
+		a.reconcilePayoutFromWebhook(ctx, event.OrderReference())
 	}
 	c.JSON(http.StatusOK, gin.H{"received": true})
 }
@@ -398,7 +402,7 @@ func (a *API) handlePaymentError(c *gin.Context, err error) {
 	}
 }
 
-// requestBookingRefund initiates a Nomba refund for a paid booking. The booking
+// requestBookingRefund initiates a Paystack refund for a paid booking. The booking
 // is cancelled immediately; a provider that has already been paid leaves an
 // auditable recovery record instead of rewriting the original ledger row.
 func (a *API) requestBookingRefund(ctx context.Context, deliveryID uuid.UUID, reason string, actor *uuid.UUID) error {
@@ -456,7 +460,7 @@ func (a *API) requestBookingRefund(ctx context.Context, deliveryID uuid.UUID, re
 	if a.svc.Payments.Configured() && transactionID != "" {
 		refundErr = a.svc.Payments.Refund(ctx, transactionID, amount, "BOLREF-"+refundID.String()[:8])
 	} else {
-		refundErr = errors.New("payment has no Nomba transaction reference")
+		refundErr = errors.New("payment has no Paystack transaction reference")
 	}
 
 	if refundErr != nil {

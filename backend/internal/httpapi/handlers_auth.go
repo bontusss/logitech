@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 
 	"github.com/bol-platform/backend/internal/service"
 	"github.com/bol-platform/backend/internal/turnstile"
@@ -20,6 +21,16 @@ type registerRequest struct {
 type loginRequest struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required"`
+}
+
+type loginVerifyRequest struct {
+	ChallengeID string `json:"challenge_id" binding:"required,uuid"`
+	// Six digits for email/TOTP codes, or a formatted recovery code.
+	Code string `json:"code" binding:"required,min=6,max=24"`
+}
+
+type loginResendRequest struct {
+	ChallengeID string `json:"challenge_id" binding:"required,uuid"`
 }
 
 type refreshRequest struct {
@@ -68,7 +79,72 @@ func (a *API) login(c *gin.Context) {
 		return
 	}
 
-	session, err := a.svc.Login(c.Request.Context(), req.Email, req.Password, c.ClientIP(), c.Request.UserAgent())
+	session, challenge, err := a.svc.Login(c.Request.Context(), req.Email, req.Password, c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+	if challenge != nil {
+		response := gin.H{
+			"two_factor_required": true,
+			"challenge_id":        challenge.ID,
+			"method":              challenge.Method,
+		}
+		if challenge.DevCode != "" {
+			response["dev_code"] = challenge.DevCode
+		}
+		c.JSON(http.StatusOK, response)
+		return
+	}
+
+	a.setSessionCookies(c, session)
+	c.JSON(http.StatusOK, toSessionDTO(session))
+}
+
+// resendLoginCode sends a replacement email code for a pending sign-in.
+func (a *API) resendLoginCode(c *gin.Context) {
+	var req loginResendRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, http.StatusBadRequest, "invalid_input", "That sign-in attempt is invalid. Please sign in again.")
+		return
+	}
+	challengeID, err := uuid.Parse(req.ChallengeID)
+	if err != nil {
+		fail(c, http.StatusBadRequest, "invalid_input", "That sign-in attempt is invalid. Please sign in again.")
+		return
+	}
+
+	challenge, err := a.svc.ResendLoginCode(c.Request.Context(), challengeID, c.ClientIP(), c.Request.UserAgent())
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+
+	response := gin.H{
+		"two_factor_required": true,
+		"challenge_id":        challenge.ID,
+		"method":              challenge.Method,
+	}
+	if challenge.DevCode != "" {
+		response["dev_code"] = challenge.DevCode
+	}
+	c.JSON(http.StatusOK, response)
+}
+
+// verifyLoginCode completes a provider sign-in started by the login handler.
+func (a *API) verifyLoginCode(c *gin.Context) {
+	var req loginVerifyRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, http.StatusBadRequest, "invalid_input", "Enter the six-digit code.")
+		return
+	}
+	challengeID, err := uuid.Parse(req.ChallengeID)
+	if err != nil {
+		fail(c, http.StatusBadRequest, "invalid_input", "That sign-in attempt is invalid. Please sign in again.")
+		return
+	}
+
+	session, err := a.svc.VerifyLoginCode(c.Request.Context(), challengeID, req.Code, c.ClientIP(), c.Request.UserAgent())
 	if err != nil {
 		a.handleServiceError(c, err)
 		return

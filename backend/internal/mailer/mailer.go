@@ -46,6 +46,7 @@ type DeliveryAlert struct {
 // Plunk workflow events so delivery timing is handled by Plunk.
 type Mailer interface {
 	SendVerification(ctx context.Context, to, token string) error
+	SendLoginCode(ctx context.Context, to, code string, expiresMinutes int) error
 	SendPasswordReset(ctx context.Context, to, token string) error
 	SendInvitation(ctx context.Context, to, companyName, token string) error
 	SendProviderApproved(ctx context.Context, to, fullName, companyName string) error
@@ -74,6 +75,11 @@ func (m *LogMailer) SendVerification(_ context.Context, to, token string) error 
 		"to", to,
 		"link", fmt.Sprintf("%s/verify-email?token=%s", strings.TrimRight(m.AppURL, "/"), token),
 	)
+	return nil
+}
+
+func (m *LogMailer) SendLoginCode(_ context.Context, to, code string, expiresMinutes int) error {
+	m.Logger.Info("provider login code requested", "to", to, "code", code, "expires_minutes", expiresMinutes)
 	return nil
 }
 
@@ -207,6 +213,13 @@ func (m *PlunkMailer) SendVerification(ctx context.Context, to, token string) er
 	return m.send(ctx, to, EmailData{
 		Link: m.AppURL + "/verify-email?token=" + token,
 	}, "verify_email")
+}
+
+func (m *PlunkMailer) SendLoginCode(ctx context.Context, to, code string, expiresMinutes int) error {
+	return m.send(ctx, to, EmailData{
+		Code:    code,
+		Expires: fmt.Sprintf("%d minutes", expiresMinutes),
+	}, "login_code")
 }
 
 func (m *PlunkMailer) SendPasswordReset(ctx context.Context, to, token string) error {

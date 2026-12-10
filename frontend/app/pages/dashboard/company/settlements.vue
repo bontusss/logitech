@@ -210,7 +210,7 @@ async function downloadReport() {
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="inline-flex items-center gap-1.5 text-[13.5px] font-semibold"><Building2 :size="15" /> Payout bank account</h2>
-            <p class="mt-1 text-[11px] text-ink-900/45">Payouts go only to a bank account verified by Nomba in your business name.</p>
+            <p class="mt-1 text-[11px] text-ink-900/45">Payouts go only to a bank account verified by Paystack in your business name.</p>
           </div>
           <span v-if="payoutAccount" class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
             <BadgeCheck :size="12" /> Verified

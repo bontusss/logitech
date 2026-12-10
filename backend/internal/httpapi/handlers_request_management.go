@@ -260,8 +260,8 @@ func (a *API) updateDeliveryPayment(c *gin.Context) {
 		return
 	}
 	if bookingSource == "booking_page" {
-		fail(c, http.StatusConflict, "payment_managed_by_nomba",
-			"Booking-page payments are confirmed only through Nomba checkout.")
+		fail(c, http.StatusConflict, "payment_managed_by_provider",
+			"Booking-page payments are confirmed only through Paystack checkout.")
 		return
 	}
 	updated, err := a.svc.Q.UpdateCompanyDeliveryPayment(c.Request.Context(), db.UpdateCompanyDeliveryPaymentParams{

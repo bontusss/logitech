@@ -27,7 +27,7 @@ type customerTransaction struct {
 
 // customerFinancials separates three different money states: actual spend,
 // payment obligations on accepted bookings, and quotes that are not yet a
-// financial commitment. Refunds only count once Nomba has processed them.
+// financial commitment. Refunds only count once Paystack has processed them.
 func (a *API) getCustomerFinancials(c *gin.Context) {
 	user, _ := currentUser(c)
 	ctx := c.Request.Context()

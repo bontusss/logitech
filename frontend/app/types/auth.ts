@@ -37,6 +37,22 @@ export interface LoginResponse {
   expires_in: number
 }
 
+export interface TwoFactorChallenge {
+  two_factor_required: true
+  challenge_id: string
+  method: 'email' | 'totp'
+  dev_code?: string
+}
+
+export type LoginResult = LoginResponse | TwoFactorChallenge
+
+export interface TwoFactorStatus {
+  enabled: boolean
+  pending: boolean
+  prompt_dismissed: boolean
+  recovery_codes_remaining: number
+}
+
 export interface OperatingHoursDay {
   open: string
   close: string

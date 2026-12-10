@@ -36,7 +36,7 @@ function paymentLabel(booking: CustomerBooking) {
   if (booking.payment_method === 'bank_transfer') return 'Paid by bank transfer'
   if (booking.payment_method === 'pos') return 'Paid by card / POS'
   if (booking.payment_method === 'cash') return 'Paid in cash'
-  if (booking.payment_method === 'nomba') return 'Paid via Nomba'
+  if (booking.payment_method === 'paystack') return 'Paid via Paystack'
   return 'Paid'
 }
 

@@ -1,4 +1,4 @@
-import type { AuthUser, LoginResponse, Membership, SessionResponse } from '~/types/auth'
+import type { AuthUser, LoginResponse, LoginResult, Membership, SessionResponse, TwoFactorChallenge } from '~/types/auth'
 
 export interface CompanyRegistrationPayload {
   company_name: string
@@ -20,6 +20,10 @@ export interface CustomerRegistrationPayload {
 }
 
 export type CompanySetupPayload = Omit<CompanyRegistrationPayload, 'password'>
+
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return 'two_factor_required' in result
+}
 
 const DEV_VERIFY_KEY = 'bol_dev_verify_token'
 const AUTH_SYNC_KEY = 'bol-auth-sync'
@@ -77,11 +81,27 @@ export function useAuth() {
     return turnstileToken ? { 'X-Turnstile-Token': turnstileToken } : {}
   }
 
-  async function login(email: string, password: string, turnstileToken = '') {
-    const session = await api<LoginResponse>('/auth/login', {
+  async function login(email: string, password: string, turnstileToken = ''): Promise<LoginResult> {
+    const result = await api<LoginResult>('/auth/login', {
       method: 'POST',
       headers: humanHeaders(turnstileToken),
       body: { email, password },
+    })
+    if (!isTwoFactorChallenge(result)) applySession(result)
+    return result
+  }
+
+  async function resendLoginCode(challengeId: string) {
+    return api<TwoFactorChallenge>('/auth/login/resend', {
+      method: 'POST',
+      body: { challenge_id: challengeId },
+    })
+  }
+
+  async function verifyLoginCode(challengeId: string, code: string) {
+    const session = await api<LoginResponse>('/auth/login/verify', {
+      method: 'POST',
+      body: { challenge_id: challengeId, code },
     })
     applySession(session)
     return session
@@ -139,6 +159,8 @@ export function useAuth() {
     loaded,
     fetchMe,
     login,
+    resendLoginCode,
+    verifyLoginCode,
     registerCustomer,
     registerCompany,
     setupCompany,

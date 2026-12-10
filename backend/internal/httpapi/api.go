@@ -61,6 +61,8 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	authRoutes := v1.Group("/auth")
 	authRoutes.POST("/register", api.rateLimit("register", 10), api.registerCustomer)
 	authRoutes.POST("/login", api.rateLimit("login", 10), api.login)
+	authRoutes.POST("/login/verify", api.rateLimit("login-verify", 10), api.verifyLoginCode)
+	authRoutes.POST("/login/resend", api.rateLimit("login-resend", 3), api.resendLoginCode)
 	authRoutes.GET("/google/start", api.rateLimit("google-start", 20), api.googleAuthStart)
 	authRoutes.GET("/google/callback", api.rateLimit("google-callback", 30), api.googleAuthCallback)
 	authRoutes.POST("/refresh", api.rateLimit("refresh", 30), api.refresh)
@@ -92,7 +94,7 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	v1.GET("/webhooks/whatsapp/meta", api.verifyMetaWhatsAppWebhook)
 	v1.POST("/webhooks/whatsapp/meta", api.rateLimit("whatsapp-meta-webhook", 240), api.metaWhatsAppWebhook)
 	v1.POST("/webhooks/whatsapp/waha", api.rateLimit("whatsapp-waha-webhook", 240), api.wahaWhatsAppWebhook)
-	v1.POST("/webhooks/nomba", api.rateLimit("nomba-webhook", 240), api.nombaWebhook)
+	v1.POST("/webhooks/paystack", api.rateLimit("paystack-webhook", 240), api.paystackWebhook)
 
 	marketplace := v1.Group("/marketplace")
 	marketplace.GET("/locations", api.rateLimit("marketplace-locations", 60), api.marketplaceLocations)
@@ -133,6 +135,12 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	authed.POST("/auth/email/resend-verification", api.rateLimit("resend-verification", 3), api.resendEmailVerification)
 	authed.POST("/auth/whatsapp/send-code", api.rateLimit("whatsapp-send-code", 5), api.sendWhatsAppCode)
 	authed.POST("/auth/whatsapp/verify-code", api.rateLimit("whatsapp-verify-code", 10), api.verifyWhatsAppCode)
+	authed.GET("/auth/2fa", api.twoFactorStatus)
+	authed.POST("/auth/2fa/setup", api.rateLimit("2fa-setup", 5), api.setupTwoFactor)
+	authed.POST("/auth/2fa/enable", api.rateLimit("2fa-enable", 10), api.enableTwoFactor)
+	authed.POST("/auth/2fa/recovery-codes", api.rateLimit("2fa-recovery", 5), api.regenerateRecoveryCodes)
+	authed.POST("/auth/2fa/disable", api.rateLimit("2fa-disable", 10), api.disableTwoFactor)
+	authed.POST("/auth/2fa/dismiss-prompt", api.rateLimit("2fa-prompt", 10), api.dismissTwoFactorPrompt)
 	authed.POST("/companies/setup", api.rateLimit("company-setup", 5), api.setupCompany)
 
 	customer := authed.Group("/customer")
@@ -429,6 +437,22 @@ func (a *API) handleServiceError(c *gin.Context, err error) {
 		fail(c, http.StatusConflict, "email_taken", "An account with this email already exists.")
 	case errors.Is(err, service.ErrInvalidCredentials):
 		fail(c, http.StatusUnauthorized, "invalid_credentials", "Email or password is incorrect.")
+	case errors.Is(err, service.ErrLoginCodeInvalid):
+		fail(c, http.StatusUnauthorized, "invalid_code", "That code is incorrect. Check it and try again.")
+	case errors.Is(err, service.ErrLoginCodeExpired):
+		fail(c, http.StatusGone, "login_code_expired", "That code has expired. Sign in again to get a new one.")
+	case errors.Is(err, service.ErrLoginCodeLocked):
+		fail(c, http.StatusTooManyRequests, "login_code_locked", "Too many incorrect attempts. Sign in again to get a new code.")
+	case errors.Is(err, service.ErrLoginCodeCooldown):
+		fail(c, http.StatusTooManyRequests, "login_code_cooldown", "A code was just sent. Wait a minute before requesting another.")
+	case errors.Is(err, service.ErrLoginCodeResend):
+		fail(c, http.StatusBadRequest, "login_code_resend_unsupported", "Authenticator codes are generated on your device. Use the current code.")
+	case errors.Is(err, service.ErrTOTPAlreadyEnabled):
+		fail(c, http.StatusConflict, "totp_enabled", "Two-factor authentication is already enabled.")
+	case errors.Is(err, service.ErrTOTPNotConfigured):
+		fail(c, http.StatusBadRequest, "totp_not_configured", "Start authenticator setup before entering a code.")
+	case errors.Is(err, service.ErrTOTPUnavailable):
+		fail(c, http.StatusForbidden, "totp_unavailable", "Two-factor authentication is only available to provider accounts.")
 	case errors.Is(err, service.ErrGoogleAccountRestricted):
 		fail(c, http.StatusForbidden, "google_admin_blocked", "Administrator accounts must sign in with email and password.")
 	case errors.Is(err, service.ErrGoogleAccountNotFound):

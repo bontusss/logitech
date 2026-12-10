@@ -43,7 +43,7 @@ export interface CustomerBooking {
   payer: 'sender' | 'receiver'
   is_paid: boolean
   paid_at: string | null
-  payment_method: 'cash' | 'pos' | 'bank_transfer' | 'nomba' | null
+  payment_method: 'cash' | 'pos' | 'bank_transfer' | 'paystack' | null
   original_price_minor: number
   revised_price_minor: number | null
   quote_note: string | null

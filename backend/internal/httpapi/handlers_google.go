@@ -125,6 +125,35 @@ func (a *API) googleAuthCallback(c *gin.Context) {
 		return
 	}
 
+	// Provider accounts still need their second factor, so a Google sign-in
+	// continues on the sign-in page instead of receiving a session here.
+	provider, err := a.svc.ProviderTwoFactorRequired(c.Request.Context(), result.Session.User.ID)
+	if err != nil {
+		a.log.Warn("google provider check failed", "error", err)
+		a.redirectGoogleError(c, "google_failed")
+		return
+	}
+	if provider {
+		challenge, err := a.svc.BeginLoginChallenge(
+			c.Request.Context(), result.Session.User, c.ClientIP(), c.Request.UserAgent())
+		if err != nil {
+			a.log.Warn("could not start google two-factor challenge", "error", err)
+			a.redirectGoogleError(c, "google_failed")
+			return
+		}
+		a.svc.Logout(c.Request.Context(), result.Session.RefreshToken, c.ClientIP(), c.Request.UserAgent())
+
+		next := safeAuthNext(claims.Next)
+		if result.NeedsCompanySetup {
+			next = "/register?google=provider"
+		}
+		target := "/login?challenge=" + url.QueryEscape(challenge.ID.String()) +
+			"&method=" + url.QueryEscape(challenge.Method) +
+			"&next=" + url.QueryEscape(next)
+		c.Redirect(http.StatusFound, strings.TrimRight(a.cfg.AppURL, "/")+target)
+		return
+	}
+
 	a.setSessionCookies(c, result.Session)
 
 	target := safeAuthNext(claims.Next)

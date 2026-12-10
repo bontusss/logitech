@@ -32,7 +32,7 @@ interface RequestItem {
   delivery_price_minor: number
   price_is_estimate?: boolean
   is_paid: boolean
-  payment_method: 'cash' | 'pos' | 'bank_transfer' | 'nomba' | null
+  payment_method: 'cash' | 'pos' | 'bank_transfer' | 'paystack' | null
   request_status: 'pending' | 'revised' | 'awaiting_payment' | 'confirmed' | 'accepted' | 'declined' | 'expired' | 'cancelled'
   payment_deadline?: string | null
   provider_response_deadline?: string | null
@@ -53,7 +53,7 @@ const accepting = ref<RequestItem | null>(null)
 const selectedDriver = ref('')
 const acceptedPrice = ref('')
 const paymentSavingId = ref('')
-const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer' | 'nomba'>>({})
+const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer' | 'paystack'>>({})
 const currency = computed(() => detail.value?.settings.currency || 'NGN')
 
 onMounted(async () => { await load(); await Promise.all([fetchRequests(), fetchDrivers()]) })

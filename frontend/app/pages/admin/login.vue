@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight, CircleAlert, Loader2, ShieldCheck, UserPlus } from 'lucide-vue-next'
+import { isTwoFactorChallenge } from '~/composables/useAuth'
 
 definePageMeta({ layout: 'auth' })
 useSeoMeta({ title: 'Admin sign in', robots: 'noindex' })
@@ -19,6 +20,11 @@ async function submit() {
   pending.value = true
   try {
     const session = await login(email.value, password.value, turnstileToken.value)
+    if (isTwoFactorChallenge(session)) {
+      turnstile.value?.reset()
+      error.value = 'This account needs provider sign-in, not the admin sign-in page.'
+      return
+    }
     if (!session.user.platform_role) {
       turnstile.value?.reset()
       await logout()

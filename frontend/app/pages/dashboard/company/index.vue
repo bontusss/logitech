@@ -14,8 +14,9 @@ import {
   ShieldCheck,
   Users,
   Wallet,
+  X,
 } from 'lucide-vue-next'
-import type { Company } from '~/types/auth'
+import type { Company, TwoFactorStatus } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
 useSeoMeta({ title: 'Company profile' })
@@ -26,7 +27,33 @@ const { detail, loading, error, load, refresh, can, notify } = useWorkspace()
 const submitting = ref(false)
 const verificationError = ref('')
 
-onMounted(() => load())
+const twoFactor = ref<TwoFactorStatus | null>(null)
+
+onMounted(() => {
+  load()
+  loadTwoFactor()
+})
+
+async function loadTwoFactor() {
+  try {
+    twoFactor.value = await api<TwoFactorStatus>('/auth/2fa')
+  } catch {
+    // Only provider accounts take a second factor.
+  }
+}
+
+const showTwoFactorPrompt = computed(() =>
+  Boolean(can('company.settings.manage') && twoFactor.value && !twoFactor.value.enabled && !twoFactor.value.prompt_dismissed),
+)
+
+async function dismissTwoFactorPrompt() {
+  if (twoFactor.value) twoFactor.value = { ...twoFactor.value, prompt_dismissed: true }
+  try {
+    await api('/auth/2fa/dismiss-prompt', { method: 'POST', body: {} })
+  } catch {
+    // The prompt stays hidden for this visit even if the server call fails.
+  }
+}
 
 const links = computed(() => [
   { label: 'Branches', description: 'Locations, managers and staff assignments', to: '/dashboard/company/branches', icon: MapPin, permission: 'branches.view', iconClass: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' },
@@ -95,6 +122,35 @@ async function submitVerification() {
         <LookupRefreshButton :loading="loading" @refresh="refresh" />
       </div>
     </header>
+
+    <div
+      v-if="showTwoFactorPrompt"
+      class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-accent-200 bg-accent-50/80 px-4 py-3 dark:border-accent-400/25 dark:bg-accent-400/10"
+    >
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-accent-700 dark:bg-white/10 dark:text-accent-200">
+        <ShieldCheck :size="15" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="text-[12.5px] font-semibold">Protect sign-in with an authenticator app</p>
+        <p class="text-[11px] text-ink-900/55">
+          You receive a 6-digit code by email today. Add TOTP for a stronger second factor.
+        </p>
+      </div>
+      <NuxtLink
+        to="/dashboard/company/settings"
+        class="rounded-lg bg-brand-600 px-3 py-1.5 text-[11.5px] font-semibold text-white"
+      >
+        Set up
+      </NuxtLink>
+      <button
+        type="button"
+        aria-label="Dismiss two-factor prompt"
+        class="rounded-lg p-1.5 text-ink-900/40 transition hover:bg-white/60 hover:text-ink-900 dark:hover:bg-white/10"
+        @click="dismissTwoFactorPrompt"
+      >
+        <X :size="14" />
+      </button>
+    </div>
 
     <div v-if="loading && !detail" class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[13px] text-ink-900/50">
       <Loader2 :size="16" class="animate-spin" /> Loading company…

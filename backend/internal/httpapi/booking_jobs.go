@@ -78,7 +78,7 @@ func (a *API) expireStaleBookings(ctx context.Context) {
 }
 
 // reconcilePendingPayments checks checkout attempts whose webhook may have been
-// missed. It never confirms without Nomba's verification response.
+// missed. It never confirms without Paystack's verification response.
 func (a *API) reconcilePendingPayments(ctx context.Context) {
 	if !a.svc.Payments.Configured() {
 		return

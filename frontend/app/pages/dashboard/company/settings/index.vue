@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { CircleAlert, Clock3, Coins, Loader2, Save, Scale, Settings as SettingsIcon, Sparkles } from 'lucide-vue-next'
-import type { CompanySettings } from '~/types/auth'
+import * as QRCode from 'qrcode'
+import { CircleAlert, Clock3, Coins, KeyRound, Loader2, Save, Scale, Settings as SettingsIcon, ShieldCheck, Sparkles } from 'lucide-vue-next'
+import type { CompanySettings, TwoFactorStatus } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
 useSeoMeta({ title: 'Company settings' })
@@ -29,10 +30,126 @@ const timezones = [
   'UTC',
 ]
 
+const twoFactor = ref<TwoFactorStatus | null>(null)
+const twoFactorError = ref('')
+const setup = ref<{ secret: string; otpauth_url: string; qr: string } | null>(null)
+const totpCode = ref('')
+const setupBusy = ref(false)
+const disablePassword = ref('')
+const disableBusy = ref(false)
+const recoveryCodes = ref<string[]>([])
+const recoveryBusy = ref(false)
+const codesCopied = ref(false)
+
 onMounted(async () => {
   await load()
   if (detail.value) Object.assign(form, detail.value.settings)
+  await loadTwoFactor()
 })
+
+async function loadTwoFactor() {
+  try {
+    twoFactor.value = await api<TwoFactorStatus>('/auth/2fa')
+  } catch {
+    // Customer accounts never take a second factor, so there is nothing to show.
+  }
+}
+
+async function startTotpSetup() {
+  twoFactorError.value = ''
+  setupBusy.value = true
+  try {
+    const data = await api<{ secret: string; otpauth_url: string }>('/auth/2fa/setup', {
+      method: 'POST',
+      body: {},
+    })
+    setup.value = {
+      ...data,
+      qr: await QRCode.toDataURL(data.otpauth_url, { margin: 1, width: 168 }),
+    }
+    totpCode.value = ''
+  } catch (err) {
+    twoFactorError.value = apiErrorMessage(err, 'Could not start authenticator setup.')
+  } finally {
+    setupBusy.value = false
+  }
+}
+
+async function enableTotp() {
+  twoFactorError.value = ''
+  setupBusy.value = true
+  try {
+    const data = await api<{ recovery_codes?: string[] }>('/auth/2fa/enable', {
+      method: 'POST',
+      body: { code: totpCode.value.trim() },
+    })
+    recoveryCodes.value = data.recovery_codes ?? []
+    codesCopied.value = false
+    twoFactor.value = {
+      enabled: true,
+      pending: false,
+      prompt_dismissed: false,
+      recovery_codes_remaining: recoveryCodes.value.length,
+    }
+    setup.value = null
+    totpCode.value = ''
+    notify('Two-factor authentication enabled. Save your recovery codes now.')
+  } catch (err) {
+    twoFactorError.value = apiErrorMessage(err, 'That code is incorrect. Try the next one.')
+  } finally {
+    setupBusy.value = false
+  }
+}
+
+async function regenerateRecoveryCodes() {
+  twoFactorError.value = ''
+  recoveryBusy.value = true
+  try {
+    const data = await api<{ recovery_codes?: string[] }>('/auth/2fa/recovery-codes', {
+      method: 'POST',
+      body: { password: disablePassword.value },
+    })
+    recoveryCodes.value = data.recovery_codes ?? []
+    codesCopied.value = false
+    if (twoFactor.value) {
+      twoFactor.value = { ...twoFactor.value, recovery_codes_remaining: recoveryCodes.value.length }
+    }
+    disablePassword.value = ''
+    notify('New recovery codes created. Save them now.')
+  } catch (err) {
+    twoFactorError.value = apiErrorMessage(err, 'Could not create new recovery codes.')
+  } finally {
+    recoveryBusy.value = false
+  }
+}
+
+async function copyRecoveryCodes() {
+  try {
+    await navigator.clipboard.writeText(recoveryCodes.value.join('\n'))
+    codesCopied.value = true
+  } catch {
+    twoFactorError.value = 'Could not copy the codes. Save them manually.'
+  }
+}
+
+async function disableTotp() {
+  twoFactorError.value = ''
+  disableBusy.value = true
+  try {
+    await api('/auth/2fa/disable', {
+      method: 'POST',
+      body: { password: disablePassword.value },
+    })
+    twoFactor.value = { enabled: false, pending: false, prompt_dismissed: false, recovery_codes_remaining: 0 }
+    recoveryCodes.value = []
+    disablePassword.value = ''
+    notify('Two-factor authentication disabled.')
+  } catch (err) {
+    twoFactorError.value = apiErrorMessage(err, 'Could not disable two-factor authentication.')
+  } finally {
+    disableBusy.value = false
+  }
+}
 
 watch(
   () => detail.value?.settings,
@@ -183,6 +300,146 @@ async function save() {
         </button>
       </div>
       </form>
+
+      <section class="dash-panel mt-4 max-w-2xl rounded-2xl border p-5 sm:p-6">
+        <div class="flex items-start gap-3">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200">
+            <ShieldCheck :size="16" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-[15px] font-semibold">Two-factor authentication</h2>
+            <p class="mt-1 text-[11.5px] text-ink-900/45">
+              Provider accounts always confirm sign-in with a 6-digit email code. Add an authenticator
+              app so the code comes from your phone instead.
+            </p>
+          </div>
+          <span
+            v-if="twoFactor?.enabled"
+            class="rounded-full border border-success-200 bg-success-50 px-2.5 py-1 text-[10px] font-semibold text-success-700 dark:border-success-500/20 dark:bg-success-500/10 dark:text-success-200"
+          >
+            Enabled
+          </span>
+        </div>
+
+        <p v-if="twoFactorError" role="alert" class="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200">
+          <CircleAlert :size="14" class="mt-0.5 shrink-0" /> {{ twoFactorError }}
+        </p>
+
+        <template v-if="twoFactor?.enabled">
+          <p class="mt-4 rounded-lg bg-success-50 px-3 py-2.5 text-[11.5px] text-success-700 dark:bg-success-500/10 dark:text-success-200">
+            Sign-in is protected by your authenticator app.
+                        {{ twoFactor.recovery_codes_remaining }} recovery
+            {{ twoFactor.recovery_codes_remaining === 1 ? 'code' : 'codes' }} remaining.
+          </p>
+
+          <div
+            v-if="recoveryCodes.length"
+            class="mt-3 rounded-xl border border-accent-200 bg-accent-50/70 p-3 dark:border-accent-400/25 dark:bg-accent-400/10"
+          >
+            <p class="text-[11.5px] font-semibold text-accent-800 dark:text-accent-200">
+              Save these recovery codes somewhere safe. Each one works once and will not be shown again.
+            </p>
+            <div class="mt-2 grid grid-cols-2 gap-1 font-mono text-[11.5px] tracking-wider text-ink-900/75 sm:grid-cols-4">
+              <span v-for="code in recoveryCodes" :key="code" class="rounded bg-white/70 px-2 py-1 text-center dark:bg-white/10">{{ code }}</span>
+            </div>
+            <div class="mt-2.5 flex items-center gap-2">
+              <button type="button" class="rounded-lg bg-brand-600 px-3 py-1.5 text-[11.5px] font-semibold text-white" @click="copyRecoveryCodes">
+                {{ codesCopied ? 'Copied' : 'Copy codes' }}
+              </button>
+              <button type="button" class="text-[11.5px] font-medium text-ink-900/55 hover:text-ink-900" @click="recoveryCodes = []">
+                I saved them
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-end gap-2">
+            <label class="min-w-0 flex-1">
+              <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Password</span>
+              <PasswordInput v-model="disablePassword" autocomplete="current-password" placeholder="Your password" />
+            </label>
+            <button
+              type="button"
+              :disabled="disableBusy || !disablePassword"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-red-200 px-3 py-2.5 text-[12px] font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-400/25 dark:text-red-300 dark:hover:bg-red-400/10"
+              @click="disableTotp"
+            >
+              <Loader2 v-if="disableBusy" :size="13" class="animate-spin" />
+              Turn off
+            </button>
+            <button
+              type="button"
+              :disabled="recoveryBusy || !disablePassword"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/15 px-3 py-2.5 text-[12px] font-semibold text-ink-900/70 transition hover:bg-canvas disabled:opacity-50 dark:border-white/15 dark:text-white/70"
+              @click="regenerateRecoveryCodes"
+            >
+              <Loader2 v-if="recoveryBusy" :size="13" class="animate-spin" />
+              New recovery codes
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <div v-if="!setup" class="mt-4">
+            <p class="mb-3 text-[11.5px] text-ink-900/45">
+              Recovery codes let you sign in once per code if you lose access to your authenticator app.
+            </p>
+            <button
+              type="button"
+              :disabled="setupBusy || !twoFactor"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60"
+              @click="startTotpSetup"
+            >
+              <Loader2 v-if="setupBusy" :size="14" class="animate-spin" />
+              <KeyRound v-else :size="14" />
+              Set up authenticator
+            </button>
+          </div>
+
+          <div v-else class="mt-4 grid gap-4 sm:grid-cols-[168px_minmax(0,1fr)]">
+            <div class="rounded-xl border border-ink-900/10 bg-white p-2 dark:border-white/10 dark:bg-white">
+              <img :src="setup.qr" alt="Authenticator setup QR code" width="152" height="152" class="size-full">
+            </div>
+            <div>
+              <p class="text-[11.5px] leading-relaxed text-ink-900/55">
+                Scan the code with Google Authenticator, 1Password or any TOTP app, then enter the
+                6-digit code it shows.
+              </p>
+              <p class="mt-2 break-all rounded-lg bg-canvas px-2.5 py-2 font-mono text-[10.5px] tracking-wider text-ink-900/70">
+                {{ setup.secret }}
+              </p>
+              <div class="mt-3 flex flex-wrap items-end gap-2">
+                <label class="min-w-0 flex-1">
+                  <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">6-digit code</span>
+                  <input
+                    v-model="totpCode"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="6"
+                    pattern="[0-9]{6}"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-center text-[16px] tracking-[0.2em] focus:border-brand-500 dark:border-white/15 dark:bg-white/5"
+                    placeholder="000000"
+                  >
+                </label>
+                <button
+                  type="button"
+                  :disabled="setupBusy || totpCode.length !== 6"
+                  class="rounded-xl bg-brand-600 px-3 py-2.5 text-[12px] font-semibold text-white disabled:opacity-50"
+                  @click="enableTotp"
+                >
+                  Enable
+                </button>
+                <button
+                  type="button"
+                  class="rounded-xl px-3 py-2.5 text-[12px] font-medium text-ink-900/55 hover:text-ink-900"
+                  @click="setup = null"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
     </template>
   </div>
 </template>

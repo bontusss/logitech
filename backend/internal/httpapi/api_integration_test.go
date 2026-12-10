@@ -171,6 +171,33 @@ func registerCustomer(t *testing.T, env *testEnv, email string) authResponse {
 	return decodeAuth(t, rec)
 }
 
+// loginProvider signs a provider in, completing the emailed second factor with
+// the development code returned because tests run with ExposeDevKeys.
+func loginProvider(t *testing.T, env *testEnv, email, password string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	login := do(t, env.router, http.MethodPost, "/api/v1/auth/login", "", "", map[string]any{
+		"email":    email,
+		"password": password,
+	})
+	require.Equal(t, http.StatusOK, login.Code, login.Body.String())
+
+	var challenge struct {
+		ChallengeID string `json:"challenge_id"`
+		DevCode     string `json:"dev_code"`
+	}
+	require.NoError(t, json.Unmarshal(login.Body.Bytes(), &challenge))
+	require.NotEmpty(t, challenge.ChallengeID)
+	require.NotEmpty(t, challenge.DevCode)
+
+	verify := do(t, env.router, http.MethodPost, "/api/v1/auth/login/verify", "", "", map[string]any{
+		"challenge_id": challenge.ChallengeID,
+		"code":         challenge.DevCode,
+	})
+	require.Equal(t, http.StatusOK, verify.Code, verify.Body.String())
+	return verify
+}
+
 func TestCompanyRegistrationAndTenantIsolation(t *testing.T) {
 	env := newTestEnv(t)
 
@@ -217,11 +244,7 @@ func TestRefreshRotationRevokesReusedTokenFamily(t *testing.T) {
 	env := newTestEnv(t)
 	session := registerCompany(t, env, "Rotation Freight", "rotate@example.com")
 
-	login := do(t, env.router, http.MethodPost, "/api/v1/auth/login", "", "", map[string]any{
-		"email":    "rotate@example.com",
-		"password": "supersecret123",
-	})
-	require.Equal(t, http.StatusOK, login.Code, login.Body.String())
+	login := loginProvider(t, env, "rotate@example.com", "supersecret123")
 	oldRefresh := cookieValue(t, login, "bol_refresh")
 	require.NotEmpty(t, oldRefresh)
 

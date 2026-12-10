@@ -61,7 +61,7 @@ function formatMoney(minor: number, currency: string) {
 
 function methodLabel(value: string | null) {
   return {
-    nomba: 'Nomba checkout',
+    paystack: 'Paystack checkout',
     cash: 'Cash',
     pos: 'Card / POS',
     bank_transfer: 'Bank transfer',

@@ -22,6 +22,9 @@ CREATE TABLE users (
   status            text NOT NULL DEFAULT 'active'
                     CHECK (status IN ('active', 'suspended')),
   last_login_at     timestamptz,
+  totp_secret       text,
+  totp_enabled_at   timestamptz,
+  two_factor_prompt_dismissed_at timestamptz,
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
   deleted_at        timestamptz,
@@ -34,6 +37,34 @@ CREATE INDEX users_account_type_idx ON users (account_type);
 CREATE TRIGGER users_set_updated_at
 BEFORE UPDATE ON users
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE login_otp_challenges (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  method       text NOT NULL CHECK (method IN ('email', 'totp')),
+  code_hash    text NOT NULL DEFAULT '',
+  attempts     int NOT NULL DEFAULT 0,
+  expires_at   timestamptz NOT NULL,
+  consumed_at  timestamptz,
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX login_otp_challenges_user_idx
+  ON login_otp_challenges (user_id, created_at DESC);
+
+CREATE TABLE user_recovery_codes (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  code_hash  text NOT NULL,
+  used_at    timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX user_recovery_codes_hash_unique
+  ON user_recovery_codes (user_id, code_hash);
+
+CREATE INDEX user_recovery_codes_unused_idx
+  ON user_recovery_codes (user_id) WHERE used_at IS NULL;
 
 CREATE TABLE companies (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -454,7 +485,7 @@ CREATE TABLE deliveries (
   delivery_price_minor  bigint NOT NULL CHECK (delivery_price_minor >= 0),
   payer                 text NOT NULL CHECK (payer IN ('sender', 'receiver')),
   is_paid               boolean NOT NULL DEFAULT false,
-  payment_method        text CHECK (payment_method IN ('cash', 'pos', 'bank_transfer')),
+  payment_method        text CHECK (payment_method IN ('cash', 'pos', 'bank_transfer', 'paystack')),
   assigned_driver_id    uuid,
   status                text NOT NULL DEFAULT 'created'
                         CHECK (status IN ('created', 'assigned', 'picked_up', 'in_transit', 'delivered', 'cancelled')),
@@ -974,7 +1005,7 @@ CREATE INDEX email_jobs_provider_idx ON email_jobs (provider_message_id)
   WHERE provider_message_id IS NOT NULL;
 
 -- ---------------------------------------------------------------------------
--- Booking lifecycle, Nomba payments, provider ledger and payouts
+-- Booking lifecycle, Paystack payments, provider ledger and payouts
 
 ALTER TABLE deliveries
   ADD COLUMN original_price_minor bigint NOT NULL DEFAULT 0,
@@ -1021,7 +1052,7 @@ CREATE TABLE booking_payments (
   company_id              uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
   customer_id             uuid REFERENCES users (id) ON DELETE SET NULL,
   reference               text NOT NULL UNIQUE,
-  provider                text NOT NULL DEFAULT 'nomba',
+  provider                text NOT NULL DEFAULT 'paystack',
   amount_minor            bigint NOT NULL CHECK (amount_minor > 0),
   currency                text NOT NULL DEFAULT 'NGN',
   status                  text NOT NULL DEFAULT 'pending',
@@ -1077,7 +1108,8 @@ CREATE TABLE provider_payout_accounts (
   account_number        text NOT NULL,
   account_name          text NOT NULL,
   verified_at           timestamptz NOT NULL,
-  verification_source   text NOT NULL DEFAULT 'nomba',
+  verification_source   text NOT NULL DEFAULT 'paystack',
+  paystack_recipient_code text,
   updated_by            uuid REFERENCES users (id) ON DELETE SET NULL,
   created_at            timestamptz NOT NULL DEFAULT now(),
   updated_at            timestamptz NOT NULL DEFAULT now()

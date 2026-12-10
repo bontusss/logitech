@@ -158,7 +158,7 @@ const speedTotal = computed(() => (data.value?.speed_mix ?? []).reduce((sum, ite
 
 function paymentLabel(method: string) {
   return {
-    nomba: 'Nomba checkout',
+    paystack: 'Paystack checkout',
     cash: 'Cash',
     pos: 'Card / POS',
     bank_transfer: 'Bank transfer',

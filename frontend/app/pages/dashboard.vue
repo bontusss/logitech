@@ -628,7 +628,7 @@ const analyticsPath = computed(() =>
             <div>
               <h2 id="payout-account-title" class="text-[13px] font-semibold">Set up your payout account</h2>
               <p class="mt-1 max-w-2xl text-[11.5px] leading-relaxed opacity-75">
-                Add a bank account and verify it with Nomba. Without it, your available earnings cannot be paid out.
+                Add a bank account and verify it with Paystack. Without it, your available earnings cannot be paid out.
               </p>
             </div>
           </div>
@@ -936,7 +936,7 @@ const analyticsPath = computed(() =>
             <div v-if="settlements?.payout_account" class="mt-3 rounded-lg bg-canvas px-3 py-3">
               <div class="flex items-center gap-1.5">
                 <CheckCircle2 :size="13" class="text-success-600" />
-                <p class="text-[10px] font-semibold text-success-700">Verified with Nomba</p>
+                <p class="text-[10px] font-semibold text-success-700">Verified with Paystack</p>
               </div>
               <p class="mt-1.5 text-[12px] font-semibold">{{ settlements.payout_account.account_name }}</p>
               <p class="mt-0.5 text-[10.5px] text-ink-900/50">{{ settlements.payout_account.bank_name }} · {{ settlements.payout_account.account_number_masked }}</p>

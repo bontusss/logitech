@@ -61,7 +61,7 @@ func (a *API) listPayoutBanks(c *gin.Context) {
 	}
 	banks, err := a.svc.Payments.ListBanks(c.Request.Context())
 	if err != nil {
-		a.log.Warn("could not load Nomba banks", "error", err)
+		a.log.Warn("could not load Paystack banks", "error", err)
 		fail(c, http.StatusBadGateway, "banks_unavailable", "Could not load the bank list. Try again.")
 		return
 	}
@@ -85,7 +85,7 @@ func (a *API) lookupPayoutAccount(c *gin.Context) {
 	}
 	result, err := a.svc.Payments.LookupAccount(c.Request.Context(), strings.TrimSpace(req.BankCode), strings.TrimSpace(req.AccountNumber))
 	if err != nil {
-		a.log.Warn("Nomba bank account lookup failed", "error", err)
+		a.log.Warn("Paystack bank account lookup failed", "error", err)
 		fail(c, http.StatusUnprocessableEntity, "account_lookup_failed", "Could not verify that bank account. Check the bank and account number.")
 		return
 	}
@@ -160,7 +160,8 @@ func (a *API) savePayoutAccount(c *gin.Context) {
 			account_number = EXCLUDED.account_number,
 			account_name = EXCLUDED.account_name,
 			verified_at = now(),
-			verification_source = 'nomba',
+			verification_source = 'paystack',
+			paystack_recipient_code = NULL,
 			updated_by = EXCLUDED.updated_by,
 			updated_at = now()`,
 		tenant.CompanyID, bankCode, bankName, accountNumber, lookup.AccountName, user.ID)
@@ -585,7 +586,7 @@ func (a *API) runPayoutsNow(c *gin.Context) {
 		return
 	}
 	if !a.svc.Payments.Configured() {
-		fail(c, http.StatusServiceUnavailable, "payments_unavailable", "Nomba transfers are not configured yet.")
+		fail(c, http.StatusServiceUnavailable, "payments_unavailable", "Paystack transfers are not configured yet.")
 		return
 	}
 	loc, err := time.LoadLocation(a.cfg.BusinessTimezone)
@@ -617,7 +618,7 @@ func (a *API) retryProviderPayout(c *gin.Context) {
 		return
 	}
 	if !a.svc.Payments.Configured() {
-		fail(c, http.StatusServiceUnavailable, "payments_unavailable", "Nomba transfers are not configured yet.")
+		fail(c, http.StatusServiceUnavailable, "payments_unavailable", "Paystack transfers are not configured yet.")
 		return
 	}
 	ctx := c.Request.Context()
@@ -891,13 +892,24 @@ func (a *API) executeProviderPayout(ctx context.Context, payoutID uuid.UUID) err
 		a.reconcileProviderPayout(ctx, payoutID)
 		return nil
 	}
+	var recipientCode string
+	_ = a.svc.DB.QueryRow(ctx, `
+		SELECT COALESCE(paystack_recipient_code, '')
+		FROM provider_payout_accounts WHERE company_id = $1`, companyID).Scan(&recipientCode)
 	result, err := a.svc.Payments.Transfer(ctx, payments.TransferRequest{
 		AmountMinor: amount, AccountNumber: accountNumber, AccountName: accountName,
 		BankCode: bankCode, Reference: reference, SenderName: "BOL",
-		Narration: "BOL provider earnings payout",
+		Narration: "BOL provider earnings payout", RecipientCode: recipientCode,
 	})
 	if err != nil {
 		if errors.Is(err, payments.ErrRejected) {
+			// A stale recipient is rebuilt on the next attempt; invalid bank
+			// details simply fail again with a clear reason.
+			if recipientCode != "" {
+				_, _ = a.svc.DB.Exec(ctx,
+					`UPDATE provider_payout_accounts SET paystack_recipient_code = NULL, updated_at = now() WHERE company_id = $1`,
+					companyID)
+			}
 			return a.failPayout(ctx, payoutID, err.Error())
 		}
 		// Ambiguous transport or server failure: keep the funds reserved, mark
@@ -908,8 +920,17 @@ func (a *API) executeProviderPayout(ctx context.Context, payoutID uuid.UUID) err
 			`UPDATE provider_payouts SET status = 'processing', last_checked_at = now(), updated_at = now() WHERE id = $1`, payoutID)
 		return err
 	}
+	if result.RecipientCode != "" && result.RecipientCode != recipientCode {
+		_, _ = a.svc.DB.Exec(ctx,
+			`UPDATE provider_payout_accounts SET paystack_recipient_code = $2, updated_at = now() WHERE company_id = $1`,
+			companyID, result.RecipientCode)
+	}
 	if strings.EqualFold(result.Status, "SUCCESS") {
 		return a.completePayoutSuccess(ctx, payoutID, result.ID, companyID)
+	}
+	switch result.Status {
+	case "PAYMENT_FAILED", "REVERSED_BY_VENDOR", "CANCELLED", "REFUND":
+		return a.failPayout(ctx, payoutID, "Paystack reported "+result.Status)
 	}
 	_, err = a.svc.DB.Exec(ctx, `
 		UPDATE provider_payouts
@@ -1059,7 +1080,44 @@ func (a *API) reconcileProviderPayout(ctx context.Context, payoutID uuid.UUID) {
 	case "SUCCESS":
 		_ = a.completePayoutSuccess(ctx, payoutID, transaction.ID, companyID)
 	case "REFUND", "CANCELLED", "PAYMENT_FAILED", "REVERSED_BY_VENDOR":
-		_ = a.failPayout(ctx, payoutID, "Nomba reported "+transaction.Status)
+		_ = a.failPayout(ctx, payoutID, "Paystack reported "+transaction.Status)
+	}
+}
+
+// reconcilePayoutFromWebhook verifies a Paystack transfer event against the API
+// before updating the payout. The scheduled reconciliation job still covers
+// missed webhooks.
+func (a *API) reconcilePayoutFromWebhook(ctx context.Context, reference string) {
+	if strings.TrimSpace(reference) == "" || !a.svc.Payments.Configured() {
+		return
+	}
+	var (
+		payoutID  uuid.UUID
+		companyID uuid.UUID
+		status    string
+	)
+	if err := a.svc.DB.QueryRow(ctx, `
+		SELECT id, company_id, status FROM provider_payouts WHERE reference = $1`,
+		reference).Scan(&payoutID, &companyID, &status); err != nil {
+		a.log.Warn("Paystack transfer webhook for an unknown reference", "reference", reference)
+		return
+	}
+	if status == "successful" || status == "failed" || status == "reversed" {
+		return
+	}
+	transaction, err := a.svc.Payments.RequeryTransfer(ctx, reference)
+	if err != nil {
+		a.log.Warn("could not verify a Paystack transfer webhook", "reference", reference, "error", err)
+		return
+	}
+	switch transaction.Status {
+	case "SUCCESS":
+		_ = a.completePayoutSuccess(ctx, payoutID, transaction.ID, companyID)
+	case "REFUND", "CANCELLED", "PAYMENT_FAILED", "REVERSED_BY_VENDOR":
+		_ = a.failPayout(ctx, payoutID, "Paystack reported "+transaction.Status)
+	default:
+		_, _ = a.svc.DB.Exec(ctx,
+			`UPDATE provider_payouts SET last_checked_at = now(), updated_at = now() WHERE id = $1`, payoutID)
 	}
 }
 
