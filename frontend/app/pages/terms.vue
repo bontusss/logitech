@@ -258,11 +258,16 @@ const prohibitedItems = [
       <h2>9. Payments and refunds</h2>
       <h3>9.1 Delivery payments</h3>
       <p>
-        The delivery price is set by the provider. You pay it on BOL when you book, through BOL’s
-        licensed payment partner, which collects the payment and pays the provider. A booking is
-        confirmed only once payment is complete. BOL may keep a commission agreed with the provider;
-        this does not change the price you were shown. Cash on delivery is not accepted for bookings
-        made on BOL.
+        The delivery fee is set by the provider. When you pay on BOL, your payment is collected
+        through our payment partner, Paystack. BOL keeps its commission and pays the rest into the
+        provider’s bank account, usually by 6pm on the day the delivery is completed. Until then the
+        money is held with our payment partner, not by the provider.
+      </p>
+      <p>
+        If you pay a provider directly (cash, POS or bank transfer), that payment is between you and
+        the provider. The provider can record it against the shipment so both of you have the record.
+        Always pay on BOL or as the booking shows. Never pay a rider or any person who asks for money
+        outside BOL.
       </p>
 
       <h3>9.2 Refunds</h3>
@@ -272,6 +277,33 @@ const prohibitedItems = [
         <a href="mailto:hello@basedonlogistics.com">hello@basedonlogistics.com</a> with your account
         and payment details. Nothing in these terms limits a refund or remedy you are entitled to
         under Nigerian law.
+      </p>
+    </section>
+
+    <section id="founding-partners" class="scroll-mt-24">
+      <h2>9A. Founding partners</h2>
+      <p>
+        The first 20 logistics businesses approved on BOL in Abia State become founding partners.
+        Other states may get their own founding partner offer later; it will be listed here.
+      </p>
+      <h3>What founding partners get</h3>
+      <ul>
+        <li>No commission on bookings BOL brings you for 3 months, counted from your first completed booking.</li>
+        <li>10% commission for the rest of your first year on BOL.</li>
+        <li>12% commission after that, for as long as you stay on BOL. The normal rate is 15%.</li>
+        <li>You show before non-founding companies on routes you cover. Where several founding partners cover the same route, the order changes on each search so everyone gets a fair turn.</li>
+        <li>A founding partner badge on your BOL profile.</li>
+      </ul>
+      <h3>When BOL can remove the badge and the rates</h3>
+      <ul>
+        <li>No booking completed on BOL for 60 days in a row.</li>
+        <li>Charging a customer more than the price shown on BOL, or asking for money outside BOL. If a price needs to change, change it on BOL so the customer can accept it.</li>
+        <li>Taking customers who found you on BOL off BOL.</li>
+        <li>Repeated complaints that are not resolved.</li>
+      </ul>
+      <p>
+        If we remove it, we will tell you why on WhatsApp or email first. From then on the normal
+        rate applies, and the spot can go to another business.
       </p>
     </section>
 

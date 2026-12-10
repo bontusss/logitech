@@ -20,6 +20,7 @@ const pending = ref(false)
 const googleSetup = ref(false)
 const googleAccountEmail = ref('')
 const turnstileToken = ref('')
+const agreedToTerms = ref(false)
 const turnstile = ref<{ reset: () => void } | null>(null)
 
 watch(mode, () => {
@@ -157,6 +158,12 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
         :intent="mode === 'customer' ? 'customer' : 'provider'"
         label="Sign up with Google"
       />
+      <p class="mt-2.5 text-center text-[11.5px] leading-relaxed text-ink-900/55">
+        By signing up with Google, you agree to BOL’s
+        <NuxtLink to="/terms" target="_blank" class="font-semibold underline">Terms of Use</NuxtLink>
+        and
+        <NuxtLink to="/privacy" target="_blank" class="font-semibold underline">Privacy Policy</NuxtLink>.
+      </p>
       <div class="my-4 flex items-center gap-3">
         <span class="h-px flex-1 bg-ink-900/10" />
         <span class="text-[13px] text-ink-900/55">or with email</span>
@@ -218,6 +225,8 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
         />
       </label>
 
+      <TermsAgree v-model="agreedToTerms" />
+
       <SubmitButton class="auth-pill"
         :pending="pending"
         label="Create free account"
@@ -277,6 +286,8 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
           placeholder="At least 8 characters"
         />
       </label>
+
+      <TermsAgree v-model="agreedToTerms" founding />
 
       <SubmitButton class="auth-pill"
         :pending="pending"
