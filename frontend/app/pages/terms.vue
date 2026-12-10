@@ -18,7 +18,7 @@ const reviewNotes = [
 const summary = [
   'BOL helps you find a logistics company, book it and track your goods. The logistics company carries your goods, not BOL.',
   'The logistics company sets the price and is responsible for your goods from pickup until delivery.',
-  'For now you pay the logistics company directly. BOL does not hold your money.',
+  'You pay on BOL when you book, through our licensed payment partner. No cash on delivery.',
   'Describe your goods honestly, and don’t send anything illegal or dangerous.',
 ]
 
@@ -143,8 +143,9 @@ const prohibitedItems = [
           support.
         </li>
         <li>
-          Record delivery payments honestly. BOL’s payment record is a record of what the provider
-          states it received; BOL does not verify or hold those funds.
+          Payment for a booking made on BOL is collected through BOL’s licensed payment partner and
+          paid out to the provider, less any commission agreed with BOL. Do not collect a second
+          payment from the customer for the same booking.
         </li>
       </ul>
 
@@ -187,8 +188,8 @@ const prohibitedItems = [
           phone number for both.
         </li>
         <li>
-          Pay the provider the confirmed delivery price through the method the provider accepts. BOL
-          does not collect the delivery fee.
+          Pay for the booking on BOL when you book. A booking is confirmed only once it is paid. Cash
+          on delivery is not accepted.
         </li>
         <li>
           Check the parcel and report loss, damage or a delivery problem promptly with enough detail
