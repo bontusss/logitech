@@ -41,70 +41,61 @@ const columns = computed(() => [
 </script>
 
 <template>
-  <footer id="contact" class="relative border-t border-white/10 bg-ink-950 text-white">
-    <div aria-hidden="true" class="h-px w-full bg-gradient-to-r from-transparent via-accent-500/70 to-transparent" />
-    <div aria-hidden="true" class="pointer-events-none absolute -top-24 right-10 size-72 rounded-full bg-accent-500/10 blur-3xl" />
-
-    <div class="relative mx-auto max-w-[1200px] px-5 py-14 sm:px-8">
+  <footer id="contact" class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-[1200px] px-5 py-16 sm:px-8">
       <div class="grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2.1fr)]">
         <div>
           <AppLogo :size="36" tone="light" />
-          <p class="mt-5 max-w-[340px] text-[14.5px] leading-[1.65] text-white/45">
+          <p class="mt-5 max-w-[34ch] text-[15px] leading-[1.6] text-white/70">
             Anything based on logistics, sort it on BOL.
           </p>
 
-          <div class="mt-6 space-y-1.5 text-[13.5px] text-white/45">
-            <p>
-              <a href="mailto:hello@basedonlogistics.com" class="transition hover:text-white">
-                hello@basedonlogistics.com
-              </a>
-            </p>
-            <p v-if="whatsappUrl">
-              <a
-                :href="whatsappUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 transition hover:text-white"
-              >
-                <MessageCircle :size="13" />
-                Chat with us on WhatsApp
-              </a>
-            </p>
+          <div class="mt-6 grid gap-2 text-[14px] text-white/70">
+            <a
+              href="mailto:hello@basedonlogistics.com"
+              class="inline-flex min-h-11 items-center transition hover:text-white"
+            >
+              hello@basedonlogistics.com
+            </a>
+            <a
+              v-if="whatsappUrl"
+              :href="whatsappUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center gap-1.5 transition hover:text-white"
+            >
+              <MessageCircle :size="14" />
+              Chat with us on WhatsApp
+            </a>
           </div>
 
-          <div class="mt-6 flex flex-wrap gap-2">
+          <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[13px] text-white/50">
             <template v-for="social in socialLinks" :key="social.label">
               <a
                 v-if="social.href"
                 :href="social.href"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-[12px] font-semibold text-white/65 transition hover:border-accent-500/50 hover:text-white"
+                class="transition hover:text-white"
               >
                 {{ social.label }}
               </a>
-              <span
-                v-else
-                class="inline-flex items-center rounded-full border border-white/10 px-3 py-1.5 text-[12px] font-semibold text-white/35"
-              >
-                {{ social.label }}
-              </span>
+              <span v-else>{{ social.label }}</span>
             </template>
           </div>
         </div>
 
         <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div v-for="column in columns" :key="column.title">
-            <p class="flex items-center gap-2 text-[10.5px] font-semibold tracking-[0.2em] text-white/40 uppercase">
-              <span class="h-px w-3 rounded-full bg-accent-500" />
+            <p class="text-[13px] font-semibold text-white/80">
               {{ column.title }}
             </p>
-            <ul class="mt-4 space-y-2.5">
+            <ul class="mt-3 grid gap-0.5">
               <li v-for="link in column.links" :key="link.label">
                 <NuxtLink
                   :to="link.to"
                   :target="link.to.startsWith('http') ? '_blank' : undefined"
-                  class="text-[13px] text-white/55 transition hover:text-white"
+                  class="inline-flex min-h-11 items-center text-[14px] text-white/70 transition hover:text-white"
                 >
                   {{ link.label }}
                 </NuxtLink>
@@ -114,13 +105,13 @@ const columns = computed(() => [
         </div>
       </div>
 
-      <div class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-[12.5px] text-white/35">
+      <div class="mt-14 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-[13px] text-white/55">
           © {{ year }} BOL. A product of Bolapp Technologies. All rights reserved.
         </p>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-white/35">
-          <NuxtLink to="/terms" class="transition hover:text-white">Terms of Use</NuxtLink>
-          <NuxtLink to="/privacy" class="transition hover:text-white">Privacy Policy</NuxtLink>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-white/55">
+          <NuxtLink to="/terms" class="inline-flex min-h-11 items-center transition hover:text-white">Terms of Use</NuxtLink>
+          <NuxtLink to="/privacy" class="inline-flex min-h-11 items-center transition hover:text-white">Privacy Policy</NuxtLink>
         </div>
       </div>
     </div>

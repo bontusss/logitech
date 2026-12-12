@@ -45,23 +45,22 @@ function submit() {
 }
 
 const inputClass =
-  'w-full rounded-xl border border-ink-900/12 bg-surface px-3.5 py-3 text-[14px] text-ink-900 outline-none transition placeholder:text-ink-900/35 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 dark:border-white/12'
+  'min-h-11 w-full rounded-xl border border-ink-900/15 bg-surface px-3.5 py-3 text-[15px] text-ink-900 outline-none transition placeholder:text-ink-900/45 hover:border-ink-900/30 focus:border-accent-600 focus:ring-2 focus:ring-accent-600/25 dark:border-white/15 dark:placeholder:text-white/45'
 </script>
 
 <template>
-  <section id="routes" class="scroll-mt-24 border-t border-ink-900/10 bg-surface">
+  <section id="routes" class="scroll-mt-24 bg-surface">
     <div class="mx-auto grid max-w-[1200px] gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
-      <div class="max-lg:text-center">
-        <SectionEyebrow label="For regular senders" />
-        <h2 class="mt-4 text-[clamp(1.8rem,3.6vw,2.6rem)] leading-[1.08] font-semibold tracking-[-0.035em] text-balance">
+      <div>
+        <h2 class="display max-w-[18ch] text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
           Do you send to the same places every week?
         </h2>
-        <p class="mt-4 text-[16px] leading-[1.7] text-ink-900/65">
+        <p class="mt-4 max-w-[44ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
           Tell us where you send. We’ll find logistics companies that go there and keep you updated.
         </p>
       </div>
 
-      <form class="site-panel rounded-3xl border p-5 sm:p-7" novalidate @submit.prevent="submit">
+      <form class="site-panel rounded-[18px] border p-5 sm:p-7" novalidate @submit.prevent="submit">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="block">
             <span class="mb-1.5 block text-[12.5px] font-semibold text-ink-900/70">Your name</span>
@@ -107,7 +106,7 @@ const inputClass =
 
         <button
           type="button"
-          class="mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent-700 hover:text-accent-600 dark:text-accent-300"
+          class="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-200"
           @click="addRoute"
         >
           <Plus :size="14" />
@@ -118,7 +117,7 @@ const inputClass =
 
         <button
           type="submit"
-          class="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-5 py-3.5 text-[15px] font-semibold text-white transition hover:bg-accent-400"
+          class="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-5 py-3.5 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600"
         >
           Find companies for me
           <Send :size="15" />

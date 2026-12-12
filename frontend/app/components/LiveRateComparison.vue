@@ -208,27 +208,22 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
 </script>
 
 <template>
-  <div class="site-panel w-full max-w-[500px] rounded-[1.4rem] border p-5 sm:p-6">
+  <div class="site-panel w-full max-w-[500px] rounded-[18px] border p-5 sm:p-6">
     <div class="flex items-start justify-between gap-3">
-      <div>
-        <p class="text-[10px] font-bold tracking-[0.17em] text-ink-900/60 uppercase">
-          {{ stage === 'route' ? 'Who goes there' : 'Today’s prices' }}
-        </p>
-        <h2 class="mt-1.5 text-[18px] font-semibold tracking-[-0.03em]">
-          {{ stage === 'intro' ? 'How we find you a company' : stage === 'route' ? 'Companies that go there' : 'Compare prices' }}
-        </h2>
-      </div>
+      <h2 class="text-[18px] font-semibold tracking-[-0.01em]">
+        {{ stage === 'intro' ? 'How we find you a company' : stage === 'route' ? 'Companies that go there' : 'Compare prices' }}
+      </h2>
       <span
-        class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[9px] font-bold tracking-[0.12em] uppercase"
+        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px] font-semibold"
         :class="
           loading || coverageLoading
-            ? 'border-accent-200 bg-accent-50 text-accent-800 dark:border-accent-500/25 dark:bg-accent-500/10 dark:text-accent-300'
-            : 'border-success-200 bg-success-50 text-success-700 dark:border-success-500/25 dark:bg-success-500/10 dark:text-success-700'
+            ? 'border-ink-900/15 bg-canvas text-ink-900/70 dark:border-white/15'
+            : 'border-success-200 bg-success-50 text-success-700 dark:border-success-500/30 dark:bg-success-500/10'
         "
       >
         <span
           class="size-1.5 rounded-full"
-          :class="loading || coverageLoading ? 'animate-pulse bg-accent-500' : 'bg-success-500'"
+          :class="loading || coverageLoading ? 'bg-ink-900/40' : 'bg-success-500'"
         />
         {{ loading || coverageLoading ? 'Checking' : stage === 'route' ? (coverage && coverage.meta.provider_count === 0 ? 'None yet' : 'Found') : 'Live' }}
       </span>
@@ -256,10 +251,10 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
     <template v-else-if="stage === 'route'">
       <div class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-ink-900/8 bg-canvas px-3.5 py-3 dark:border-white/10 dark:bg-white/5">
         <div class="min-w-0">
-          <p class="text-[9px] font-semibold tracking-[0.12em] text-ink-900/60 uppercase">
+          <p class="text-[12px] text-ink-900/60">
             {{ route?.service_mode === 'dropoff' ? 'You drop it off' : 'They pick it up' }}
           </p>
-          <p class="mt-0.5 truncate text-[13px] font-semibold">{{ routeLabel }}</p>
+          <p class="mt-0.5 truncate text-[14px] font-semibold">{{ routeLabel }}</p>
         </div>
         <Route :size="17" class="shrink-0 text-accent-600 dark:text-accent-400" />
       </div>
@@ -415,19 +410,19 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
       <template v-else-if="response && search">
         <div class="mt-4 flex items-center justify-between gap-3 rounded-xl border border-ink-900/8 bg-canvas px-3.5 py-3 dark:border-white/10 dark:bg-white/5">
           <div class="min-w-0">
-            <p class="text-[9px] font-semibold tracking-[0.12em] text-ink-900/60 uppercase">
+            <p class="text-[12px] text-ink-900/60">
               {{ search.service_mode === 'dropoff' ? 'You drop it off' : 'They pick it up' }}
             </p>
-            <p class="mt-0.5 truncate text-[13px] font-semibold">
+            <p class="mt-0.5 truncate text-[14px] font-semibold">
               {{ search.origin_label || (search.service_mode === 'dropoff' ? 'Drop-off area' : 'Pickup area') }}
-              <span class="px-1 text-accent-600 dark:text-accent-400">→</span>
+              <span class="px-1 text-ink-900/50">to</span>
               {{ search.destination_label || 'Where it’s going' }}
             </p>
           </div>
           <div class="shrink-0 text-right">
-            <p class="text-[9px] font-semibold tracking-[0.12em] text-ink-900/60 uppercase">Package</p>
-            <p class="mt-0.5 text-[12px] font-medium text-ink-900/70">
-              {{ search.weight_kg }} kg · {{ categories[search.category ?? 'other'] ?? 'Other' }}
+            <p class="text-[12px] text-ink-900/60">Package</p>
+            <p class="mt-0.5 text-[13px] font-medium text-ink-900/70 tabular-nums">
+              {{ search.weight_kg }} kg, {{ categories[search.category ?? 'other'] ?? 'Other' }}
             </p>
           </div>
         </div>
@@ -579,16 +574,16 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                           type="button"
                           class="rounded-full border px-2 py-0.5 text-[9.5px] font-semibold transition"
                           :class="chosenOption(quote)?.id === option.id
-                            ? 'border-accent-500 bg-accent-500 text-white'
+                            ? 'border-accent-500 bg-accent-500 text-ink-950'
                             : option.available
-                              ? 'border-ink-900/12 bg-surface text-ink-900/60 hover:border-accent-400'
-                              : 'cursor-not-allowed border-dashed border-ink-900/10 bg-ink-900/[0.03] text-ink-900/35 line-through'"
+                              ? 'border-ink-900/15 bg-surface text-ink-900/70 hover:border-ink-900/35'
+                              : 'cursor-not-allowed border-dashed border-ink-900/15 bg-ink-900/[0.03] text-ink-900/45 line-through'"
                           :disabled="!option.available"
                           :title="option.unavailable_reason || undefined"
                           @click.stop="chooseOption(quote, option)"
                         >
                           {{ option.label }} {{ formatMinor(option.total_price_minor, quote.currency) }}
-                          <span v-if="option.unavailable_reason" class="no-underline"> · {{ option.unavailable_reason }}</span>
+                          <span v-if="option.unavailable_reason" class="no-underline">, {{ option.unavailable_reason }}</span>
                         </button>
                       </div>
                     </div>
@@ -598,7 +593,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   </p>
                 </div>
 
-                <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-medium text-ink-900/60">
+                <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] font-medium text-ink-900/65">
                   <span v-if="pickupLabel(quote)" class="inline-flex items-center gap-1">
                     <PackageCheck :size="11" /> {{ pickupLabel(quote) }}
                   </span>

@@ -7,7 +7,10 @@ const route = useRoute()
 const isProviderPage = computed(() => route.path.startsWith('/for-logistics-businesses'))
 
 const links = computed(() => [
-  { label: 'How it works', to: '/#how-it-works' },
+  {
+    label: 'How it works',
+    to: isProviderPage.value ? '/for-logistics-businesses#how-it-works' : '/#how-it-works',
+  },
   {
     label: 'FAQs',
     to: isProviderPage.value ? '/for-logistics-businesses#provider-faq' : '/#faq',
@@ -48,7 +51,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           v-for="link in links"
           :key="link.label"
           :to="link.to"
-          class="rounded-full px-3 py-2 text-[13px] font-medium text-ink-900/65 transition hover:bg-brand-50 hover:text-ink-900 dark:hover:bg-white/5"
+          class="inline-flex min-h-10 items-center rounded-lg px-3 py-2 text-[14px] font-medium text-ink-900/70 transition hover:bg-ink-900/5 hover:text-ink-900 dark:hover:bg-white/10"
+          :aria-current="route.path === link.to ? 'page' : undefined"
         >
           {{ link.label }}
         </NuxtLink>
@@ -59,7 +63,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <AppButton to="/login" variant="ghost">Sign in</AppButton>
         <NuxtLink
           :to="primaryCta.to"
-          class="inline-flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-[14px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(255,122,0,0.8)] transition hover:-translate-y-0.5 hover:bg-accent-400 hover:shadow-[0_16px_30px_-16px_rgba(255,122,0,0.9)]"
+          class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent-500 px-4 py-2.5 text-[14px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600"
         >
           {{ primaryCta.label }}
           <ArrowRight :size="15" />
@@ -70,7 +74,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <ThemeToggle />
         <button
           type="button"
-          class="flex size-10 items-center justify-center rounded-xl border border-ink-900/12 bg-surface text-ink-900 transition hover:border-accent-500/40"
+          class="flex size-11 items-center justify-center rounded-lg border border-ink-900/15 bg-surface text-ink-900 transition hover:border-ink-900/35"
           :aria-expanded="open"
           aria-controls="mobile-menu"
           :aria-label="open ? 'Close menu' : 'Open menu'"
@@ -84,11 +88,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <div v-show="open" id="mobile-menu" class="border-t border-ink-900/8 bg-canvas/95 backdrop-blur-xl lg:hidden">
       <nav class="mx-auto max-w-[1200px] px-5 py-3 sm:px-8" aria-label="Mobile">
-        <ul class="divide-y divide-ink-900/6">
+        <ul class="grid gap-1 py-2">
           <li v-for="link in links" :key="link.label">
             <NuxtLink
               :to="link.to"
-              class="flex items-center justify-between py-3 text-[15px] font-medium text-ink-900/80"
+              class="flex min-h-12 items-center justify-between rounded-lg px-2 text-[16px] font-medium text-ink-900/80 transition hover:bg-ink-900/5"
               @click="open = false"
             >
               {{ link.label }}

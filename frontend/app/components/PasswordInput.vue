@@ -12,7 +12,7 @@ const props = withDefaults(
   }>(),
   {
     inputClass:
-      'w-full rounded-xl border border-ink-900/15 bg-canvas px-3.5 py-2.5 text-sm text-ink-900 transition placeholder:text-ink-900/35 hover:border-ink-900/30 focus:border-accent-500 focus:bg-surface focus:outline-none',
+      'min-h-11 w-full rounded-xl border border-ink-900/15 bg-canvas px-3.5 py-2.5 text-[15px] text-ink-900 transition placeholder:text-ink-900/50 hover:border-ink-900/30 focus:border-accent-600 focus:bg-surface dark:border-white/15 dark:placeholder:text-white/50',
   },
 )
 
@@ -36,7 +36,7 @@ const visible = ref(false)
     />
     <button
       type="button"
-      class="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-900/40 transition hover:text-ink-900"
+      class="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-900/55 transition hover:text-ink-900"
       :aria-label="visible ? 'Hide password' : 'Show password'"
       :aria-pressed="visible"
       @click="visible = !visible"

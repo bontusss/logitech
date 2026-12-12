@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowRight, BadgeCheck, ShieldCheck, Sparkles } from 'lucide-vue-next'
+import { ArrowRight } from 'lucide-vue-next'
 import type {
   MarketplaceRouteCoverage,
   MarketplaceRoutePreview,
@@ -112,40 +112,41 @@ async function runSearch(payload: MarketplaceSearchPayload) {
 </script>
 
 <template>
-  <section id="top" class="marketing-hero relative overflow-hidden">
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0">
-      <div class="absolute inset-0 grid-paper opacity-45 [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:opacity-30" />
-      <div class="absolute -top-56 right-[-10rem] h-[620px] w-[620px] rounded-full bg-accent-500/12 blur-[130px]" />
-      <div class="absolute top-28 left-[-14rem] h-[480px] w-[480px] rounded-full bg-brand-600/10 blur-[110px] dark:bg-brand-400/10" />
-    </div>
-
-    <div class="relative mx-auto max-w-[1200px] px-5 pt-10 pb-16 sm:px-8 sm:pt-16 lg:pt-20 lg:pb-24">
-      <div class="mx-auto max-w-[880px] text-center">
-        <p class="reveal inline-flex items-center gap-1.5 rounded-full border border-ink-900/10 bg-surface/80 px-3 py-1.5 text-[10px] font-bold tracking-[0.16em] text-brand-700 uppercase shadow-sm backdrop-blur-sm dark:border-white/10 dark:bg-white/5 dark:text-brand-200">
-          <Sparkles :size="12" class="text-accent-500" />
-          For shop owners and online sellers
-        </p>
-
-        <h1 class="reveal reveal-1 mt-5 text-[clamp(2.7rem,6vw,4.8rem)] leading-[0.95] font-semibold tracking-[-0.06em] text-balance">
+  <section id="top" class="marketing-hero relative">
+    <div class="mx-auto max-w-[1200px] px-5 pt-10 pb-16 sm:px-8 sm:pt-14 lg:pb-24">
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-end">
+        <h1 class="reveal display reveal-1 text-[clamp(2.6rem,5.6vw,4.4rem)] text-ink-900">
           Find the right logistics company
-          <span class="block text-accent-600 dark:text-accent-400">for your goods.</span>
+          <span class="relative inline-block whitespace-nowrap">
+            for your goods.
+            <svg
+              class="absolute -bottom-[0.08em] left-0 h-[0.22em] w-full text-accent-500"
+              viewBox="0 0 300 16"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 11C62 4 196 2 297 7"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
         </h1>
 
-        <p class="reveal reveal-2 mx-auto mt-6 max-w-[650px] text-[16px] leading-[1.7] text-ink-900/65 sm:text-[17px]">
-          See what each company charges, pick one, and track your goods till they reach.
-        </p>
-
-        <div class="reveal reveal-3 mt-6 flex flex-wrap items-center justify-center gap-2">
-          <SurfaceChip class="px-3 py-1.5 text-[12px] font-semibold text-ink-900/70">
-            <BadgeCheck :size="14" class="text-accent-600" /> See the price first
-          </SurfaceChip>
-          <SurfaceChip class="px-3 py-1.5 text-[12px] font-semibold text-ink-900/70">
-            <ShieldCheck :size="14" class="text-success-600" /> Track it till it reaches
-          </SurfaceChip>
+        <div class="reveal reveal-2 lg:pb-3">
+          <p class="max-w-[46ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
+            See what each company charges, pick one, and track your goods till they reach.
+          </p>
+          <p class="mt-3 text-[14px] text-ink-900/60">
+            No account needed to check a price.
+          </p>
         </div>
       </div>
 
-      <div class="reveal reveal-2 mx-auto mt-9 grid max-w-[1080px] grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div class="mt-10 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,520px)_minmax(0,520px)] lg:justify-between">
         <ShippingRateSearch
           :loading="searchLoading"
           @route="handleRoute"
@@ -164,25 +165,24 @@ async function runSearch(payload: MarketplaceSearchPayload) {
             :coverage-loading="coverageLoading"
             :coverage-error="coverageError"
           />
-          <div class="mt-4 flex flex-wrap items-center gap-2">
+          <div class="mt-3 flex flex-col items-start gap-2 text-[13.5px] font-semibold">
             <NuxtLink
               to="/#how-it-works"
-              class="inline-flex items-center gap-2 rounded-full border border-ink-900/10 bg-surface/85 px-3.5 py-2 text-[12.5px] font-semibold text-ink-900/70 shadow-sm backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-accent-500/40 hover:text-ink-900"
+              class="inline-flex min-h-11 items-center gap-1.5 text-ink-900/70 transition hover:text-ink-900"
             >
               How it works
-              <ArrowDown :size="14" class="text-accent-600 dark:text-accent-400" />
+              <ArrowRight :size="14" class="text-accent-600 dark:text-accent-400" />
             </NuxtLink>
             <NuxtLink
               to="/#routes"
-              class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-semibold text-accent-700 transition hover:text-accent-600 dark:text-accent-300"
+              class="inline-flex min-h-11 items-center gap-1.5 text-ink-900/70 transition hover:text-ink-900"
             >
-              Do you send to the same places every week? Tell us your routes
-              <ArrowRight :size="13" />
+              Do you send to the same places every week?
+              <ArrowRight :size="14" class="text-accent-600 dark:text-accent-400" />
             </NuxtLink>
           </div>
         </div>
       </div>
-
     </div>
   </section>
 </template>

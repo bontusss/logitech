@@ -49,6 +49,14 @@ export default defineNuxtConfig({
         { name: 'twitter:image', content: `${SITE_URL}/og-image.png` },
       ],
       link: [
+        // The display face carries every public heading, so load it first.
+        {
+          rel: 'preload',
+          href: '/fonts/newsreader/newsreader-roman.woff2',
+          as: 'font',
+          type: 'font/woff2',
+          crossorigin: 'anonymous',
+        },
         { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32x32.png' },
         { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' },

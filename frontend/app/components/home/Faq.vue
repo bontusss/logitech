@@ -38,39 +38,39 @@ const faqs = [
 </script>
 
 <template>
-  <section id="faq" class="scroll-mt-24 border-t border-ink-900/10 bg-canvas">
+  <section id="faq" class="scroll-mt-24 bg-canvas">
     <div class="mx-auto max-w-[920px] px-5 py-20 sm:px-8 sm:py-24">
-      <div class="mb-9">
-        <SectionHeading eyebrow="FAQs" title="A few quick answers" align="center" />
-      </div>
+      <h2 class="display mb-9 text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
+        Questions shop owners ask us.
+      </h2>
 
-      <div class="site-panel overflow-hidden rounded-3xl border px-5 sm:px-7">
+      <div class="overflow-hidden border-y border-ink-900/12 px-0">
         <details
           v-for="(faq, index) in faqs"
           :key="faq.question"
           name="home-faq"
-          class="group border-b border-ink-900/8 py-1 last:border-0"
+          class="group border-b border-ink-900/12 last:border-0"
           :open="index === 0"
         >
           <summary
-            class="flex cursor-pointer list-none items-start justify-between gap-4 py-4 text-[15px] font-semibold text-ink-900 transition marker:hidden hover:text-accent-700 [&::-webkit-details-marker]:hidden dark:hover:text-accent-400"
+            class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16px] font-semibold text-ink-900 transition marker:hidden hover:text-brand-700 [&::-webkit-details-marker]:hidden dark:hover:text-brand-200"
           >
             {{ faq.question }}
             <ChevronDown :size="16" class="mt-0.5 shrink-0 text-ink-900/40 transition group-open:rotate-180" />
           </summary>
-          <p class="max-w-[740px] pr-8 pb-5 text-[14px] leading-[1.75] text-ink-900/65">
+          <p class="max-w-[68ch] pr-8 pb-5 text-[15.5px] leading-[1.7] text-ink-900/70">
             {{ faq.answer }}
           </p>
         </details>
       </div>
 
-      <div class="mt-6 flex justify-center">
+      <div class="mt-6">
         <NuxtLink
           to="/for-logistics-businesses#provider-faq"
-          class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-200"
+          class="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-200"
         >
           Run a logistics company? See your questions
-          <ArrowRight :size="13" />
+          <ArrowRight :size="14" />
         </NuxtLink>
       </div>
     </div>

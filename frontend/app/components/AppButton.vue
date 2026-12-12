@@ -10,22 +10,23 @@ const props = withDefaults(
 )
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500'
+  'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600'
 
+/* Orange carries one job only: the action. Dark navy text on it keeps the
+   contrast at 7.2:1 instead of the 2.6:1 that white text gave. */
 const variants: Record<string, string> = {
-  primary:
-    'bg-accent-500 text-white shadow-[0_10px_24px_-14px_rgba(255,122,0,0.75)] hover:-translate-y-0.5 hover:bg-accent-400 hover:shadow-[0_14px_28px_-14px_rgba(255,122,0,0.85)]',
+  primary: 'bg-accent-500 text-ink-950 hover:bg-accent-400 active:bg-accent-600',
   secondary:
-    'border border-ink-900/15 bg-surface text-ink-900 hover:border-ink-900/30 hover:bg-brand-50 dark:bg-white/5 dark:hover:bg-white/10',
-  ghost: 'text-ink-900/70 hover:bg-ink-900/5 hover:text-ink-900',
-  light: 'bg-accent-500 text-white hover:bg-accent-400',
-  'outline-light': 'border border-white/25 text-white hover:bg-white/10',
+    'border border-ink-900/20 bg-surface text-ink-900 hover:border-ink-900/40 hover:bg-canvas active:bg-brand-50 dark:bg-white/5 dark:hover:bg-white/10',
+  ghost: 'text-ink-900/70 hover:bg-ink-900/5 hover:text-ink-900 active:bg-ink-900/10',
+  light: 'bg-accent-500 text-ink-950 hover:bg-accent-400 active:bg-accent-600',
+  'outline-light': 'border border-white/35 text-white hover:bg-white/10 active:bg-white/15',
 }
 
 const sizes: Record<string, string> = {
-  sm: 'px-3 py-1.5 text-[13px]',
-  md: 'px-4 py-2.5 text-sm',
-  lg: 'px-5 py-3 text-[15px]',
+  sm: 'min-h-9 px-3 py-1.5 text-[13px]',
+  md: 'min-h-11 px-4 py-2.5 text-[14px]',
+  lg: 'min-h-12 px-5 py-3 text-[15px]',
 }
 
 const classes = computed(() => [

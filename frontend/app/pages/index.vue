@@ -13,7 +13,7 @@ useSeoMeta({
   <div>
     <HeroSection />
     <HomeStakes />
-    <HomeValueCards />
+    <HomeFlyers />
     <HomeWhyBol />
     <HomeHowItWorks />
     <HomeFreeAccount />

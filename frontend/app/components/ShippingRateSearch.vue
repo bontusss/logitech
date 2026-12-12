@@ -410,17 +410,16 @@ function submitSearch() {
 <template>
   <div
     id="rate-search"
-    class="site-panel w-full max-w-[540px] scroll-mt-24 rounded-[1.4rem] border p-5 sm:p-7"
+    class="site-panel w-full max-w-[540px] scroll-mt-24 rounded-[18px] border p-5 sm:p-7"
   >
     <div class="flex items-start justify-between gap-4">
       <div>
-        <p class="text-[10px] font-bold tracking-[0.18em] text-accent-700 uppercase dark:text-accent-400">where are you sending?</p>
-        <h2 class="mt-1.5 text-[19px] font-semibold tracking-[-0.03em]">{{ heading || 'Check the price' }}</h2>
-        <p class="mt-1 text-[12.5px] text-ink-900/65">
+        <h2 class="text-[19px] font-semibold tracking-[-0.01em]">{{ heading || 'Check the price' }}</h2>
+        <p class="mt-1 text-[13.5px] text-ink-900/65">
           See who goes there and what they charge.
         </p>
       </div>
-      <IconTile tone="accent" size="lg" rounded="2xl">
+      <IconTile tone="neutral" size="lg" rounded="xl">
         <PackageCheck :size="20" />
       </IconTile>
     </div>
@@ -428,7 +427,7 @@ function submitSearch() {
     <form class="mt-5 space-y-3.5" @submit.prevent="submitSearch">
       <template v-if="!modeChosen">
       <div class="flex items-center gap-2">
-        <span class="flex size-6 items-center justify-center rounded-lg bg-accent-500 text-[10px] font-bold text-white">1</span>
+        <span class="flex size-6 items-center justify-center rounded-md bg-ink-900 text-[11px] font-bold text-white dark:text-ink-950">1</span>
         <div>
           <p class="text-[11.5px] font-semibold text-ink-900">Will they come to you, or will you take it to them?</p>
         </div>
@@ -460,20 +459,19 @@ function submitSearch() {
         class="flex items-center justify-between gap-3 rounded-xl border border-ink-900/10 bg-canvas/70 px-3.5 py-3 dark:border-white/10 dark:bg-white/5"
       >
         <div class="flex min-w-0 items-center gap-2.5">
-          <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-500 text-white">
+          <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink-900 text-white dark:text-ink-950">
             <Truck v-if="form.mode === 'pickup'" :size="14" />
             <Warehouse v-else :size="14" />
           </span>
           <div class="min-w-0">
-            <p class="text-[9px] font-semibold tracking-[0.1em] text-ink-900/40 uppercase">Start</p>
-            <p class="truncate text-[11.5px] font-semibold">
+            <p class="text-[13px] font-semibold">
               {{ form.mode === 'pickup' ? 'They pick it up from me' : 'I’ll take it to their office' }}
             </p>
           </div>
         </div>
         <button
           type="button"
-          class="shrink-0 text-[10.5px] font-semibold text-brand-700 hover:underline dark:text-brand-200"
+          class="inline-flex min-h-11 shrink-0 items-center px-1 text-[13px] font-semibold text-brand-700 hover:underline dark:text-brand-200"
           @click="changeMode"
         >
           Change
@@ -482,7 +480,7 @@ function submitSearch() {
 
       <template v-if="modeChosen">
       <div class="flex items-center gap-2 pt-1">
-        <span class="flex size-6 items-center justify-center rounded-lg bg-brand-600 text-[10px] font-bold text-white">2</span>
+        <span class="flex size-6 items-center justify-center rounded-md bg-ink-900 text-[11px] font-bold text-white dark:text-ink-950">2</span>
         <div>
           <p class="text-[11.5px] font-semibold text-ink-900">
             {{ form.mode === 'dropoff' ? 'Where are you sending from?' : 'Where should they pick it up?' }}
@@ -514,7 +512,7 @@ function submitSearch() {
 
       <template v-if="form.origin.zoneId">
       <div class="flex items-center gap-2 pt-1">
-        <span class="flex size-6 items-center justify-center rounded-lg bg-brand-600 text-[10px] font-bold text-white">3</span>
+        <span class="flex size-6 items-center justify-center rounded-md bg-ink-900 text-[11px] font-bold text-white dark:text-ink-950">3</span>
         <div>
           <p class="text-[11.5px] font-semibold text-ink-900">Where is it going?</p>
         </div>
@@ -552,7 +550,7 @@ function submitSearch() {
       </template>
 
       <div v-if="routeReady" class="flex items-center gap-2 pt-1">
-        <span class="flex size-6 items-center justify-center rounded-lg bg-brand-600 text-[10px] font-bold text-white">4</span>
+        <span class="flex size-6 items-center justify-center rounded-md bg-ink-900 text-[11px] font-bold text-white dark:text-ink-950">4</span>
         <div>
           <p class="text-[11.5px] font-semibold text-ink-900">Tell us about the parcel</p>
         </div>
@@ -627,7 +625,7 @@ function submitSearch() {
       <button
         type="submit"
         :disabled="loading || zonesLoading || !routeReady"
-        class="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 py-3.5 text-[14px] font-semibold text-white shadow-[0_14px_28px_-16px_rgba(255,122,0,0.75)] transition hover:-translate-y-0.5 hover:bg-accent-400 hover:shadow-[0_18px_32px_-16px_rgba(255,122,0,0.85)] disabled:translate-y-0 disabled:opacity-60"
+        class="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-3.5 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-55"
       >
         <Loader2 v-if="loading" :size="16" class="animate-spin" />
         <Search v-else :size="16" />

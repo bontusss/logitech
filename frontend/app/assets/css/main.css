@@ -7,6 +7,13 @@
 
 @theme {
   --font-sans: 'Switzer', ui-sans-serif, system-ui, sans-serif;
+  /* Public headings use the print face; the app UI keeps Switzer. */
+  --font-display: 'Newsreader', ui-serif, Georgia, 'Times New Roman', serif;
+
+  /* Three corner sizes plus a pill. Do not invent new radii. */
+  --radius-site-sm: 6px;
+  --radius-site: 12px;
+  --radius-site-lg: 18px;
 
   /* Brand palette -------------------------------------------------------
      Deep Navy is the primary brand colour, Vibrant Orange carries every
@@ -855,28 +862,28 @@ html.dark .booking-price-card--same-day {
   font-size: 0.875rem !important;
 }
 
+/* The hero is one flat plane. Panels sit on it; nothing glows. */
 .marketing-hero {
-  background:
-    radial-gradient(ellipse 58% 46% at 88% 0%, rgb(255 122 0 / 12%), transparent 70%),
-    radial-gradient(ellipse 52% 52% at 0% 8%, rgb(11 31 68 / 9%), transparent 72%),
-    linear-gradient(180deg, #f5f7fa 0%, #ffffff 58%, #f1f4f9 100%);
+  background-color: var(--color-canvas);
 }
 
-html.dark .marketing-hero {
-  background:
-    radial-gradient(ellipse 58% 46% at 88% 0%, rgb(255 122 0 / 10%), transparent 70%),
-    radial-gradient(ellipse 52% 52% at 0% 8%, rgb(54 100 170 / 18%), transparent 72%),
-    linear-gradient(180deg, #060e1e 0%, #0a1730 58%, #060e1e 100%);
+/* Public display type: set tight, like a printed waybill heading. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
+  text-wrap: balance;
 }
 
 .site-panel {
-  border-color: rgb(11 31 68 / 10%);
+  border-color: rgb(11 31 68 / 12%);
   background: #ffffff;
-  box-shadow: 0 28px 60px -52px rgb(5 13 31 / 45%);
 }
 
 html.dark .site-panel {
-  border-color: rgb(232 238 248 / 10%);
+  border-color: rgb(232 238 248 / 12%);
   background: #0c1a31;
 }
 
@@ -923,74 +930,55 @@ html.dark .suggested-badge {
 }
 
 .site-card {
-  border-color: rgb(11 31 68 / 9%);
+  border-color: rgb(11 31 68 / 10%);
   background: #ffffff;
-  transition: transform 170ms ease, box-shadow 170ms ease, border-color 170ms ease;
+  transition: border-color 170ms ease;
 }
 
 .site-card:hover {
-  transform: translateY(-2px);
-  border-color: rgb(255 122 0 / 42%);
-  box-shadow: 0 22px 40px -30px rgb(5 13 31 / 40%);
+  border-color: rgb(11 31 68 / 24%);
 }
 
 html.dark .site-card {
-  border-color: rgb(232 238 248 / 10%);
+  border-color: rgb(232 238 248 / 12%);
   background: #0c1a31;
 }
 
 html.dark .site-card:hover {
-  border-color: rgb(255 122 0 / 45%);
+  border-color: rgb(232 238 248 / 26%);
 }
 
 .site-navbar {
-  border-color: rgb(11 31 68 / 8%);
-  background: linear-gradient(100deg, rgb(245 247 250 / 88%), rgb(245 247 250 / 92%));
+  border-color: rgb(11 31 68 / 10%);
+  background-color: rgb(245 247 250 / 94%);
 }
 
 html.dark .site-navbar {
-  border-color: rgb(232 238 248 / 10%);
-  background: linear-gradient(100deg, rgb(6 14 30 / 90%), rgb(10 23 48 / 92%));
+  border-color: rgb(232 238 248 / 12%);
+  background-color: rgb(6 14 30 / 94%);
 }
 
 .auth-aside {
-  background:
-    radial-gradient(circle at 84% 0%, rgb(255 122 0 / 18%), transparent 46%),
-    radial-gradient(circle at 0% 88%, rgb(58 110 180 / 24%), transparent 52%),
-    linear-gradient(160deg, #0d2548 0%, #0b1f44 48%, #07162f 100%);
+  background-color: #0b1f44;
   color: #fff;
 }
 
 html.dark .auth-aside {
-  background:
-    radial-gradient(circle at 84% 0%, rgb(255 122 0 / 13%), transparent 46%),
-    radial-gradient(circle at 0% 88%, rgb(58 110 180 / 16%), transparent 52%),
-    linear-gradient(160deg, #0a1a33 0%, #081429 48%, #050c19 100%);
+  background-color: #071224;
 }
 
 .auth-panel {
-  border-color: rgb(11 31 68 / 10%);
+  border-color: rgb(11 31 68 / 12%);
   background: #ffffff;
-  box-shadow: 0 30px 70px -58px rgb(5 13 31 / 55%);
 }
 
 html.dark .auth-panel {
-  border-color: rgb(232 238 248 / 10%);
+  border-color: rgb(232 238 248 / 12%);
   background: #0c1a31;
 }
 
 .auth-main {
-  background:
-    radial-gradient(circle at 84% 0%, rgb(255 122 0 / 8%), transparent 38%),
-    radial-gradient(circle at 0% 20%, rgb(54 100 170 / 8%), transparent 34%),
-    var(--color-canvas);
-}
-
-html.dark .auth-main {
-  background:
-    radial-gradient(circle at 84% 0%, rgb(255 122 0 / 6%), transparent 38%),
-    radial-gradient(circle at 0% 20%, rgb(54 100 170 / 12%), transparent 34%),
-    var(--color-canvas);
+  background-color: var(--color-canvas);
 }
 
 .admin-shell {

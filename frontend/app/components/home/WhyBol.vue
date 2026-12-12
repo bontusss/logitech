@@ -1,9 +1,8 @@
 <template>
-  <section class="border-t border-ink-900/10 bg-canvas">
+  <section class="bg-canvas">
     <div class="mx-auto grid max-w-[1200px] gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center">
-      <div v-reveal class="m-rise max-lg:text-center">
-        <SectionEyebrow label="Why BOL" />
-        <h2 class="mt-4 text-[clamp(1.8rem,3.6vw,2.6rem)] leading-[1.08] font-semibold tracking-[-0.035em] text-balance">
+      <div v-reveal class="m-rise">
+        <h2 class="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
           You shouldn’t have to chase anyone to know where your goods are.
         </h2>
         <p class="mt-4 text-[16px] leading-[1.7] text-ink-900/65">
@@ -18,7 +17,7 @@
       </div>
 
       <div v-reveal class="relative lg:px-6" aria-hidden="true">
-        <div class="overflow-hidden rounded-3xl border border-ink-900/10 bg-surface shadow-[0_24px_60px_-30px_rgba(11,31,68,0.35)] dark:border-white/10">
+        <div class="overflow-hidden rounded-[18px] border border-ink-900/12 bg-surface dark:border-white/12">
           <svg viewBox="0 0 520 340" class="block w-full">
             <defs>
               <pattern id="why-grid" width="26" height="26" patternUnits="userSpaceOnUse">
@@ -43,7 +42,7 @@
         <div style="--d: 1.25s" class="m-pop absolute top-3 left-3 max-w-[210px] rounded-[14px] bg-[#0b1f44] px-3 py-2.5 text-[12.5px] text-white ring-1 ring-white/10 shadow-[0_18px_40px_-16px_rgba(11,31,68,0.5)] lg:top-7 lg:-left-0">
           <b>Picked up, 1:20 pm.</b> Your goods left Aba.
         </div>
-        <div style="--d: 1.6s" class="m-slide-in absolute right-3 bottom-3 w-[230px] rounded-2xl bg-surface px-3.5 py-3 text-left shadow-[0_18px_40px_-16px_rgba(11,31,68,0.35)] lg:-right-0 lg:bottom-6">
+        <div style="--d: 1.6s" class="m-slide-in absolute right-3 bottom-3 w-[230px] rounded-xl border border-ink-900/12 bg-surface px-3.5 py-3 text-left shadow-[0_18px_40px_-28px_rgba(11,31,68,0.5)] lg:-right-0 lg:bottom-6">
           <div class="flex items-center justify-between">
             <b class="text-[13px]">Eastway Express</b>
             <span class="rounded-full bg-success-100 px-2 py-0.5 text-[11px] font-bold text-success-700 dark:bg-[#064e3b] dark:text-[#a7f3d0]">On the way</span>

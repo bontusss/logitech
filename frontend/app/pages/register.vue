@@ -118,15 +118,15 @@ async function submitCompany() {
   }
 }
 
-const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
+const labelClass = 'mb-1.5 block text-[13px] font-semibold text-ink-900'
 </script>
 
 <template>
   <div>
-    <h1 class="text-[2rem] leading-[1.08] sm:text-[2.15rem]">
+    <h1 class="text-[1.9rem] leading-[1.1] sm:text-[2.05rem]">
       {{ googleSetup ? 'Finish your company setup' : 'Create your free BOL account' }}
     </h1>
-    <p class="mt-2.5 text-[16px] leading-relaxed text-ink-900/60">
+    <p class="mt-2.5 text-[15.5px] leading-relaxed text-ink-900/70">
       {{ googleSetup
         ? 'Your Google account is connected. Add your company details to open your workspace.'
         : mode === 'company'
@@ -134,19 +134,19 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
           : 'Book, pay and track your goods from one place.' }}
     </p>
 
-    <div v-if="!googleSetup" class="mt-6 grid grid-cols-2 gap-1 rounded-full border border-ink-900/10 bg-surface p-1">
+    <div v-if="!googleSetup" class="mt-6 grid grid-cols-2 gap-1 rounded-lg border border-ink-900/15 bg-canvas p-1">
       <button
         type="button"
-        class="rounded-full px-3 py-2.5 text-center text-[14px] leading-tight font-bold transition"
-        :class="mode === 'customer' ? 'bg-ink-900 text-surface' : 'text-ink-900/55 hover:text-ink-900'"
+        class="min-h-11 rounded-md px-3 py-2.5 text-center text-[14px] leading-tight font-bold transition"
+        :class="mode === 'customer' ? 'bg-ink-900 text-surface dark:text-ink-950' : 'text-ink-900/65 hover:text-ink-900'"
         @click="mode = 'customer'"
       >
         Sending goods
       </button>
       <button
         type="button"
-        class="rounded-full px-3 py-2.5 text-center text-[14px] leading-tight font-bold transition"
-        :class="mode === 'company' ? 'bg-ink-900 text-surface' : 'text-ink-900/55 hover:text-ink-900'"
+        class="min-h-11 rounded-md px-3 py-2.5 text-center text-[14px] leading-tight font-bold transition"
+        :class="mode === 'company' ? 'bg-ink-900 text-surface dark:text-ink-950' : 'text-ink-900/65 hover:text-ink-900'"
         @click="mode = 'company'"
       >
         Logistics company
@@ -158,7 +158,7 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
         :intent="mode === 'customer' ? 'customer' : 'provider'"
         label="Sign up with Google"
       />
-      <p class="mt-2.5 text-center text-[11.5px] leading-relaxed text-ink-900/55">
+      <p class="mt-2.5 text-center text-[12.5px] leading-relaxed text-ink-900/65">
         By signing up with Google, you agree to BOL’s
         <NuxtLink to="/terms" target="_blank" class="font-semibold underline">Terms of Use</NuxtLink>
         and
@@ -171,13 +171,13 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
       </div>
     </div>
 
-    <p v-if="error" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200">
+    <p v-if="error" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200">
       {{ error }}
     </p>
 
     <div v-if="googleSetup" class="mt-4 flex items-start gap-2.5 rounded-xl border border-brand-100 bg-brand-50/60 p-3 text-brand-700 dark:border-brand-400/20 dark:bg-brand-400/10 dark:text-brand-200">
       <CheckCircle2 :size="15" class="mt-0.5 shrink-0" />
-      <p class="text-[11px] leading-relaxed">
+      <p class="text-[13px] leading-relaxed">
         Google connected as <strong class="font-semibold">{{ googleAccountEmail }}</strong>.
         You can sign in with Google from now on.
       </p>
@@ -294,14 +294,14 @@ const labelClass = 'mb-1.5 block text-[11.5px] font-semibold text-ink-900/75'
         :label="googleSetup ? 'Finish company setup' : 'Register company'"
         :pending-label="googleSetup ? 'Saving company…' : 'Registering company…'"
       />
-      <p class="text-[11px] leading-relaxed text-ink-900/55">
+      <p class="text-[13px] leading-relaxed text-ink-900/65">
         You become the company owner. Your company starts as pending until its profile is reviewed.
       </p>
     </form>
 
-    <p v-if="!googleSetup" class="mt-6 text-center text-[12.5px] font-medium text-ink-900/65">
+    <p v-if="!googleSetup" class="mt-6 text-center text-[14px] font-medium text-ink-900/70">
       Already have an account?
-      <NuxtLink to="/login" class="font-semibold text-accent-700 hover:text-accent-600 dark:text-accent-400">
+      <NuxtLink to="/login" class="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-600 dark:text-brand-200">
         Sign in
       </NuxtLink>
     </p>

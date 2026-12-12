@@ -60,20 +60,20 @@ async function resendVerification() {
 <template>
   <div>
     <IconTile
-      :tone="state === 'success' ? 'success' : 'accent-solid'"
+      :tone="state === 'success' ? 'success' : 'neutral'"
       size="lg"
-      rounded="2xl"
+      rounded="xl"
     >
       <CheckCircle2 v-if="state === 'success'" :size="21" />
       <MailCheck v-else :size="21" />
     </IconTile>
 
-    <h1 class="mt-4 text-[1.7rem] leading-[1.15] font-semibold tracking-[-0.035em]">
+    <h1 class="mt-4 text-[1.7rem] leading-[1.15] font-semibold tracking-[-0.02em]">
       {{ state === 'success' ? 'Email verified' : 'Verify your email' }}
     </h1>
 
     <template v-if="state === 'success'">
-      <p class="mt-3 text-[13.5px] font-medium leading-relaxed text-ink-900/65">
+      <p class="mt-3 text-[15px] leading-relaxed text-ink-900/70">
         Your email is confirmed. You can now complete company onboarding and submit your company
         for review.
       </p>
@@ -87,7 +87,7 @@ async function resendVerification() {
     </template>
 
     <template v-else>
-      <p class="mt-3 text-[13.5px] font-medium leading-relaxed text-ink-900/65">
+      <p class="mt-3 text-[15px] leading-relaxed text-ink-900/70">
         Open the verification link in your inbox. You can also paste the token from the email
         below.
       </p>
@@ -121,17 +121,17 @@ async function resendVerification() {
         <button
           type="button"
           :disabled="resending"
-          class="text-[11.5px] font-semibold text-accent-700 underline underline-offset-2 disabled:opacity-50 dark:text-accent-400"
+          class="inline-flex min-h-11 items-center text-[14px] font-semibold text-brand-700 underline underline-offset-2 disabled:opacity-50 dark:text-brand-200"
           @click="resendVerification"
         >
           {{ resending ? 'Sending…' : 'Resend verification email' }}
         </button>
-        <p v-if="resendMessage" role="status" class="mt-2 text-[11.5px] text-ink-900/70">
+        <p v-if="resendMessage" role="status" class="mt-2 text-[13px] text-ink-900/70">
           {{ resendMessage }}
         </p>
       </div>
 
-      <p class="mt-5 text-[11.5px] leading-relaxed text-ink-900/55">
+      <p class="mt-5 text-[13px] leading-relaxed text-ink-900/60">
         If the email does not arrive shortly, check your spam folder or request another link.
       </p>
     </template>

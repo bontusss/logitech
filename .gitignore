@@ -9,3 +9,5 @@ backend/bin
 backend/.run
 *.log
 .DS_Store
+unvibe.md
+flyer-carousel.md

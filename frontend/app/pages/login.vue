@@ -151,10 +151,10 @@ function backToPassword() {
 <template>
   <div>
     <div v-if="challenge">
-      <h1 class="text-[2rem] leading-[1.08] sm:text-[2.15rem]">
+      <h1 class="text-[1.9rem] leading-[1.1] sm:text-[2.05rem]">
         Enter your sign-in code
       </h1>
-      <p class="mt-2.5 text-[16px] leading-relaxed text-ink-900/60">
+      <p class="mt-2.5 text-[15.5px] leading-relaxed text-ink-900/70">
         {{ challenge.method === 'email'
           ? (email ? `We emailed a 6-digit code to ${email}.` : 'We emailed a 6-digit code to your account email.')
           : (useRecoveryCode
@@ -164,14 +164,14 @@ function backToPassword() {
 
       <p
         v-if="challenge.dev_code"
-        class="mt-4 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-[12px] text-accent-800 dark:border-accent-400/25 dark:bg-accent-400/10 dark:text-accent-200"
+        class="mt-4 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-[13px] text-accent-800 dark:border-accent-400/25 dark:bg-accent-400/10 dark:text-accent-200"
       >
         Development code: <strong class="tracking-[0.2em]">{{ challenge.dev_code }}</strong>
       </p>
 
       <form class="mt-5 space-y-4" @submit.prevent="submitOtp">
         <label class="block">
-          <span class="mb-1.5 block text-[11.5px] font-semibold text-ink-900/75">
+          <span class="mb-1.5 block text-[13px] font-semibold text-ink-900">
             {{ useRecoveryCode ? 'Recovery code' : '6-digit code' }}
           </span>
           <input
@@ -184,14 +184,14 @@ function backToPassword() {
             :pattern="useRecoveryCode ? '[A-Za-z0-9-]{8,9}' : '[0-9]{6}'"
             required
             :placeholder="useRecoveryCode ? 'ABCD-EFGH' : '000000'"
-            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-center text-[22px] font-semibold tracking-[0.35em] focus:border-brand-500 focus:outline-none dark:border-white/15 dark:bg-white/5"
+            class="min-h-12 w-full rounded-xl border border-ink-900/15 bg-canvas px-3 py-2.5 text-center text-[22px] font-semibold tracking-[0.35em] focus:border-accent-600 focus:bg-surface dark:border-white/15"
           />
         </label>
 
-        <p v-if="otpError" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200">
+        <p v-if="otpError" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200">
           {{ otpError }}
         </p>
-        <p v-else-if="resendNotice" class="rounded-lg border border-success-200 bg-success-50 px-3 py-2.5 text-[12px] text-success-700 dark:border-success-500/20 dark:bg-success-500/10 dark:text-success-200">
+        <p v-else-if="resendNotice" class="rounded-lg border border-success-200 bg-success-50 px-3 py-2.5 text-[13px] text-success-700 dark:border-success-500/20 dark:bg-success-500/10 dark:text-success-200">
           {{ resendNotice }}
         </p>
 
@@ -201,7 +201,7 @@ function backToPassword() {
           v-if="challenge.method === 'email'"
           type="button"
           :disabled="resendBusy || resendIn > 0"
-          class="w-full text-center text-[12px] font-medium text-ink-900/55 transition hover:text-ink-900 disabled:opacity-50"
+          class="min-h-11 w-full text-center text-[13px] font-medium text-ink-900/70 transition hover:text-ink-900 disabled:opacity-50"
           @click="resendCode"
         >
           {{ resendIn > 0 ? `Resend code in ${resendIn}s` : (resendBusy ? 'Sending a new code…' : 'Resend code') }}
@@ -210,7 +210,7 @@ function backToPassword() {
         <button
           v-if="challenge.method === 'totp'"
           type="button"
-          class="w-full text-center text-[12px] font-medium text-accent-700 transition hover:text-accent-600 dark:text-accent-400"
+          class="min-h-11 w-full text-center text-[13px] font-medium text-brand-700 underline underline-offset-2 transition hover:text-brand-600 dark:text-brand-200"
           @click="useRecoveryCode = !useRecoveryCode; otp = ''; otpError = ''"
         >
           {{ useRecoveryCode ? 'Use authenticator code instead' : 'Use a recovery code instead' }}
@@ -219,7 +219,7 @@ function backToPassword() {
 
       <button
         type="button"
-        class="mt-5 text-[12.5px] font-medium text-ink-900/55 hover:text-ink-900"
+        class="mt-5 inline-flex min-h-11 items-center text-[13.5px] font-medium text-ink-900/70 hover:text-ink-900"
         @click="backToPassword"
       >
         Use a different account
@@ -227,17 +227,17 @@ function backToPassword() {
     </div>
 
     <div v-else>
-    <h1 class="text-[2rem] leading-[1.08] sm:text-[2.15rem]">
+    <h1 class="text-[1.9rem] leading-[1.1] sm:text-[2.05rem]">
       Sign in to BOL
     </h1>
-    <p class="mt-2.5 text-[16px] leading-relaxed text-ink-900/60">
+    <p class="mt-2.5 text-[15.5px] leading-relaxed text-ink-900/70">
       Book, pay and track your goods from one place.
     </p>
 
     <p
       v-if="googleError"
       role="alert"
-      class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200"
+      class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200"
     >
       {{ googleError }}
     </p>
@@ -246,7 +246,7 @@ function backToPassword() {
       <GoogleAuthButton class="auth-pill" intent="login" :next="nextTarget" />
       <div class="my-4 flex items-center gap-3">
         <span class="h-px flex-1 bg-ink-900/10" />
-        <span class="text-[13px] text-ink-900/55">or with email</span>
+        <span class="text-[13px] text-ink-900/65">or with email</span>
         <span class="h-px flex-1 bg-ink-900/10" />
       </div>
     </div>
@@ -262,9 +262,9 @@ function backToPassword() {
       />
 
       <label class="block">
-        <span class="mb-1.5 flex items-center justify-between text-[11.5px] font-semibold text-ink-900/75">
+        <span class="mb-1.5 flex items-center justify-between text-[13px] font-semibold text-ink-900">
           Password
-          <NuxtLink to="/forgot-password" class="font-normal text-accent-700 hover:text-accent-600 dark:text-accent-400">
+          <NuxtLink to="/forgot-password" class="font-normal text-brand-700 underline underline-offset-2 hover:text-brand-600 dark:text-brand-200">
             Forgot password?
           </NuxtLink>
         </span>
@@ -278,16 +278,16 @@ function backToPassword() {
 
       <TurnstileWidget ref="turnstile" v-model="turnstileToken" action="login" />
 
-      <p v-if="error" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200">
+      <p v-if="error" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200">
         {{ error }}
       </p>
 
       <SubmitButton class="auth-pill" :pending="pending" label="Sign in" pending-label="Signing in…" />
     </form>
 
-    <p class="mt-6 text-center text-[12.5px] font-medium text-ink-900/65">
+    <p class="mt-6 text-center text-[14px] font-medium text-ink-900/70">
       New to BOL?
-      <NuxtLink to="/register" class="font-semibold text-accent-700 hover:text-accent-600 dark:text-accent-400">
+      <NuxtLink to="/register" class="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-600 dark:text-brand-200">
         Create an account
       </NuxtLink>
     </p>
