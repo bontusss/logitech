@@ -53,12 +53,16 @@ INSERT INTO pricing_zone_rates (
   company_id, area_id, from_zone_id, to_zone_id, price_minor,
   included_weight_kg, additional_weight_fee_minor, status,
   pickup_available, dropoff_available,
-  estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id
+  estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id,
+  max_weight_kg, max_length_cm, max_width_cm, max_height_cm,
+  restricted_items, capacity_per_day
 )
 SELECT $1, NULL, $2, $3,
   $4, $5, $6, $7,
   $8, $9,
-  $10, $11, $12
+  $10, $11, $12,
+  $13, $14, $15, $16,
+  $17::text[], $18
 WHERE EXISTS (
   SELECT 1 FROM service_zones WHERE id = $2 AND company_id = $1
 )
@@ -72,7 +76,7 @@ AND (
     WHERE b.id = $12 AND b.company_id = $1 AND b.deleted_at IS NULL
   )
 )
-RETURNING id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id
+RETURNING id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id, max_weight_kg, max_length_cm, max_width_cm, max_height_cm, restricted_items, capacity_per_day
 `
 
 type CreateCompanyZoneRouteParams struct {
@@ -88,6 +92,12 @@ type CreateCompanyZoneRouteParams struct {
 	EstimatedPickupHours     pgtype.Numeric `json:"estimated_pickup_hours"`
 	EstimatedDeliveryHours   pgtype.Numeric `json:"estimated_delivery_hours"`
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+	MaxWeightKg              pgtype.Numeric `json:"max_weight_kg"`
+	MaxLengthCm              pgtype.Numeric `json:"max_length_cm"`
+	MaxWidthCm               pgtype.Numeric `json:"max_width_cm"`
+	MaxHeightCm              pgtype.Numeric `json:"max_height_cm"`
+	RestrictedItems          []string       `json:"restricted_items"`
+	CapacityPerDay           int32          `json:"capacity_per_day"`
 }
 
 func (q *Queries) CreateCompanyZoneRoute(ctx context.Context, arg CreateCompanyZoneRouteParams) (PricingZoneRate, error) {
@@ -104,6 +114,12 @@ func (q *Queries) CreateCompanyZoneRoute(ctx context.Context, arg CreateCompanyZ
 		arg.EstimatedPickupHours,
 		arg.EstimatedDeliveryHours,
 		arg.DropoffBranchID,
+		arg.MaxWeightKg,
+		arg.MaxLengthCm,
+		arg.MaxWidthCm,
+		arg.MaxHeightCm,
+		arg.RestrictedItems,
+		arg.CapacityPerDay,
 	)
 	var i PricingZoneRate
 	err := row.Scan(
@@ -123,6 +139,12 @@ func (q *Queries) CreateCompanyZoneRoute(ctx context.Context, arg CreateCompanyZ
 		&i.EstimatedPickupHours,
 		&i.EstimatedDeliveryHours,
 		&i.DropoffBranchID,
+		&i.MaxWeightKg,
+		&i.MaxLengthCm,
+		&i.MaxWidthCm,
+		&i.MaxHeightCm,
+		&i.RestrictedItems,
+		&i.CapacityPerDay,
 	)
 	return i, err
 }
@@ -232,8 +254,39 @@ func (q *Queries) GetCompanyServiceZone(ctx context.Context, arg GetCompanyServi
 	return i, err
 }
 
+const getCompanyServiceZoneByGeo = `-- name: GetCompanyServiceZoneByGeo :one
+SELECT id, company_id, area_id, geo_zone_id, name, neighbourhoods, state, city, lga, custom_location, parent_zone_id, created_at, updated_at FROM service_zones
+WHERE company_id = $1 AND geo_zone_id = $2
+`
+
+type GetCompanyServiceZoneByGeoParams struct {
+	CompanyID uuid.UUID  `json:"company_id"`
+	GeoZoneID *uuid.UUID `json:"geo_zone_id"`
+}
+
+func (q *Queries) GetCompanyServiceZoneByGeo(ctx context.Context, arg GetCompanyServiceZoneByGeoParams) (ServiceZone, error) {
+	row := q.db.QueryRow(ctx, getCompanyServiceZoneByGeo, arg.CompanyID, arg.GeoZoneID)
+	var i ServiceZone
+	err := row.Scan(
+		&i.ID,
+		&i.CompanyID,
+		&i.AreaID,
+		&i.GeoZoneID,
+		&i.Name,
+		&i.Neighbourhoods,
+		&i.State,
+		&i.City,
+		&i.Lga,
+		&i.CustomLocation,
+		&i.ParentZoneID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getCompanyZoneRoute = `-- name: GetCompanyZoneRoute :one
-SELECT id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id FROM pricing_zone_rates
+SELECT id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id, max_weight_kg, max_length_cm, max_width_cm, max_height_cm, restricted_items, capacity_per_day FROM pricing_zone_rates
 WHERE company_id = $1 AND id = $2
 `
 
@@ -262,6 +315,12 @@ func (q *Queries) GetCompanyZoneRoute(ctx context.Context, arg GetCompanyZoneRou
 		&i.EstimatedPickupHours,
 		&i.EstimatedDeliveryHours,
 		&i.DropoffBranchID,
+		&i.MaxWeightKg,
+		&i.MaxLengthCm,
+		&i.MaxWidthCm,
+		&i.MaxHeightCm,
+		&i.RestrictedItems,
+		&i.CapacityPerDay,
 	)
 	return i, err
 }
@@ -323,7 +382,9 @@ SELECT
   fg.state AS from_state, fg.lga AS from_lga,
   tz.id AS to_zone_id, tz.name AS to_zone_name, tz.geo_zone_id AS to_geo_zone_id,
   tg.state AS to_state, tg.lga AS to_lga,
-  r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address
+  r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
+  r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
+  r.restricted_items, r.capacity_per_day
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
 JOIN service_zones tz ON tz.id = r.to_zone_id
@@ -360,6 +421,12 @@ type GetPublicBookingZoneRouteRow struct {
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
 	DropoffBranchName        *string        `json:"dropoff_branch_name"`
 	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
+	MaxWeightKg              pgtype.Numeric `json:"max_weight_kg"`
+	MaxLengthCm              pgtype.Numeric `json:"max_length_cm"`
+	MaxWidthCm               pgtype.Numeric `json:"max_width_cm"`
+	MaxHeightCm              pgtype.Numeric `json:"max_height_cm"`
+	RestrictedItems          []string       `json:"restricted_items"`
+	CapacityPerDay           int32          `json:"capacity_per_day"`
 }
 
 func (q *Queries) GetPublicBookingZoneRoute(ctx context.Context, arg GetPublicBookingZoneRouteParams) (GetPublicBookingZoneRouteRow, error) {
@@ -387,6 +454,12 @@ func (q *Queries) GetPublicBookingZoneRoute(ctx context.Context, arg GetPublicBo
 		&i.DropoffBranchID,
 		&i.DropoffBranchName,
 		&i.DropoffBranchAddress,
+		&i.MaxWeightKg,
+		&i.MaxLengthCm,
+		&i.MaxWidthCm,
+		&i.MaxHeightCm,
+		&i.RestrictedItems,
+		&i.CapacityPerDay,
 	)
 	return i, err
 }
@@ -498,6 +571,8 @@ SELECT
   fz.name AS from_zone_name, fg.state AS from_state, fg.lga AS from_lga,
   tz.name AS to_zone_name, tg.state AS to_state, tg.lga AS to_lga,
   r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
+  r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
+  r.restricted_items, r.capacity_per_day,
   r.created_at, r.updated_at
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
@@ -531,6 +606,12 @@ type ListCompanyZoneRoutesRow struct {
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
 	DropoffBranchName        *string        `json:"dropoff_branch_name"`
 	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
+	MaxWeightKg              pgtype.Numeric `json:"max_weight_kg"`
+	MaxLengthCm              pgtype.Numeric `json:"max_length_cm"`
+	MaxWidthCm               pgtype.Numeric `json:"max_width_cm"`
+	MaxHeightCm              pgtype.Numeric `json:"max_height_cm"`
+	RestrictedItems          []string       `json:"restricted_items"`
+	CapacityPerDay           int32          `json:"capacity_per_day"`
 	CreatedAt                time.Time      `json:"created_at"`
 	UpdatedAt                time.Time      `json:"updated_at"`
 }
@@ -566,6 +647,12 @@ func (q *Queries) ListCompanyZoneRoutes(ctx context.Context, companyID uuid.UUID
 			&i.DropoffBranchID,
 			&i.DropoffBranchName,
 			&i.DropoffBranchAddress,
+			&i.MaxWeightKg,
+			&i.MaxLengthCm,
+			&i.MaxWidthCm,
+			&i.MaxHeightCm,
+			&i.RestrictedItems,
+			&i.CapacityPerDay,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -724,6 +811,179 @@ func (q *Queries) ListGeoZones(ctx context.Context, arg ListGeoZonesParams) ([]G
 	return items, nil
 }
 
+const listMarketplaceZoneCoverageSuggestions = `-- name: ListMarketplaceZoneCoverageSuggestions :many
+WITH RECURSIVE origin_ancestors AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = $2
+  UNION ALL
+  SELECT g.parent_id FROM geo_zones g
+  JOIN origin_ancestors a ON g.id = a.id
+  WHERE g.parent_id IS NOT NULL
+), origin_descendants AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = $2
+  UNION ALL
+  SELECT g.id FROM geo_zones g
+  JOIN origin_descendants d ON g.parent_id = d.id
+  WHERE g.status = 'active'
+), destination_ancestors AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = $3
+  UNION ALL
+  SELECT g.parent_id FROM geo_zones g
+  JOIN destination_ancestors a ON g.id = a.id
+  WHERE g.parent_id IS NOT NULL
+), destination_descendants AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = $3
+  UNION ALL
+  SELECT g.id FROM geo_zones g
+  JOIN destination_descendants d ON g.parent_id = d.id
+  WHERE g.status = 'active'
+)
+SELECT
+  s.company_id, s.company_name, s.company_slug, s.logo_url, s.booking_slug,
+  s.side, s.zone_name, s.zone_state, s.zone_lga,
+  s.pickup_available, s.dropoff_available, s.provider_rating, s.price_minor,
+  s.included_weight_kg, s.additional_weight_fee_minor
+FROM (
+  SELECT
+    c.id AS company_id,
+    c.name AS company_name,
+    c.slug AS company_slug,
+    COALESCE(b.logo_url, '') AS logo_url,
+    COALESCE(bp.slug, '') AS booking_slug,
+    'origin'::text AS side,
+    fg.name AS zone_name,
+    fg.state AS zone_state,
+    fg.lga AS zone_lga,
+    r.pickup_available,
+    r.dropoff_available,
+    COALESCE((
+      SELECT ROUND(AVG(cr.rating)::numeric, 1)
+      FROM company_reviews cr
+      WHERE cr.company_id = c.id
+    ), 0)::float8 AS provider_rating,
+    r.price_minor,
+    r.included_weight_kg,
+    r.additional_weight_fee_minor
+  FROM pricing_zone_rates r
+  JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL AND c.status = 'verified'
+  JOIN service_zones fz ON fz.id = r.from_zone_id AND fz.company_id = c.id
+  JOIN geo_zones fg ON fg.id = fz.geo_zone_id
+  LEFT JOIN marketplace_settings ms ON ms.company_id = c.id
+  LEFT JOIN company_branding b ON b.company_id = c.id
+  LEFT JOIN booking_pages bp ON bp.company_id = c.id AND bp.is_published
+  WHERE r.status = 'active'
+    AND (ms.company_id IS NULL OR (ms.is_listed AND ms.visibility_status = 'listed'))
+    AND (
+      ($1::text = 'dropoff' AND r.dropoff_available)
+      OR ($1::text <> 'dropoff' AND r.pickup_available)
+    )
+    AND fz.geo_zone_id IN (
+      SELECT id FROM origin_ancestors
+      UNION
+      SELECT id FROM origin_descendants
+    )
+  UNION
+  SELECT
+    c.id AS company_id,
+    c.name AS company_name,
+    c.slug AS company_slug,
+    COALESCE(b.logo_url, '') AS logo_url,
+    COALESCE(bp.slug, '') AS booking_slug,
+    'destination'::text AS side,
+    tg.name AS zone_name,
+    tg.state AS zone_state,
+    tg.lga AS zone_lga,
+    r.pickup_available,
+    r.dropoff_available,
+    COALESCE((
+      SELECT ROUND(AVG(cr.rating)::numeric, 1)
+      FROM company_reviews cr
+      WHERE cr.company_id = c.id
+    ), 0)::float8 AS provider_rating,
+    r.price_minor,
+    r.included_weight_kg,
+    r.additional_weight_fee_minor
+  FROM pricing_zone_rates r
+  JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL AND c.status = 'verified'
+  JOIN service_zones tz ON tz.id = r.to_zone_id AND tz.company_id = c.id
+  JOIN geo_zones tg ON tg.id = tz.geo_zone_id
+  LEFT JOIN marketplace_settings ms ON ms.company_id = c.id
+  LEFT JOIN company_branding b ON b.company_id = c.id
+  LEFT JOIN booking_pages bp ON bp.company_id = c.id AND bp.is_published
+  WHERE r.status = 'active'
+    AND (ms.company_id IS NULL OR (ms.is_listed AND ms.visibility_status = 'listed'))
+    AND (
+      ($1::text = 'dropoff' AND r.dropoff_available)
+      OR ($1::text <> 'dropoff' AND r.pickup_available)
+    )
+    AND tz.geo_zone_id IN (
+      SELECT id FROM destination_ancestors
+      UNION
+      SELECT id FROM destination_descendants
+    )
+) s
+ORDER BY s.company_name, s.side, s.zone_name
+`
+
+type ListMarketplaceZoneCoverageSuggestionsParams struct {
+	ServiceMode       string    `json:"service_mode"`
+	OriginZoneID      uuid.UUID `json:"origin_zone_id"`
+	DestinationZoneID uuid.UUID `json:"destination_zone_id"`
+}
+
+type ListMarketplaceZoneCoverageSuggestionsRow struct {
+	CompanyID                uuid.UUID      `json:"company_id"`
+	CompanyName              string         `json:"company_name"`
+	CompanySlug              string         `json:"company_slug"`
+	LogoUrl                  string         `json:"logo_url"`
+	BookingSlug              string         `json:"booking_slug"`
+	Side                     string         `json:"side"`
+	ZoneName                 string         `json:"zone_name"`
+	ZoneState                string         `json:"zone_state"`
+	ZoneLga                  string         `json:"zone_lga"`
+	PickupAvailable          bool           `json:"pickup_available"`
+	DropoffAvailable         bool           `json:"dropoff_available"`
+	ProviderRating           float64        `json:"provider_rating"`
+	PriceMinor               int64          `json:"price_minor"`
+	IncludedWeightKg         pgtype.Numeric `json:"included_weight_kg"`
+	AdditionalWeightFeeMinor int64          `json:"additional_weight_fee_minor"`
+}
+
+func (q *Queries) ListMarketplaceZoneCoverageSuggestions(ctx context.Context, arg ListMarketplaceZoneCoverageSuggestionsParams) ([]ListMarketplaceZoneCoverageSuggestionsRow, error) {
+	rows, err := q.db.Query(ctx, listMarketplaceZoneCoverageSuggestions, arg.ServiceMode, arg.OriginZoneID, arg.DestinationZoneID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMarketplaceZoneCoverageSuggestionsRow{}
+	for rows.Next() {
+		var i ListMarketplaceZoneCoverageSuggestionsRow
+		if err := rows.Scan(
+			&i.CompanyID,
+			&i.CompanyName,
+			&i.CompanySlug,
+			&i.LogoUrl,
+			&i.BookingSlug,
+			&i.Side,
+			&i.ZoneName,
+			&i.ZoneState,
+			&i.ZoneLga,
+			&i.PickupAvailable,
+			&i.DropoffAvailable,
+			&i.ProviderRating,
+			&i.PriceMinor,
+			&i.IncludedWeightKg,
+			&i.AdditionalWeightFeeMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMarketplaceZoneRoutesForLane = `-- name: ListMarketplaceZoneRoutesForLane :many
 WITH RECURSIVE origin_ancestors AS (
   SELECT gz.id FROM geo_zones gz WHERE gz.id = $2
@@ -776,7 +1036,15 @@ SELECT
     SELECT ROUND(AVG(cr.rating)::numeric, 1)
     FROM company_reviews cr
     WHERE cr.company_id = c.id
-  ), 0)::float8 AS provider_rating
+  ), 0)::float8 AS provider_rating,
+  COALESCE((
+    SELECT ROUND(AVG(EXTRACT(EPOCH FROM (
+      COALESCE(d.quote_proposed_at, d.accepted_at, d.declined_at) - d.created_at
+    )) / 60)::numeric, 1)
+    FROM deliveries d
+    WHERE d.company_id = c.id
+      AND COALESCE(d.quote_proposed_at, d.accepted_at, d.declined_at) IS NOT NULL
+  ), 0)::float8 AS provider_response_minutes
 FROM pricing_zone_rates r
 JOIN companies c ON c.id = r.company_id
   AND c.deleted_at IS NULL
@@ -839,6 +1107,7 @@ type ListMarketplaceZoneRoutesForLaneRow struct {
 	AcceptedItemCategories   []string       `json:"accepted_item_categories"`
 	ProhibitedItemCategories []string       `json:"prohibited_item_categories"`
 	ProviderRating           float64        `json:"provider_rating"`
+	ProviderResponseMinutes  float64        `json:"provider_response_minutes"`
 }
 
 func (q *Queries) ListMarketplaceZoneRoutesForLane(ctx context.Context, arg ListMarketplaceZoneRoutesForLaneParams) ([]ListMarketplaceZoneRoutesForLaneRow, error) {
@@ -879,6 +1148,7 @@ func (q *Queries) ListMarketplaceZoneRoutesForLane(ctx context.Context, arg List
 			&i.AcceptedItemCategories,
 			&i.ProhibitedItemCategories,
 			&i.ProviderRating,
+			&i.ProviderResponseMinutes,
 		); err != nil {
 			return nil, err
 		}
@@ -899,7 +1169,9 @@ SELECT
   fg.state AS from_state, fg.lga AS from_lga,
   tz.id AS to_zone_id, tz.name AS to_zone_name, tz.geo_zone_id AS to_geo_zone_id,
   tg.state AS to_state, tg.lga AS to_lga,
-  r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address
+  r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
+  r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
+  r.restricted_items, r.capacity_per_day
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
 JOIN service_zones tz ON tz.id = r.to_zone_id
@@ -932,6 +1204,12 @@ type ListPublicBookingZoneRoutesRow struct {
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
 	DropoffBranchName        *string        `json:"dropoff_branch_name"`
 	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
+	MaxWeightKg              pgtype.Numeric `json:"max_weight_kg"`
+	MaxLengthCm              pgtype.Numeric `json:"max_length_cm"`
+	MaxWidthCm               pgtype.Numeric `json:"max_width_cm"`
+	MaxHeightCm              pgtype.Numeric `json:"max_height_cm"`
+	RestrictedItems          []string       `json:"restricted_items"`
+	CapacityPerDay           int32          `json:"capacity_per_day"`
 }
 
 func (q *Queries) ListPublicBookingZoneRoutes(ctx context.Context, companyID uuid.UUID) ([]ListPublicBookingZoneRoutesRow, error) {
@@ -965,6 +1243,12 @@ func (q *Queries) ListPublicBookingZoneRoutes(ctx context.Context, companyID uui
 			&i.DropoffBranchID,
 			&i.DropoffBranchName,
 			&i.DropoffBranchAddress,
+			&i.MaxWeightKg,
+			&i.MaxLengthCm,
+			&i.MaxWidthCm,
+			&i.MaxHeightCm,
+			&i.RestrictedItems,
+			&i.CapacityPerDay,
 		); err != nil {
 			return nil, err
 		}
@@ -1054,7 +1338,7 @@ const setCompanyZoneRouteStatus = `-- name: SetCompanyZoneRouteStatus :one
 UPDATE pricing_zone_rates
 SET status = $1, updated_at = now()
 WHERE company_id = $2 AND id = $3
-RETURNING id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id
+RETURNING id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id, max_weight_kg, max_length_cm, max_width_cm, max_height_cm, restricted_items, capacity_per_day
 `
 
 type SetCompanyZoneRouteStatusParams struct {
@@ -1083,6 +1367,12 @@ func (q *Queries) SetCompanyZoneRouteStatus(ctx context.Context, arg SetCompanyZ
 		&i.EstimatedPickupHours,
 		&i.EstimatedDeliveryHours,
 		&i.DropoffBranchID,
+		&i.MaxWeightKg,
+		&i.MaxLengthCm,
+		&i.MaxWidthCm,
+		&i.MaxHeightCm,
+		&i.RestrictedItems,
+		&i.CapacityPerDay,
 	)
 	return i, err
 }
@@ -1134,22 +1424,28 @@ SET from_zone_id = $1,
     estimated_pickup_hours = $9,
     estimated_delivery_hours = $10,
     dropoff_branch_id = $11,
+    max_weight_kg = $12,
+    max_length_cm = $13,
+    max_width_cm = $14,
+    max_height_cm = $15,
+    restricted_items = $16::text[],
+    capacity_per_day = $17,
     updated_at = now()
-WHERE r.company_id = $12 AND r.id = $13
+WHERE r.company_id = $18 AND r.id = $19
   AND EXISTS (
-    SELECT 1 FROM service_zones sz WHERE sz.id = $1 AND sz.company_id = $12
+    SELECT 1 FROM service_zones sz WHERE sz.id = $1 AND sz.company_id = $18
   )
   AND EXISTS (
-    SELECT 1 FROM service_zones sz WHERE sz.id = $2 AND sz.company_id = $12
+    SELECT 1 FROM service_zones sz WHERE sz.id = $2 AND sz.company_id = $18
   )
   AND (
     $11::uuid IS NULL
     OR EXISTS (
       SELECT 1 FROM branches b
-      WHERE b.id = $11 AND b.company_id = $12 AND b.deleted_at IS NULL
+      WHERE b.id = $11 AND b.company_id = $18 AND b.deleted_at IS NULL
     )
   )
-RETURNING id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id
+RETURNING id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id, max_weight_kg, max_length_cm, max_width_cm, max_height_cm, restricted_items, capacity_per_day
 `
 
 type UpdateCompanyZoneRouteParams struct {
@@ -1164,6 +1460,12 @@ type UpdateCompanyZoneRouteParams struct {
 	EstimatedPickupHours     pgtype.Numeric `json:"estimated_pickup_hours"`
 	EstimatedDeliveryHours   pgtype.Numeric `json:"estimated_delivery_hours"`
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+	MaxWeightKg              pgtype.Numeric `json:"max_weight_kg"`
+	MaxLengthCm              pgtype.Numeric `json:"max_length_cm"`
+	MaxWidthCm               pgtype.Numeric `json:"max_width_cm"`
+	MaxHeightCm              pgtype.Numeric `json:"max_height_cm"`
+	RestrictedItems          []string       `json:"restricted_items"`
+	CapacityPerDay           int32          `json:"capacity_per_day"`
 	CompanyID                uuid.UUID      `json:"company_id"`
 	ID                       uuid.UUID      `json:"id"`
 }
@@ -1181,6 +1483,12 @@ func (q *Queries) UpdateCompanyZoneRoute(ctx context.Context, arg UpdateCompanyZ
 		arg.EstimatedPickupHours,
 		arg.EstimatedDeliveryHours,
 		arg.DropoffBranchID,
+		arg.MaxWeightKg,
+		arg.MaxLengthCm,
+		arg.MaxWidthCm,
+		arg.MaxHeightCm,
+		arg.RestrictedItems,
+		arg.CapacityPerDay,
 		arg.CompanyID,
 		arg.ID,
 	)
@@ -1202,6 +1510,106 @@ func (q *Queries) UpdateCompanyZoneRoute(ctx context.Context, arg UpdateCompanyZ
 		&i.EstimatedPickupHours,
 		&i.EstimatedDeliveryHours,
 		&i.DropoffBranchID,
+		&i.MaxWeightKg,
+		&i.MaxLengthCm,
+		&i.MaxWidthCm,
+		&i.MaxHeightCm,
+		&i.RestrictedItems,
+		&i.CapacityPerDay,
+	)
+	return i, err
+}
+
+const upsertCompanyZoneRoute = `-- name: UpsertCompanyZoneRoute :one
+INSERT INTO pricing_zone_rates (
+  company_id, area_id, from_zone_id, to_zone_id, price_minor,
+  included_weight_kg, additional_weight_fee_minor, status,
+  pickup_available, dropoff_available,
+  estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id
+)
+SELECT $1, NULL, $2, $3,
+  $4, $5, $6, 'active',
+  $7, $8,
+  $9, $10, $11
+WHERE EXISTS (
+  SELECT 1 FROM service_zones WHERE id = $2 AND company_id = $1
+)
+AND EXISTS (
+  SELECT 1 FROM service_zones WHERE id = $3 AND company_id = $1
+)
+AND (
+  $11::uuid IS NULL
+  OR EXISTS (
+    SELECT 1 FROM branches b
+    WHERE b.id = $11 AND b.company_id = $1 AND b.deleted_at IS NULL
+  )
+)
+ON CONFLICT (company_id, from_zone_id, to_zone_id) DO UPDATE SET
+  price_minor = EXCLUDED.price_minor,
+  included_weight_kg = EXCLUDED.included_weight_kg,
+  additional_weight_fee_minor = EXCLUDED.additional_weight_fee_minor,
+  status = 'active',
+  pickup_available = EXCLUDED.pickup_available,
+  dropoff_available = EXCLUDED.dropoff_available,
+  estimated_pickup_hours = EXCLUDED.estimated_pickup_hours,
+  estimated_delivery_hours = EXCLUDED.estimated_delivery_hours,
+  dropoff_branch_id = EXCLUDED.dropoff_branch_id,
+  updated_at = now()
+RETURNING id, company_id, area_id, from_zone_id, to_zone_id, price_minor, included_weight_kg, additional_weight_fee_minor, status, created_at, updated_at, pickup_available, dropoff_available, estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id, max_weight_kg, max_length_cm, max_width_cm, max_height_cm, restricted_items, capacity_per_day
+`
+
+type UpsertCompanyZoneRouteParams struct {
+	CompanyID                uuid.UUID      `json:"company_id"`
+	FromZoneID               uuid.UUID      `json:"from_zone_id"`
+	ToZoneID                 uuid.UUID      `json:"to_zone_id"`
+	PriceMinor               int64          `json:"price_minor"`
+	IncludedWeightKg         pgtype.Numeric `json:"included_weight_kg"`
+	AdditionalWeightFeeMinor int64          `json:"additional_weight_fee_minor"`
+	PickupAvailable          bool           `json:"pickup_available"`
+	DropoffAvailable         bool           `json:"dropoff_available"`
+	EstimatedPickupHours     pgtype.Numeric `json:"estimated_pickup_hours"`
+	EstimatedDeliveryHours   pgtype.Numeric `json:"estimated_delivery_hours"`
+	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+}
+
+func (q *Queries) UpsertCompanyZoneRoute(ctx context.Context, arg UpsertCompanyZoneRouteParams) (PricingZoneRate, error) {
+	row := q.db.QueryRow(ctx, upsertCompanyZoneRoute,
+		arg.CompanyID,
+		arg.FromZoneID,
+		arg.ToZoneID,
+		arg.PriceMinor,
+		arg.IncludedWeightKg,
+		arg.AdditionalWeightFeeMinor,
+		arg.PickupAvailable,
+		arg.DropoffAvailable,
+		arg.EstimatedPickupHours,
+		arg.EstimatedDeliveryHours,
+		arg.DropoffBranchID,
+	)
+	var i PricingZoneRate
+	err := row.Scan(
+		&i.ID,
+		&i.CompanyID,
+		&i.AreaID,
+		&i.FromZoneID,
+		&i.ToZoneID,
+		&i.PriceMinor,
+		&i.IncludedWeightKg,
+		&i.AdditionalWeightFeeMinor,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.PickupAvailable,
+		&i.DropoffAvailable,
+		&i.EstimatedPickupHours,
+		&i.EstimatedDeliveryHours,
+		&i.DropoffBranchID,
+		&i.MaxWeightKg,
+		&i.MaxLengthCm,
+		&i.MaxWidthCm,
+		&i.MaxHeightCm,
+		&i.RestrictedItems,
+		&i.CapacityPerDay,
 	)
 	return i, err
 }

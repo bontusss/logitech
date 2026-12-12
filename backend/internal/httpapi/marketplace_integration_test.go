@@ -323,6 +323,19 @@ func TestMarketplaceAreaZonesRestrictRoutes(t *testing.T) {
 	})
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
+	rec = do(t, env.router, http.MethodGet,
+		"/api/v1/public/zones/reachable?origin_zone_id="+areaZone.Zone.GeoZoneID+"&service_mode=pickup", "", "", nil)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var reachable struct {
+		Zones []struct {
+			ID string `json:"id"`
+		} `json:"zones"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &reachable))
+	require.Contains(t, reachable.Zones, struct {
+		ID string `json:"id"`
+	}{ID: destinationGeoZone})
+
 	baseSearch := map[string]any{
 		"service_mode":          "pickup",
 		"destination_zone_id":   destinationGeoZone,

@@ -110,6 +110,10 @@ FROM service_zones z
 JOIN geo_zones g ON g.id = z.geo_zone_id
 WHERE z.company_id = sqlc.arg(company_id) AND z.id = sqlc.arg(id);
 
+-- name: GetCompanyServiceZoneByGeo :one
+SELECT * FROM service_zones
+WHERE company_id = sqlc.arg(company_id) AND geo_zone_id = sqlc.arg(geo_zone_id);
+
 -- name: CreateCompanyServiceZone :one
 INSERT INTO service_zones (company_id, area_id, geo_zone_id, name, state, lga, parent_zone_id)
 SELECT sqlc.arg(company_id), NULL, g.id, g.name, g.state, g.lga, sqlc.narg(parent_zone_id)
@@ -135,6 +139,8 @@ SELECT
   fz.name AS from_zone_name, fg.state AS from_state, fg.lga AS from_lga,
   tz.name AS to_zone_name, tg.state AS to_state, tg.lga AS to_lga,
   r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
+  r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
+  r.restricted_items, r.capacity_per_day,
   r.created_at, r.updated_at
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
@@ -154,12 +160,16 @@ INSERT INTO pricing_zone_rates (
   company_id, area_id, from_zone_id, to_zone_id, price_minor,
   included_weight_kg, additional_weight_fee_minor, status,
   pickup_available, dropoff_available,
-  estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id
+  estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id,
+  max_weight_kg, max_length_cm, max_width_cm, max_height_cm,
+  restricted_items, capacity_per_day
 )
 SELECT sqlc.arg(company_id), NULL, sqlc.arg(from_zone_id), sqlc.arg(to_zone_id),
   sqlc.arg(price_minor), sqlc.arg(included_weight_kg), sqlc.arg(additional_weight_fee_minor), sqlc.arg(status),
   sqlc.arg(pickup_available), sqlc.arg(dropoff_available),
-  sqlc.narg(estimated_pickup_hours), sqlc.narg(estimated_delivery_hours), sqlc.narg(dropoff_branch_id)
+  sqlc.narg(estimated_pickup_hours), sqlc.narg(estimated_delivery_hours), sqlc.narg(dropoff_branch_id),
+  sqlc.narg(max_weight_kg), sqlc.narg(max_length_cm), sqlc.narg(max_width_cm), sqlc.narg(max_height_cm),
+  sqlc.arg(restricted_items)::text[], sqlc.arg(capacity_per_day)
 WHERE EXISTS (
   SELECT 1 FROM service_zones WHERE id = sqlc.arg(from_zone_id) AND company_id = sqlc.arg(company_id)
 )
@@ -175,6 +185,43 @@ AND (
 )
 RETURNING *;
 
+-- name: UpsertCompanyZoneRoute :one
+INSERT INTO pricing_zone_rates (
+  company_id, area_id, from_zone_id, to_zone_id, price_minor,
+  included_weight_kg, additional_weight_fee_minor, status,
+  pickup_available, dropoff_available,
+  estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id
+)
+SELECT sqlc.arg(company_id), NULL, sqlc.arg(from_zone_id), sqlc.arg(to_zone_id),
+  sqlc.arg(price_minor), sqlc.arg(included_weight_kg), sqlc.arg(additional_weight_fee_minor), 'active',
+  sqlc.arg(pickup_available), sqlc.arg(dropoff_available),
+  sqlc.narg(estimated_pickup_hours), sqlc.narg(estimated_delivery_hours), sqlc.narg(dropoff_branch_id)
+WHERE EXISTS (
+  SELECT 1 FROM service_zones WHERE id = sqlc.arg(from_zone_id) AND company_id = sqlc.arg(company_id)
+)
+AND EXISTS (
+  SELECT 1 FROM service_zones WHERE id = sqlc.arg(to_zone_id) AND company_id = sqlc.arg(company_id)
+)
+AND (
+  sqlc.narg(dropoff_branch_id)::uuid IS NULL
+  OR EXISTS (
+    SELECT 1 FROM branches b
+    WHERE b.id = sqlc.narg(dropoff_branch_id) AND b.company_id = sqlc.arg(company_id) AND b.deleted_at IS NULL
+  )
+)
+ON CONFLICT (company_id, from_zone_id, to_zone_id) DO UPDATE SET
+  price_minor = EXCLUDED.price_minor,
+  included_weight_kg = EXCLUDED.included_weight_kg,
+  additional_weight_fee_minor = EXCLUDED.additional_weight_fee_minor,
+  status = 'active',
+  pickup_available = EXCLUDED.pickup_available,
+  dropoff_available = EXCLUDED.dropoff_available,
+  estimated_pickup_hours = EXCLUDED.estimated_pickup_hours,
+  estimated_delivery_hours = EXCLUDED.estimated_delivery_hours,
+  dropoff_branch_id = EXCLUDED.dropoff_branch_id,
+  updated_at = now()
+RETURNING *;
+
 -- name: UpdateCompanyZoneRoute :one
 UPDATE pricing_zone_rates r
 SET from_zone_id = sqlc.arg(from_zone_id),
@@ -188,6 +235,12 @@ SET from_zone_id = sqlc.arg(from_zone_id),
     estimated_pickup_hours = sqlc.narg(estimated_pickup_hours),
     estimated_delivery_hours = sqlc.narg(estimated_delivery_hours),
     dropoff_branch_id = sqlc.narg(dropoff_branch_id),
+    max_weight_kg = sqlc.narg(max_weight_kg),
+    max_length_cm = sqlc.narg(max_length_cm),
+    max_width_cm = sqlc.narg(max_width_cm),
+    max_height_cm = sqlc.narg(max_height_cm),
+    restricted_items = sqlc.arg(restricted_items)::text[],
+    capacity_per_day = sqlc.arg(capacity_per_day),
     updated_at = now()
 WHERE r.company_id = sqlc.arg(company_id) AND r.id = sqlc.arg(id)
   AND EXISTS (
@@ -223,7 +276,9 @@ SELECT
   fg.state AS from_state, fg.lga AS from_lga,
   tz.id AS to_zone_id, tz.name AS to_zone_name, tz.geo_zone_id AS to_geo_zone_id,
   tg.state AS to_state, tg.lga AS to_lga,
-  r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address
+  r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
+  r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
+  r.restricted_items, r.capacity_per_day
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
 JOIN service_zones tz ON tz.id = r.to_zone_id
@@ -242,7 +297,9 @@ SELECT
   fg.state AS from_state, fg.lga AS from_lga,
   tz.id AS to_zone_id, tz.name AS to_zone_name, tz.geo_zone_id AS to_geo_zone_id,
   tg.state AS to_state, tg.lga AS to_lga,
-  r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address
+  r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
+  r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
+  r.restricted_items, r.capacity_per_day
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
 JOIN service_zones tz ON tz.id = r.to_zone_id
@@ -303,7 +360,15 @@ SELECT
     SELECT ROUND(AVG(cr.rating)::numeric, 1)
     FROM company_reviews cr
     WHERE cr.company_id = c.id
-  ), 0)::float8 AS provider_rating
+  ), 0)::float8 AS provider_rating,
+  COALESCE((
+    SELECT ROUND(AVG(EXTRACT(EPOCH FROM (
+      COALESCE(d.quote_proposed_at, d.accepted_at, d.declined_at) - d.created_at
+    )) / 60)::numeric, 1)
+    FROM deliveries d
+    WHERE d.company_id = c.id
+      AND COALESCE(d.quote_proposed_at, d.accepted_at, d.declined_at) IS NOT NULL
+  ), 0)::float8 AS provider_response_minutes
 FROM pricing_zone_rates r
 JOIN companies c ON c.id = r.company_id
   AND c.deleted_at IS NULL
@@ -330,3 +395,115 @@ WHERE r.status = 'active'
   AND tz.geo_zone_id IN (SELECT id FROM destination_ancestors)
 ORDER BY c.name;
 
+
+-- name: ListMarketplaceZoneCoverageSuggestions :many
+WITH RECURSIVE origin_ancestors AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = sqlc.arg(origin_zone_id)
+  UNION ALL
+  SELECT g.parent_id FROM geo_zones g
+  JOIN origin_ancestors a ON g.id = a.id
+  WHERE g.parent_id IS NOT NULL
+), origin_descendants AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = sqlc.arg(origin_zone_id)
+  UNION ALL
+  SELECT g.id FROM geo_zones g
+  JOIN origin_descendants d ON g.parent_id = d.id
+  WHERE g.status = 'active'
+), destination_ancestors AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = sqlc.arg(destination_zone_id)
+  UNION ALL
+  SELECT g.parent_id FROM geo_zones g
+  JOIN destination_ancestors a ON g.id = a.id
+  WHERE g.parent_id IS NOT NULL
+), destination_descendants AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = sqlc.arg(destination_zone_id)
+  UNION ALL
+  SELECT g.id FROM geo_zones g
+  JOIN destination_descendants d ON g.parent_id = d.id
+  WHERE g.status = 'active'
+)
+SELECT
+  s.company_id, s.company_name, s.company_slug, s.logo_url, s.booking_slug,
+  s.side, s.zone_name, s.zone_state, s.zone_lga,
+  s.pickup_available, s.dropoff_available, s.provider_rating, s.price_minor,
+  s.included_weight_kg, s.additional_weight_fee_minor
+FROM (
+  SELECT
+    c.id AS company_id,
+    c.name AS company_name,
+    c.slug AS company_slug,
+    COALESCE(b.logo_url, '') AS logo_url,
+    COALESCE(bp.slug, '') AS booking_slug,
+    'origin'::text AS side,
+    fg.name AS zone_name,
+    fg.state AS zone_state,
+    fg.lga AS zone_lga,
+    r.pickup_available,
+    r.dropoff_available,
+    COALESCE((
+      SELECT ROUND(AVG(cr.rating)::numeric, 1)
+      FROM company_reviews cr
+      WHERE cr.company_id = c.id
+    ), 0)::float8 AS provider_rating,
+    r.price_minor,
+    r.included_weight_kg,
+    r.additional_weight_fee_minor
+  FROM pricing_zone_rates r
+  JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL AND c.status = 'verified'
+  JOIN service_zones fz ON fz.id = r.from_zone_id AND fz.company_id = c.id
+  JOIN geo_zones fg ON fg.id = fz.geo_zone_id
+  LEFT JOIN marketplace_settings ms ON ms.company_id = c.id
+  LEFT JOIN company_branding b ON b.company_id = c.id
+  LEFT JOIN booking_pages bp ON bp.company_id = c.id AND bp.is_published
+  WHERE r.status = 'active'
+    AND (ms.company_id IS NULL OR (ms.is_listed AND ms.visibility_status = 'listed'))
+    AND (
+      (sqlc.arg(service_mode)::text = 'dropoff' AND r.dropoff_available)
+      OR (sqlc.arg(service_mode)::text <> 'dropoff' AND r.pickup_available)
+    )
+    AND fz.geo_zone_id IN (
+      SELECT id FROM origin_ancestors
+      UNION
+      SELECT id FROM origin_descendants
+    )
+  UNION
+  SELECT
+    c.id AS company_id,
+    c.name AS company_name,
+    c.slug AS company_slug,
+    COALESCE(b.logo_url, '') AS logo_url,
+    COALESCE(bp.slug, '') AS booking_slug,
+    'destination'::text AS side,
+    tg.name AS zone_name,
+    tg.state AS zone_state,
+    tg.lga AS zone_lga,
+    r.pickup_available,
+    r.dropoff_available,
+    COALESCE((
+      SELECT ROUND(AVG(cr.rating)::numeric, 1)
+      FROM company_reviews cr
+      WHERE cr.company_id = c.id
+    ), 0)::float8 AS provider_rating,
+    r.price_minor,
+    r.included_weight_kg,
+    r.additional_weight_fee_minor
+  FROM pricing_zone_rates r
+  JOIN companies c ON c.id = r.company_id AND c.deleted_at IS NULL AND c.status = 'verified'
+  JOIN service_zones tz ON tz.id = r.to_zone_id AND tz.company_id = c.id
+  JOIN geo_zones tg ON tg.id = tz.geo_zone_id
+  LEFT JOIN marketplace_settings ms ON ms.company_id = c.id
+  LEFT JOIN company_branding b ON b.company_id = c.id
+  LEFT JOIN booking_pages bp ON bp.company_id = c.id AND bp.is_published
+  WHERE r.status = 'active'
+    AND (ms.company_id IS NULL OR (ms.is_listed AND ms.visibility_status = 'listed'))
+    AND (
+      (sqlc.arg(service_mode)::text = 'dropoff' AND r.dropoff_available)
+      OR (sqlc.arg(service_mode)::text <> 'dropoff' AND r.pickup_available)
+    )
+    AND tz.geo_zone_id IN (
+      SELECT id FROM destination_ancestors
+      UNION
+      SELECT id FROM destination_descendants
+    )
+) s
+ORDER BY s.company_name, s.side, s.zone_name;

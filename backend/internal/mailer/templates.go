@@ -20,6 +20,8 @@ const (
 	SupportEmail = "support@bolapp.ng"
 	AuthEmail    = "noreply@bolapp.ng"
 	WelcomeEmail = "nnana@bolapp.ng"
+	// AdminReviewEmail receives new-provider review requests.
+	AdminReviewEmail = "bolapp.admin@gmail.com"
 
 	AuthSenderName    = "BOL"
 	SupportSenderName = "BOL Support"
@@ -153,6 +155,12 @@ var emailDefinitions = map[string]emailDefinition{
 		body:      "booking_request_received",
 		sender:    senderSupport,
 	},
+	"company_review_requested": {
+		subject:   "Provider ready for review — {{.CompanyName}}",
+		preheader: "{{.CompanyName}} completed onboarding and is waiting for verification.",
+		body:      "company_review_requested",
+		sender:    senderSupport,
+	},
 	"delivery_alert": {
 		subject:   "Email delivery failures need attention",
 		preheader: "{{.FailureCount}} emails failed in the last {{.AlertWindow}}.",
@@ -164,37 +172,45 @@ var emailDefinitions = map[string]emailDefinition{
 // EmailData is the rendering context for a template. Empty optional values are
 // filled in by RenderEmail.
 type EmailData struct {
-	FirstName      string
-	FullName       string
-	CompanyName    string
-	Link           string
-	AppURL         string
-	LogoURL        string
-	SupportEmail   string
-	Year           int
-	Subject        string
-	Preheader      string
-	Content        htmltemplate.HTML
-	ProviderName   string
-	TrackingCode   string
-	TrackingURL    string
-	ReviewURL      string
-	PickupAddress  string
-	DropoffAddress string
-	Amount         string
-	StatusLabel    string
-	StatusBody     string
-	CustomerName   string
-	CustomerPhone  string
-	PackageLabel   string
-	Weight         string
-	RequestsURL    string
-	Code           string
-	Expires        string
-	FailureCount   int
-	AlertThreshold int
-	QueueDepth     int
-	AlertWindow    string
+	FirstName       string
+	FullName        string
+	CompanyName     string
+	Link            string
+	AppURL          string
+	LogoURL         string
+	SupportEmail    string
+	Year            int
+	Subject         string
+	Preheader       string
+	Content         htmltemplate.HTML
+	ProviderName    string
+	TrackingCode    string
+	TrackingURL     string
+	ReviewURL       string
+	PickupAddress   string
+	DropoffAddress  string
+	Amount          string
+	StatusLabel     string
+	StatusBody      string
+	OwnerName       string
+	OwnerEmail      string
+	BusinessEmail   string
+	Phone           string
+	City            string
+	State           string
+	Address         string
+	CacBusinessName string
+	CustomerName    string
+	CustomerPhone   string
+	PackageLabel    string
+	Weight          string
+	RequestsURL     string
+	Code            string
+	Expires         string
+	FailureCount    int
+	AlertThreshold  int
+	QueueDepth      int
+	AlertWindow     string
 }
 
 // BookingEmail describes a confirmation sent when a customer booking is
@@ -228,6 +244,21 @@ type ReviewEmail struct {
 	ProviderName string
 	TrackingCode string
 	ReviewURL    string
+}
+
+// CompanyReviewEmail describes the alert sent to the platform team when a
+// provider completes onboarding and is ready for review.
+type CompanyReviewEmail struct {
+	CompanyName     string
+	OwnerName       string
+	OwnerEmail      string
+	BusinessEmail   string
+	Phone           string
+	City            string
+	State           string
+	Address         string
+	CacBusinessName string
+	ReviewURL       string
 }
 
 // BookingRequestEmail describes the alert sent to a provider when a new booking

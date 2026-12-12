@@ -15,8 +15,10 @@ import {
 } from 'lucide-vue-next'
 import type {
   MarketplaceCoverageProvider,
-  MarketplaceQuote,
-  MarketplaceRouteCoverage,
+  MarketplaceCoverageSuggestion,
+  	MarketplaceQuote,
+	MarketplaceServiceOption,
+	MarketplaceRouteCoverage,
   MarketplaceRoutePreview,
   MarketplaceSearchPayload,
   MarketplaceSearchResponse,
@@ -35,6 +37,38 @@ const props = defineProps<{
 }>()
 
 const sortMode = ref<'cheapest' | 'rating' | 'pickup' | 'delivery'>('cheapest')
+const selectedOptions = ref<Record<string, string>>({})
+
+function availableOptions(quote: MarketplaceQuote) {
+  return (quote.service_options ?? []).filter((option) => option.available)
+}
+
+function chosenOption(quote: MarketplaceQuote): MarketplaceServiceOption | undefined {
+  const options = quote.service_options ?? []
+  const selectedId = selectedOptions.value[quote.quote_reference]
+  const selected = options.find((option) => option.id === selectedId)
+  if (selected) return selected
+  return options.find((option) => option.speed === 'standard' && option.available)
+    ?? availableOptions(quote).sort((a, b) => a.total_price_minor - b.total_price_minor)[0]
+    ?? options[0]
+}
+
+function chooseOption(quote: MarketplaceQuote, option: MarketplaceServiceOption) {
+  if (!option.available) return
+  selectedOptions.value[quote.quote_reference] = option.id
+}
+
+function optionPrice(quote: MarketplaceQuote) {
+  return chosenOption(quote)?.total_price_minor ?? quote.total_price_minor
+}
+
+function optionEta(quote: MarketplaceQuote) {
+  const hours = chosenOption(quote)?.delivery_hours
+  if (!hours) return etaLabel(quote)
+  if (hours < 24) return `Delivery in ~${Math.round(hours)}h`
+  const days = Math.ceil(hours / 24)
+  return `Delivery in ~${days} day${days === 1 ? '' : 's'}`
+}
 
 function deliveryHours(quote: MarketplaceQuote) {
   return quote.estimated_delivery_hours ?? quote.estimated_duration_days * 24
@@ -42,6 +76,12 @@ function deliveryHours(quote: MarketplaceQuote) {
 
 function pickupHours(quote: MarketplaceQuote) {
   return quote.estimated_pickup_hours ?? Number.POSITIVE_INFINITY
+}
+
+function responseLabel(minutes?: number) {
+  if (!minutes || minutes <= 0) return ''
+  if (minutes < 60) return `Replies in ~${Math.max(1, Math.round(minutes))} min`
+  return `Replies in ~${Math.round(minutes / 60)}h`
 }
 
 const visibleQuotes = computed<MarketplaceQuote[]>(() => {
@@ -67,6 +107,25 @@ const visibleQuotes = computed<MarketplaceQuote[]>(() => {
 })
 const totalQuotes = computed(() => props.response?.quotes.length ?? 0)
 const coveredProviders = computed(() => props.coverage?.providers ?? [])
+const suggestedProviders = computed<MarketplaceCoverageSuggestion[]>(
+  () => props.coverage?.suggested_providers ?? [],
+)
+function suggestedPriceRange(provider: MarketplaceCoverageSuggestion) {
+  if (!provider.price_min_minor) return ''
+  const currency = provider.price_currency || 'NGN'
+  const low = formatMinor(provider.price_min_minor, currency)
+  if (!provider.price_max_minor || provider.price_max_minor <= provider.price_min_minor) return low
+  return `${low} – ${formatMinor(provider.price_max_minor, currency)}`
+}
+
+function suggestionCoverage(provider: MarketplaceCoverageSuggestion) {
+  const parts: string[] = []
+  if (provider.origin_zones.length) parts.push(`Pickup: ${provider.origin_zones.join(' · ')}`)
+  if (provider.destination_zones.length) {
+    parts.push(`Delivery: ${provider.destination_zones.join(' · ')}`)
+  }
+  return parts.join(' — ')
+}
 const routeLabel = computed(() => {
   const route = props.route
   if (!route) return ''
@@ -96,6 +155,11 @@ function bookingHref(quote: MarketplaceQuote) {
     if (search.weight_kg) params.set('weight_kg', String(search.weight_kg))
     if (search.category) params.set('category', search.category)
     if (search.service_mode) params.set('service_mode', search.service_mode)
+  }
+  const option = chosenOption(quote)
+  if (option) {
+    params.set('speed', option.speed)
+    params.set('service_option_id', option.id)
   }
   const query = params.toString()
   return `/book/${encodeURIComponent(quote.booking_slug)}${query ? `?${query}` : ''}`
@@ -251,6 +315,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                     <Star :size="9" class="fill-accent-500 text-accent-500" />
                     {{ provider.provider_rating.toFixed(1) }}
                   </span>
+                  <span v-else class="new-provider-badge">New to BOL</span>
                 </div>
                 <p class="mt-0.5 text-[10.5px] text-ink-900/50">{{ coverageModes(provider) }}</p>
               </div>
@@ -266,6 +331,56 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
             </div>
           </li>
         </ul>
+
+        <template v-else-if="suggestedProviders.length">
+          <p class="mt-4 text-[11.5px] leading-relaxed text-ink-900/55">
+            No company goes this exact lane yet, but these cover part of your search. Each range is their
+            price for the part they cover, plus an estimate for the rest of the lane:
+          </p>
+          <ul class="mt-3 space-y-2">
+            <li
+              v-for="provider in suggestedProviders"
+              :key="provider.id"
+              class="rounded-xl border border-ink-900/8 bg-canvas/60 p-3.5 dark:border-white/10 dark:bg-white/[0.03]"
+            >
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface text-[12px] font-bold text-ink-900 shadow-sm ring-1 ring-ink-900/8">
+                  <img
+                    v-if="provider.logo_url"
+                    :src="provider.logo_url"
+                    :alt="`${provider.name} logo`"
+                    class="size-full object-cover"
+                    loading="lazy"
+                  />
+                  <span v-else>{{ initialFor(provider.name) }}</span>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <p class="truncate text-[12.5px] font-semibold">{{ provider.name }}</p>
+                    <span
+                      v-if="provider.provider_rating > 0"
+                      class="inline-flex shrink-0 items-center gap-0.5 text-[9.5px] font-semibold text-accent-700 dark:text-accent-400"
+                    >
+                      <Star :size="9" class="fill-accent-500 text-accent-500" />
+                      {{ provider.provider_rating.toFixed(1) }}
+                    </span>
+                    <span v-else class="new-provider-badge">New to BOL</span>
+                    <span class="suggested-badge">Suggested</span>
+                  </div>
+                  <p class="mt-0.5 text-[10.5px] leading-relaxed text-ink-900/50">
+                    {{ suggestionCoverage(provider) }}
+                  </p>
+                  <p v-if="suggestedPriceRange(provider)" class="mt-1 text-[11.5px] font-semibold text-ink-900/80">
+                    {{ suggestedPriceRange(provider) }}
+                    <span class="ml-1 text-[9px] font-medium tracking-[0.04em] text-ink-900/45 uppercase">
+                      indicative
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </template>
 
         <NoCompanyHelp v-else :route-label="routeLabel" />
 
@@ -335,7 +450,59 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
           </button>
         </div>
 
-        <NoCompanyHelp v-if="totalQuotes === 0" :route-label="search ? `${search.origin_label || 'where it starts'} → ${search.destination_label || 'where it’s going'}` : routeLabel" />
+        <template v-if="totalQuotes === 0 && suggestedProviders.length">
+          <p class="mt-4 text-[11.5px] leading-relaxed text-ink-900/55">
+            No company quotes this exact lane yet, but these cover part of your search. Each range is
+            their price for the part they cover, plus an estimate for the rest of the lane:
+          </p>
+          <ul class="mt-3 space-y-2">
+            <li
+              v-for="provider in suggestedProviders"
+              :key="provider.id"
+              class="rounded-xl border border-ink-900/8 bg-canvas/60 p-3.5 dark:border-white/10 dark:bg-white/[0.03]"
+            >
+              <div class="flex items-center gap-2.5">
+                <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface text-[12px] font-bold text-ink-900 shadow-sm ring-1 ring-ink-900/8">
+                  <img
+                    v-if="provider.logo_url"
+                    :src="provider.logo_url"
+                    :alt="`${provider.name} logo`"
+                    class="size-full object-cover"
+                    loading="lazy"
+                  />
+                  <span v-else>{{ initialFor(provider.name) }}</span>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <p class="truncate text-[12.5px] font-semibold">{{ provider.name }}</p>
+                    <span
+                      v-if="provider.provider_rating > 0"
+                      class="inline-flex shrink-0 items-center gap-0.5 text-[9.5px] font-semibold text-accent-700 dark:text-accent-400"
+                    >
+                      <Star :size="9" class="fill-accent-500 text-accent-500" />
+                      {{ provider.provider_rating.toFixed(1) }}
+                    </span>
+                    <span v-else class="new-provider-badge">New to BOL</span>
+                    <span class="suggested-badge">Suggested</span>
+                  </div>
+                  <p class="mt-0.5 text-[10.5px] leading-relaxed text-ink-900/50">
+                    {{ suggestionCoverage(provider) }}
+                  </p>
+                  <p v-if="suggestedPriceRange(provider)" class="mt-1 text-[11.5px] font-semibold text-ink-900/80">
+                    {{ suggestedPriceRange(provider) }}
+                    <span class="ml-1 text-[9px] font-medium tracking-[0.04em] text-ink-900/45 uppercase">
+                      indicative
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </template>
+        <NoCompanyHelp
+          v-else-if="totalQuotes === 0"
+          :route-label="search ? `${search.origin_label || 'where it starts'} → ${search.destination_label || 'where it’s going'}` : routeLabel"
+        />
 
         <template v-else>
           <ul class="mt-3 space-y-2">
@@ -379,6 +546,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                           <Star :size="9" class="fill-accent-500 text-accent-500" />
                           {{ quote.provider_rating.toFixed(1) }}
                         </span>
+                        <span v-else class="new-provider-badge">New to BOL</span>
                       </div>
                       <div class="mt-1 flex flex-wrap items-center gap-1.5">
                         <span
@@ -388,16 +556,45 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                           {{ quote.service_name }}
                         </span>
                         <span
-                          v-if="quote.price_confirmation_type === 'estimated'"
-                          class="rounded-full border border-accent-200 bg-accent-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-accent-800 dark:border-accent-500/25 dark:bg-accent-500/10 dark:text-accent-300"
+                          v-if="responseLabel(quote.provider_response_minutes)"
+                          class="rounded-full border border-ink-900/10 bg-canvas px-1.5 py-0.5 text-[9.5px] font-semibold text-ink-900/55"
                         >
-                          Estimate
+                          {{ responseLabel(quote.provider_response_minutes) }}
                         </span>
+                        <span
+                          class="rounded-full border px-1.5 py-0.5 text-[9.5px] font-semibold"
+                          :class="
+                            quote.price_confirmation_type === 'estimated'
+                              ? 'border-accent-200 bg-accent-50 text-accent-800 dark:border-accent-500/25 dark:bg-accent-500/10 dark:text-accent-300'
+                              : 'border-success-200 bg-success-50 text-success-700 dark:border-success-500/25 dark:bg-success-500/10'
+                          "
+                        >
+                          {{ quote.price_confirmation_type === 'estimated' ? 'Estimated price' : 'Confirmed price' }}
+                        </span>
+                      </div>
+                      <div v-if="quote.service_options?.length" class="mt-1.5 flex flex-wrap gap-1">
+                        <button
+                          v-for="option in quote.service_options"
+                          :key="option.id"
+                          type="button"
+                          class="rounded-full border px-2 py-0.5 text-[9.5px] font-semibold transition"
+                          :class="chosenOption(quote)?.id === option.id
+                            ? 'border-accent-500 bg-accent-500 text-white'
+                            : option.available
+                              ? 'border-ink-900/12 bg-surface text-ink-900/60 hover:border-accent-400'
+                              : 'cursor-not-allowed border-dashed border-ink-900/10 bg-ink-900/[0.03] text-ink-900/35 line-through'"
+                          :disabled="!option.available"
+                          :title="option.unavailable_reason || undefined"
+                          @click.stop="chooseOption(quote, option)"
+                        >
+                          {{ option.label }} {{ formatMinor(option.total_price_minor, quote.currency) }}
+                          <span v-if="option.unavailable_reason" class="no-underline"> · {{ option.unavailable_reason }}</span>
+                        </button>
                       </div>
                     </div>
                   </div>
                   <p class="whitespace-nowrap text-[15px] font-bold tracking-[-0.03em] tabular-nums">
-                    {{ formatMinor(quote.total_price_minor, quote.currency) }}
+                    {{ formatMinor(optionPrice(quote), quote.currency) }}
                   </p>
                 </div>
 
@@ -406,7 +603,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                     <PackageCheck :size="11" /> {{ pickupLabel(quote) }}
                   </span>
                   <span class="inline-flex items-center gap-1">
-                    <Clock3 :size="11" /> {{ etaLabel(quote) }}
+                    <Clock3 :size="11" /> {{ optionEta(quote) }}
                   </span>
                   <span v-if="quote.service_mode === 'dropoff'" class="inline-flex min-w-0 items-center gap-1">
                     <MapPin :size="11" class="shrink-0" />

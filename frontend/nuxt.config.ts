@@ -80,6 +80,18 @@ export default defineNuxtConfig({
         process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY ?? '0x4AAAAAAGYCL3DXxHq0brw6',
     },
   },
+  // Dev-only: forward relative /api/v1 calls to the local Go API. This keeps
+  // the app working when Nuxt dev runs without NUXT_PUBLIC_API_BASE (for
+  // example plain `npm run dev` in frontend/), which otherwise sends API calls
+  // to the Nuxt dev server and returns its 404 page.
+  nitro: {
+    devProxy: {
+      '/api/v1': {
+        target: process.env.NUXT_DEV_API_PROXY ?? 'http://localhost:8080/api/v1',
+        changeOrigin: true,
+      },
+    },
+  },
   routeRules: {
     '/sign-in': { redirect: '/login' },
   },

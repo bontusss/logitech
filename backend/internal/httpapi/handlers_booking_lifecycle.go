@@ -2,12 +2,16 @@ package httpapi
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"math/big"
 	"net/http"
 	"strings"
@@ -16,6 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/service"
@@ -281,6 +286,132 @@ func (a *API) acceptBookingRequest(c *gin.Context) {
 		"delivery_price_minor": bookingPriceOrDefault(req.DeliveryPriceMinor, booking.PriceMinor),
 		"payment_deadline":     bookingDeadline(a.cfg.PaymentTTL),
 	}})
+}
+
+// saveQuotedRoute turns the price a provider quoted on a booking into a
+// confirmed-price zone route. The next booking on the same lane is priced
+// exactly, so the provider answers fewer quote requests and the lane fills in
+// on the provider's listing.
+func (a *API) saveQuotedRoute(c *gin.Context) {
+	tenant, _ := currentTenant(c)
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		fail(c, http.StatusBadRequest, "invalid_request", "That request id is invalid.")
+		return
+	}
+
+	ctx := c.Request.Context()
+	var route db.PricingZoneRate
+	err = pgx.BeginFunc(ctx, a.svc.DB, func(tx pgx.Tx) error {
+		row, err := loadBookingSnapshot(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if row.CompanyID != tenant.CompanyID {
+			return pgx.ErrNoRows
+		}
+		switch row.RequestStatus {
+		case requestRevised, requestAwaitingPay, requestConfirmed:
+		default:
+			return errQuoteNotPending
+		}
+		price := row.PriceMinor
+		if row.RequestStatus == requestRevised && row.RevisedPriceMinor != nil {
+			price = *row.RevisedPriceMinor
+		}
+		if !validBookingPrice(price) {
+			return errPriceRequired
+		}
+
+		var (
+			originGeoZoneID      *uuid.UUID
+			destinationGeoZoneID *uuid.UUID
+			weight               pgtype.Numeric
+		)
+		if err := tx.QueryRow(ctx, `
+			SELECT origin_geo_zone_id, destination_geo_zone_id, weight_kg
+			FROM deliveries WHERE id = $1 AND company_id = $2`,
+			id, tenant.CompanyID).Scan(&originGeoZoneID, &destinationGeoZoneID, &weight); err != nil {
+			return err
+		}
+		if originGeoZoneID == nil || destinationGeoZoneID == nil {
+			return errRouteZonesMissing
+		}
+
+		q := a.svc.Q.WithTx(tx)
+		fromZone, err := q.GetCompanyServiceZoneByGeo(ctx, db.GetCompanyServiceZoneByGeoParams{
+			CompanyID: tenant.CompanyID, GeoZoneID: originGeoZoneID,
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			fromZone, err = q.CreateCompanyServiceZone(ctx, db.CreateCompanyServiceZoneParams{
+				CompanyID: tenant.CompanyID, GeoZoneID: *originGeoZoneID,
+			})
+		}
+		if err != nil {
+			return err
+		}
+		toZone, err := q.GetCompanyServiceZoneByGeo(ctx, db.GetCompanyServiceZoneByGeoParams{
+			CompanyID: tenant.CompanyID, GeoZoneID: destinationGeoZoneID,
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			toZone, err = q.CreateCompanyServiceZone(ctx, db.CreateCompanyServiceZoneParams{
+				CompanyID: tenant.CompanyID, GeoZoneID: *destinationGeoZoneID,
+			})
+		}
+		if err != nil {
+			return err
+		}
+
+		route, err = q.UpsertCompanyZoneRoute(ctx, db.UpsertCompanyZoneRouteParams{
+			CompanyID:                tenant.CompanyID,
+			FromZoneID:               fromZone.ID,
+			ToZoneID:                 toZone.ID,
+			PriceMinor:               price,
+			IncludedWeightKg:         weight,
+			AdditionalWeightFeeMinor: 0,
+			PickupAvailable:          true,
+			DropoffAvailable:         true,
+		})
+		if err != nil {
+			return err
+		}
+		if err := q.SetDeliverySavedRoute(ctx, db.SetDeliverySavedRouteParams{
+			CompanyID: tenant.CompanyID, ID: id, SavedRouteID: uuidPointer(route.ID),
+		}); err != nil {
+			return err
+		}
+		a.addBookingEvent(ctx, tx, tenant.CompanyID, id, "route_saved",
+			"Quoted lane saved as a confirmed-price route", actorIDPointer(c))
+		return nil
+	})
+	if err != nil {
+		switch {
+		case errors.Is(err, errRouteZonesMissing):
+			fail(c, http.StatusConflict, "route_zones_missing",
+				"This request has no saved pickup and drop-off zone, so it cannot become a route yet.")
+		default:
+			a.handleLifecycleError(c, err)
+		}
+		return
+	}
+
+	a.svc.Audit(ctx, service.AuditEntry{
+		ActorID: actorID(c), CompanyID: &tenant.CompanyID,
+		Action: "company.quoted_route_saved", EntityType: "pricing_zone_rate", EntityID: &route.ID,
+		Metadata: map[string]any{"booking_id": id, "price_minor": route.PriceMinor},
+		IP:       c.ClientIP(), UserAgent: c.Request.UserAgent(),
+	})
+	c.JSON(http.StatusOK, gin.H{"route": gin.H{
+		"id":           route.ID,
+		"price_minor":  route.PriceMinor,
+		"from_zone_id": route.FromZoneID,
+		"to_zone_id":   route.ToZoneID,
+		"status":       route.Status,
+	}})
+}
+
+func uuidPointer(value uuid.UUID) *uuid.UUID {
+	return &value
 }
 
 func (a *API) declineBookingRequest(c *gin.Context) {
@@ -668,6 +799,7 @@ var (
 	errDeliveryCodeUsed    = errors.New("delivery code has already been used")
 	errTooManyCodeAttempts = errors.New("too many incorrect delivery code attempts")
 	errDeliveryNotStarted  = errors.New("delivery has not started yet")
+	errRouteZonesMissing   = errors.New("booking has no pickup and drop-off geo zone")
 )
 
 func (a *API) handleLifecycleError(c *gin.Context, err error) {
@@ -798,6 +930,47 @@ func (a *API) deliveryCodeMatches(deliveryID uuid.UUID, code, expectedHash strin
 	mac := hmac.New(sha256.New, []byte(a.cfg.JWTSecret))
 	mac.Write([]byte(deliveryID.String() + ":" + strings.TrimSpace(code)))
 	return hmac.Equal([]byte(hex.EncodeToString(mac.Sum(nil))), []byte(expectedHash))
+}
+
+// sealDeliveryCode encrypts a delivery code so the shipper can read it later.
+// The database never holds the plain code.
+func (a *API) sealDeliveryCode(code string) (string, error) {
+	key := sha256.Sum256([]byte(a.cfg.JWTSecret + ":delivery-code"))
+	block, err := aes.NewCipher(key[:])
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return "", err
+	}
+	sealed := gcm.Seal(nonce, nonce, []byte(code), nil)
+	return base64.RawURLEncoding.EncodeToString(sealed), nil
+}
+
+func (a *API) openDeliveryCode(sealed string) (string, error) {
+	key := sha256.Sum256([]byte(a.cfg.JWTSecret + ":delivery-code"))
+	block, err := aes.NewCipher(key[:])
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(sealed)
+	if err != nil || len(raw) < gcm.NonceSize() {
+		return "", errors.New("invalid sealed delivery code")
+	}
+	plain, err := gcm.Open(nil, raw[:gcm.NonceSize()], raw[gcm.NonceSize():], nil)
+	if err != nil {
+		return "", err
+	}
+	return string(plain), nil
 }
 
 func (a *API) newDeliveryCode(deliveryID uuid.UUID) (string, string, error) {

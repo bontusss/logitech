@@ -55,6 +55,7 @@ type Mailer interface {
 	SendDriverWelcome(ctx context.Context, to, fullName, companyName, portalURL string) error
 	SendBookingConfirmation(ctx context.Context, to string, email BookingEmail) error
 	SendBookingRequestAlert(ctx context.Context, to string, email BookingRequestEmail) error
+	SendCompanyReviewRequest(ctx context.Context, email CompanyReviewEmail) error
 	SendDeliveryUpdate(ctx context.Context, to string, email DeliveryEmail) error
 	SendReviewRequest(ctx context.Context, to string, email ReviewEmail) error
 	SendDeliveryAlert(ctx context.Context, to, fullName string, alert DeliveryAlert) error
@@ -126,6 +127,12 @@ func (m *LogMailer) SendBookingConfirmation(_ context.Context, to string, email 
 func (m *LogMailer) SendBookingRequestAlert(_ context.Context, to string, email BookingRequestEmail) error {
 	m.Logger.Info("provider booking request alert requested",
 		"to", to, "tracking_code", email.TrackingCode, "customer", email.CustomerName)
+	return nil
+}
+
+func (m *LogMailer) SendCompanyReviewRequest(_ context.Context, email CompanyReviewEmail) error {
+	m.Logger.Info("company review request email requested",
+		"to", AdminReviewEmail, "company", email.CompanyName, "owner", email.OwnerEmail)
 	return nil
 }
 
@@ -305,6 +312,23 @@ func (m *PlunkMailer) SendBookingRequestAlert(ctx context.Context, to string, em
 		TrackingCode:   email.TrackingCode,
 		RequestsURL:    email.RequestsURL,
 	}, "booking_request_received")
+}
+
+// SendCompanyReviewRequest notifies the platform team that a provider finished
+// onboarding and needs to be reviewed before it can go live.
+func (m *PlunkMailer) SendCompanyReviewRequest(ctx context.Context, email CompanyReviewEmail) error {
+	return m.send(ctx, AdminReviewEmail, EmailData{
+		CompanyName:     email.CompanyName,
+		OwnerName:       email.OwnerName,
+		OwnerEmail:      email.OwnerEmail,
+		BusinessEmail:   email.BusinessEmail,
+		Phone:           email.Phone,
+		City:            email.City,
+		State:           email.State,
+		Address:         email.Address,
+		CacBusinessName: email.CacBusinessName,
+		Link:            email.ReviewURL,
+	}, "company_review_requested")
 }
 
 func (m *PlunkMailer) SendDeliveryUpdate(ctx context.Context, to string, email DeliveryEmail) error {

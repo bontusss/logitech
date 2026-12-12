@@ -103,8 +103,18 @@ interface PublicReview {
   created_at: string
 }
 
+interface RawServiceOption {
+  id: string
+  speed: 'instant' | 'same_day' | 'standard'
+  price_minor: number
+  delivery_hours: number | null
+  cutoff_time: string | null
+  status: 'active' | 'inactive'
+}
+
 interface RawZoneRoute {
   id: string
+  service_options?: RawServiceOption[]
   price_minor: number
   included_weight_kg: number
   additional_weight_fee_minor: number
@@ -140,6 +150,7 @@ interface PublicRoute {
   dropoff_available: boolean
   estimated_pickup_hours: number | null
   estimated_delivery_hours: number | null
+  service_options: RawServiceOption[]
   currency: string
 }
 
@@ -242,6 +253,7 @@ const routes = computed<PublicRoute[]>(() =>
     dropoff_available: route.dropoff_available ?? true,
     estimated_pickup_hours: route.estimated_pickup_hours ?? null,
     estimated_delivery_hours: route.estimated_delivery_hours ?? null,
+    service_options: route.service_options ?? [],
     currency: 'NGN',
   })),
 )
@@ -455,7 +467,9 @@ watch(availableCategoryOptions, (options) => {
 const form = reactive({
   destinationZoneId: '',
   selectedRouteId: '',
-  deliverySpeed: 'standard' as 'standard' | 'express' | 'same_day',
+  deliverySpeed: (['instant', 'standard', 'express', 'same_day'].includes(queryString(route.query.speed))
+    ? queryString(route.query.speed)
+    : 'standard') as 'instant' | 'standard' | 'express' | 'same_day',
   pickup: null as BookingLocation | null,
   dropoff: null as BookingLocation | null,
   category: '' as PackageCategory | '',
@@ -727,16 +741,32 @@ const dropoffText = computed(() => form.dropoff?.address
 const estimatedDeliveryPrice = computed(() => {
   const providerRoute = routeSelected.value
   if (!providerRoute) return null
+  const basePrice = selectedServiceOption.value?.price_minor ?? providerRoute.price_minor
   const weight = Number(form.weightKg)
-  if (!Number.isFinite(weight) || weight <= 0) return providerRoute.price_minor
+  if (!Number.isFinite(weight) || weight <= 0) return basePrice
   const extraKg = Math.max(0, Math.ceil((weight - providerRoute.included_weight_kg) * 100) / 100)
-  return providerRoute.price_minor + Math.ceil(extraKg * providerRoute.additional_weight_fee_minor)
+  return basePrice + Math.ceil(extraKg * providerRoute.additional_weight_fee_minor)
 })
 const serviceLabels = {
-  standard: 'Zone route',
-  express: 'Zone route',
-  same_day: 'Zone route',
+  instant: 'Instant',
+  standard: 'Standard',
+  express: 'Express',
+  same_day: 'Same-day',
 } as const
+
+const selectedServiceOption = computed(() => {
+  const route = routeSelected.value
+  if (!route) return null
+  const options = route.service_options ?? []
+  return options.find((option) => option.speed === form.deliverySpeed)
+    ?? options.find((option) => option.speed === 'standard')
+    ?? options[0]
+    ?? null
+})
+
+function chooseSpeed(speed: 'instant' | 'same_day' | 'standard') {
+  form.deliverySpeed = speed
+}
 
 function nextStep() {
   error.value = ''
@@ -788,6 +818,10 @@ function previousStep() {
 
 function selectRoute(providerRoute: PublicRoute) {
   form.selectedRouteId = providerRoute.id
+  const speeds: string[] = (providerRoute.service_options ?? []).map((option) => option.speed)
+  if (speeds.length && !speeds.includes(form.deliverySpeed)) {
+    form.deliverySpeed = speeds.includes('standard') ? 'standard' : (speeds[0]! as 'instant' | 'same_day')
+  }
 }
 
 async function uploadPhoto(event: Event) {
@@ -867,7 +901,12 @@ async function createBooking() {
           selected_zone_route_id: routes.value.length ? form.selectedRouteId : null,
           origin_zone_id: routes.value.length ? routeSelected.value?.origin_zone_id ?? null : null,
           destination_zone_id: routes.value.length ? routeSelected.value?.destination_zone_id ?? null : null,
+          // Geo zone ids let the provider save this lane as a confirmed route.
+          origin_geo_zone_id: routeSelected.value?.origin_geo_zone_id || prefill.originZoneId || null,
+          destination_geo_zone_id: routeSelected.value?.destination_geo_zone_id || prefill.destinationZoneId || null,
           delivery_speed: form.deliverySpeed,
+          service_mode: prefill.serviceMode
+            || (routeSelected.value?.pickup_available ? 'pickup' : routeSelected.value ? 'dropoff' : undefined),
         },
       },
     )
@@ -1427,10 +1466,37 @@ const bookingCode = computed(() => bookingReference.value
                 </div>
 
                 <div v-if="routeSelected" class="booking-soft mt-4 rounded-2xl border p-3.5 sm:p-4">
-                  <p class="text-[11px] font-semibold text-slate-800 dark:text-slate-100">Route price</p>
-                  <p class="mt-1 text-[10px] leading-5 text-slate-500">
-                    {{ formatCurrency(routeSelected.price_minor, routeSelected.currency) }} covers up to {{ routeSelected.included_weight_kg }} kg.
+                  <p class="text-[11px] font-semibold text-slate-800 dark:text-slate-100">Choose a service option</p>
+                  <div v-if="routeSelected.service_options.length" class="mt-2 grid gap-1.5 sm:grid-cols-3">
+                    <button
+                      v-for="option in routeSelected.service_options"
+                      :key="option.id"
+                      type="button"
+                      class="rounded-xl border p-2 text-left transition"
+                      :class="form.deliverySpeed === option.speed
+                        ? 'border-accent-500 bg-accent-50'
+                        : 'border-slate-200 bg-white hover:border-accent-300 dark:border-white/10 dark:bg-white/5'"
+                      @click="chooseSpeed(option.speed)"
+                    >
+                      <span class="block text-[11px] font-bold">{{ serviceLabels[option.speed] }}</span>
+                      <span class="block text-[10.5px] font-semibold text-slate-700 dark:text-slate-200">{{ formatCurrency(option.price_minor, routeSelected.currency) }}</span>
+                      <span class="block text-[9.5px] text-slate-500">
+                        <template v-if="option.delivery_hours">{{ hoursLabel(option.delivery_hours) }}</template>
+                        <template v-if="option.cutoff_time"> · book by {{ option.cutoff_time }}</template>
+                      </span>
+                    </button>
+                  </div>
+                  <p class="mt-2 text-[10px] leading-5 text-slate-500">
+                    {{ selectedServiceOption?.price_minor ? formatCurrency(selectedServiceOption.price_minor, routeSelected.currency) : formatCurrency(routeSelected.price_minor, routeSelected.currency) }} covers up to {{ routeSelected.included_weight_kg }} kg.
                     Each extra kilogram is {{ formatCurrency(routeSelected.additional_weight_fee_minor, routeSelected.currency) }}.
+                  </p>
+                  <p class="mt-1 text-[10px] leading-5 text-slate-500">
+                    <template v-if="prefill.serviceMode === 'dropoff'">
+                      Take the parcel to {{ routeSelected.dropoff_branch_name || hubLabel(routeSelected) }}<template v-if="routeSelected.dropoff_branch_address">, {{ routeSelected.dropoff_branch_address }}</template>.
+                    </template>
+                    <template v-else>
+                      A rider will collect the parcel from {{ pickupText }}.
+                    </template>
                   </p>
                   <p v-if="estimatedDeliveryPrice !== null" class="mt-1 text-[11px] font-bold text-slate-800 dark:text-slate-100">
                     Estimated for this package: {{ formatMoney(estimatedDeliveryPrice) }}
@@ -1602,6 +1668,25 @@ const bookingCode = computed(() => bookingReference.value
                     <p class="flex gap-2"><MapPin :size="13" class="mt-0.5 shrink-0 text-red-600" /><span><b>Drop-off</b><br />{{ dropoffText }}</span></p>
                   </div>
                   <p v-if="form.pickup && form.dropoff" class="mt-2 text-[9px] font-medium text-success-700">Both locations have verified map pins.</p>
+                </section>
+                <section v-if="routeSelected" class="rounded-2xl border border-success-200/60 bg-gradient-to-br from-success-50 to-white p-3.5 dark:border-success-500/20 dark:from-success-500/10 dark:to-transparent">
+                  <p class="text-[9px] font-bold tracking-[0.14em] text-success-700/70 uppercase dark:text-success-200/70">Service</p>
+                  <div class="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
+                    <p><b>{{ serviceLabels[form.deliverySpeed] }}</b><br /><span class="text-slate-500">{{ selectedServiceOption?.price_minor ? formatCurrency(selectedServiceOption.price_minor, routeSelected.currency) : formatCurrency(routeSelected.price_minor, routeSelected.currency) }} base</span></p>
+                    <p><b>Expected delivery</b><br /><span class="text-slate-500">
+                      <template v-if="selectedServiceOption?.delivery_hours">{{ hoursLabel(selectedServiceOption.delivery_hours) }} after pickup</template>
+                      <template v-else>Confirmed by {{ displayName }}</template>
+                    </span></p>
+                  </div>
+                  <p class="mt-2 text-[10.5px] leading-5 text-slate-600 dark:text-slate-300">
+                    <template v-if="prefill.serviceMode === 'dropoff'">
+                      Drop-off: take the parcel to {{ routeSelected.dropoff_branch_name || hubLabel(routeSelected) }}<template v-if="routeSelected.dropoff_branch_address">, {{ routeSelected.dropoff_branch_address }}</template>.
+                    </template>
+                    <template v-else>
+                      Pickup: a rider collects from {{ pickupText }}.
+                    </template>
+                  </p>
+                  <p v-if="estimatedDeliveryPrice !== null" class="mt-1.5 text-[12px] font-bold text-slate-900 dark:text-white">Total before payment: {{ formatMoney(estimatedDeliveryPrice) }}</p>
                 </section>
                 <section class="rounded-2xl border border-accent-200/60 bg-gradient-to-br from-accent-50 to-accent-50/60 p-3.5 dark:border-accent-400/20 dark:from-accent-400/10 dark:to-accent-400/5">
                   <p class="text-[9px] font-bold tracking-[0.14em] text-accent-700/70 uppercase dark:text-accent-200/70">Package</p>

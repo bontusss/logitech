@@ -84,10 +84,7 @@ const activeLga = computed<LgaOption | null>(() => {
 })
 
 const areas = computed(() => activeLga.value?.areas ?? [])
-const selectedAreaId = computed(() => {
-  if (!props.modelValue.area) return ''
-  return areas.value.find((area) => area.id === props.modelValue.zoneId)?.id ?? ''
-})
+const areaListId = useId()
 
 const place = computed<BookingLocation | null>(() => {
   if (
@@ -123,15 +120,21 @@ function selectLga(event: Event) {
   patch({ lgaKey: option.key, zoneId: option.zoneId, area: '' })
 }
 
-function selectArea(event: Event) {
-  const id = (event.target as HTMLSelectElement).value
-  if (!id) {
+// The neighbourhood field is a combobox: pick a known area or type one. An
+// area that is not in the catalogue still narrows the search to its LGA.
+function inputArea(event: Event) {
+  const text = (event.target as HTMLInputElement).value
+  const name = text.trim()
+  if (!name) {
     patch({ zoneId: activeLga.value?.zoneId ?? '', area: '' })
     return
   }
-  const area = areas.value.find((item) => item.id === id)
-  if (!area) return
-  patch({ zoneId: area.id, area: area.name })
+  const area = areas.value.find((item) => item.name.toLowerCase() === name.toLowerCase())
+  if (area) {
+    patch({ zoneId: area.id, area: area.name })
+    return
+  }
+  patch({ zoneId: activeLga.value?.zoneId ?? '', area: name })
 }
 
 function setPlace(value: BookingLocation | null) {
@@ -178,20 +181,21 @@ function setPlace(value: BookingLocation | null) {
 
     <label class="mt-2 block">
       <span :class="labelClass">Area / neighbourhood</span>
-      <select
-        :value="selectedAreaId"
+      <input
+        :value="modelValue.area"
         :class="fieldClass"
-        :disabled="!modelValue.lgaKey || loading || (!areas.length && !activeLga?.zoneId)"
+        :disabled="!modelValue.lgaKey || loading"
+        :list="areaListId"
+        :placeholder="activeLga ? `Whole ${activeLga.label} LGA, or type a neighbourhood` : 'Choose an LGA first'"
         :aria-label="`${label} area`"
-        @change="selectArea"
-      >
-        <option value="" :disabled="!activeLga?.zoneId">
-          {{ activeLga?.zoneId ? 'Whole LGA' : 'Choose a neighbourhood' }}
-        </option>
-        <option v-for="area in areas" :key="area.id" :value="area.id">{{ area.name }}</option>
-      </select>
+        autocomplete="off"
+        @input="inputArea"
+      />
+      <datalist :id="areaListId">
+        <option v-for="area in areas" :key="area.id" :value="area.name" />
+      </datalist>
       <span v-if="!areas.length && activeLga?.zoneId" class="mt-1 block text-[10px] leading-snug text-ink-900/40">
-        No neighbourhoods have been added under this LGA yet. Choose the whole LGA.
+        No neighbourhoods have been added under this LGA yet. Leave this empty to use the whole LGA.
       </span>
     </label>
 

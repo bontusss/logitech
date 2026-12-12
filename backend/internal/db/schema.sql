@@ -1202,3 +1202,73 @@ CREATE TABLE provider_recoveries (
 CREATE TRIGGER provider_recoveries_set_updated_at
 BEFORE UPDATE ON provider_recoveries
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- Save a provider's quoted price as a confirmed-price route, and track how
+-- quickly providers answer quote requests.
+
+ALTER TABLE deliveries
+  ADD COLUMN origin_geo_zone_id uuid REFERENCES geo_zones (id) ON DELETE SET NULL,
+  ADD COLUMN destination_geo_zone_id uuid REFERENCES geo_zones (id) ON DELETE SET NULL,
+  ADD COLUMN saved_route_id uuid REFERENCES pricing_zone_rates (id) ON DELETE SET NULL;
+
+CREATE INDEX deliveries_provider_response_idx
+  ON deliveries (company_id, created_at)
+  WHERE quote_proposed_at IS NOT NULL OR accepted_at IS NOT NULL OR declined_at IS NOT NULL;
+
+-- Keep an encrypted copy of the delivery code so the shipper can see it and
+-- send it to the receiver. The hash stays the only value used for verification.
+
+ALTER TABLE deliveries
+  ADD COLUMN delivery_code_cipher text;
+
+-- Route service options: a provider sets up a route once, then attaches the
+-- speeds, prices, delivery windows and booking cutoffs offered on it.
+
+ALTER TABLE pricing_zone_rates
+  ADD COLUMN max_weight_kg numeric(10,2),
+  ADD COLUMN max_length_cm numeric(10,2),
+  ADD COLUMN max_width_cm numeric(10,2),
+  ADD COLUMN max_height_cm numeric(10,2),
+  ADD COLUMN restricted_items text[] NOT NULL DEFAULT '{}',
+  ADD COLUMN capacity_per_day integer NOT NULL DEFAULT 0;
+
+CREATE TABLE route_service_options (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id     uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  route_id       uuid NOT NULL REFERENCES pricing_zone_rates (id) ON DELETE CASCADE,
+  speed          text NOT NULL CHECK (speed IN ('instant', 'same_day', 'standard')),
+  price_minor    bigint NOT NULL CHECK (price_minor >= 0),
+  delivery_hours numeric(6,2),
+  cutoff_time    text,
+  status         text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (route_id, speed)
+);
+
+CREATE INDEX route_service_options_company_idx
+  ON route_service_options (company_id, status);
+CREATE INDEX route_service_options_route_idx
+  ON route_service_options (route_id);
+
+CREATE TRIGGER route_service_options_set_updated_at
+BEFORE UPDATE ON route_service_options
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+ALTER TABLE deliveries
+  ADD COLUMN service_option_id uuid REFERENCES route_service_options (id) ON DELETE SET NULL,
+  ADD COLUMN service_speed text,
+  ADD COLUMN service_delivery_hours numeric(6,2),
+  ADD COLUMN service_cutoff_time text,
+  ADD COLUMN service_mode text,
+  ADD COLUMN pickup_instructions text,
+  ADD COLUMN dropoff_branch_id uuid REFERENCES branches (id) ON DELETE SET NULL,
+  ADD COLUMN dropoff_branch_address text;
+
+ALTER TABLE deliveries DROP CONSTRAINT deliveries_delivery_speed_check;
+ALTER TABLE deliveries
+  ADD CONSTRAINT deliveries_delivery_speed_check
+    CHECK (delivery_speed IN ('instant', 'standard', 'express', 'same_day'));
+ALTER TABLE deliveries
+  ADD CONSTRAINT deliveries_service_mode_check
+    CHECK (service_mode IS NULL OR service_mode IN ('pickup', 'dropoff'));

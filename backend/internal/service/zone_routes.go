@@ -75,6 +75,31 @@ func formatKg(value float64) string {
 	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.2f", value), "0"), ".")
 }
 
+// MarketplaceServiceOption is one speed a provider offers on a route. Price is
+// the option base before the route's extra-weight fee is applied.
+type MarketplaceServiceOption struct {
+	ID                string   `json:"id"`
+	Speed             string   `json:"speed"`
+	Label             string   `json:"label"`
+	PriceMinor        int64    `json:"price_minor"`
+	TotalPriceMinor   int64    `json:"total_price_minor"`
+	DeliveryHours     *float64 `json:"delivery_hours,omitempty"`
+	CutoffTime        string   `json:"cutoff_time,omitempty"`
+	Available         bool     `json:"available"`
+	UnavailableReason string   `json:"unavailable_reason,omitempty"`
+}
+
+func serviceSpeedLabel(speed string) string {
+	switch speed {
+	case "instant":
+		return "Instant"
+	case "same_day":
+		return "Same-day"
+	default:
+		return "Standard"
+	}
+}
+
 // ZoneRouteProvider is one active directional provider route matched for a
 // marketplace lane.
 type ZoneRouteProvider struct {
@@ -103,6 +128,10 @@ type ZoneRouteProvider struct {
 	AcceptedCategories     []string
 	ProhibitedCategories   []string
 	ProviderRating         float64
+	ServiceOptions         []MarketplaceServiceOption
+	// ProviderResponseMinutes is the average time this provider takes to
+	// answer a quote request. Zero means there is no history yet.
+	ProviderResponseMinutes float64
 }
 
 // BuildZoneRouteQuote converts a matched directional route into a marketplace
@@ -133,15 +162,69 @@ func BuildZoneRouteQuote(provider ZoneRouteProvider, req MarketplaceRouteRequest
 		return MarketplaceQuote{}, err
 	}
 
+	// Price every speed the provider attached to this route, then pick one as
+	// the default: standard when it is available, otherwise the cheapest
+	// available option. The chips let the shipper choose another speed.
+	options := make([]MarketplaceServiceOption, 0, len(provider.ServiceOptions))
+	for _, option := range provider.ServiceOptions {
+		optionTotal, calcErr := CalculateZoneRoutePrice(ZoneRoutePricing{
+			BasePriceMinor:           option.PriceMinor,
+			IncludedWeightKg:         provider.Pricing.IncludedWeightKg,
+			AdditionalWeightFeeMinor: provider.Pricing.AdditionalWeightFeeMinor,
+		}, req.Package.WeightKg)
+		if calcErr != nil {
+			continue
+		}
+		option.Label = serviceSpeedLabel(option.Speed)
+		option.TotalPriceMinor = optionTotal.TotalMinor
+		options = append(options, option)
+	}
+	if len(options) == 0 {
+		options = append(options, MarketplaceServiceOption{
+			Speed: "standard", Label: serviceSpeedLabel("standard"),
+			PriceMinor: provider.Pricing.BasePriceMinor, TotalPriceMinor: price.TotalMinor,
+			DeliveryHours: provider.EstimatedDeliveryHours, Available: true,
+		})
+	}
+	var chosen *MarketplaceServiceOption
+	for i := range options {
+		if options[i].Speed == "standard" && options[i].Available {
+			chosen = &options[i]
+			break
+		}
+	}
+	if chosen == nil {
+		for i := range options {
+			if options[i].Available && (chosen == nil || options[i].TotalPriceMinor < chosen.TotalPriceMinor) {
+				chosen = &options[i]
+			}
+		}
+	}
+	if chosen == nil {
+		chosen = &options[0]
+	}
+	price, err = CalculateZoneRoutePrice(ZoneRoutePricing{
+		BasePriceMinor:           chosen.PriceMinor,
+		IncludedWeightKg:         provider.Pricing.IncludedWeightKg,
+		AdditionalWeightFeeMinor: provider.Pricing.AdditionalWeightFeeMinor,
+	}, req.Package.WeightKg)
+	if err != nil {
+		return MarketplaceQuote{}, err
+	}
+
 	deliveryMethod := "door-to-door"
 	if mode == "dropoff" {
 		deliveryMethod = "terminal-to-door"
 	}
 
+	hoursForQuote := provider.EstimatedDeliveryHours
+	if chosen.DeliveryHours != nil {
+		hoursForQuote = chosen.DeliveryHours
+	}
 	estimatedDelivery := "3–5 days"
 	estimatedDurationDays := 4
-	if provider.EstimatedDeliveryHours != nil && *provider.EstimatedDeliveryHours > 0 {
-		hours := *provider.EstimatedDeliveryHours
+	if hoursForQuote != nil && *hoursForQuote > 0 {
+		hours := *hoursForQuote
 		estimatedDelivery = "Delivery in " + formatLegDuration(hours)
 		estimatedDurationDays = int(math.Ceil(hours / 24))
 	}
@@ -153,50 +236,52 @@ func BuildZoneRouteQuote(provider ZoneRouteProvider, req MarketplaceRouteRequest
 		estimatedPickup = "Pickup within " + formatLegDuration(hours)
 	}
 	var deliveryHours *float64
-	if provider.EstimatedDeliveryHours != nil && *provider.EstimatedDeliveryHours > 0 {
-		hours := *provider.EstimatedDeliveryHours
+	if hoursForQuote != nil && *hoursForQuote > 0 {
+		hours := *hoursForQuote
 		deliveryHours = &hours
 	}
 
 	return MarketplaceQuote{
-		QuoteReference:         NewMarketplaceQuoteReference(),
-		ProviderID:             provider.CompanyID,
-		ProviderName:           provider.CompanyName,
-		ProviderLogo:           provider.LogoURL,
-		ProviderSlug:           provider.CompanySlug,
-		ProviderRating:         provider.ProviderRating,
-		BookingSlug:            provider.BookingSlug,
-		ServiceMode:            mode,
-		ServiceKey:             "zone_route",
-		ServiceName:            "Zone route",
-		OriginState:            provider.FromState,
-		OriginCity:             provider.FromLGA,
-		OriginZoneName:         provider.FromZoneName,
-		DestinationState:       provider.ToState,
-		DestinationCity:        provider.ToLGA,
-		DestinationZoneName:    provider.ToZoneName,
-		DropoffBranchName:      provider.DropoffBranchName,
-		DropoffBranchAddress:   provider.DropoffBranchAddress,
-		BasePriceMinor:         price.BasePriceMinor,
-		ChargeableWeightKg:     price.ChargeableWeightKg,
-		AdditionalChargesMinor: price.AdditionalChargesMinor,
-		TotalPriceMinor:        price.TotalMinor,
-		Currency:               "NGN",
-		EstimatedDelivery:      estimatedDelivery,
-		EstimatedDurationDays:  estimatedDurationDays,
-		EstimatedPickup:        estimatedPickup,
-		EstimatedPickupHours:   pickupHours,
-		EstimatedDeliveryHours: deliveryHours,
-		PickupAvailable:        provider.PickupAvailable,
-		DropoffAvailable:       provider.DropoffAvailable,
-		DeliveryAvailable:      true,
-		DeliveryMethod:         deliveryMethod,
-		PriceConfirmationType:  "confirmed",
-		Status:                 "active",
-		ExpiresAt:              expiresAt,
-		Breakdown:              price.Breakdown,
-		DistanceKm:             0,
-		Conditions:             strings.TrimSpace(provider.PublicDescription),
+		QuoteReference:          NewMarketplaceQuoteReference(),
+		ProviderID:              provider.CompanyID,
+		ProviderName:            provider.CompanyName,
+		ProviderLogo:            provider.LogoURL,
+		ProviderSlug:            provider.CompanySlug,
+		ProviderRating:          provider.ProviderRating,
+		BookingSlug:             provider.BookingSlug,
+		ServiceMode:             mode,
+		ServiceKey:              "zone_route",
+		ServiceName:             "Zone route",
+		OriginState:             provider.FromState,
+		OriginCity:              provider.FromLGA,
+		OriginZoneName:          provider.FromZoneName,
+		DestinationState:        provider.ToState,
+		DestinationCity:         provider.ToLGA,
+		DestinationZoneName:     provider.ToZoneName,
+		DropoffBranchName:       provider.DropoffBranchName,
+		DropoffBranchAddress:    provider.DropoffBranchAddress,
+		BasePriceMinor:          price.BasePriceMinor,
+		ChargeableWeightKg:      price.ChargeableWeightKg,
+		AdditionalChargesMinor:  price.AdditionalChargesMinor,
+		TotalPriceMinor:         price.TotalMinor,
+		Currency:                "NGN",
+		EstimatedDelivery:       estimatedDelivery,
+		EstimatedDurationDays:   estimatedDurationDays,
+		EstimatedPickup:         estimatedPickup,
+		EstimatedPickupHours:    pickupHours,
+		EstimatedDeliveryHours:  deliveryHours,
+		PickupAvailable:         provider.PickupAvailable,
+		DropoffAvailable:        provider.DropoffAvailable,
+		DeliveryAvailable:       true,
+		DeliveryMethod:          deliveryMethod,
+		PriceConfirmationType:   "confirmed",
+		ServiceOptions:          options,
+		ProviderResponseMinutes: provider.ProviderResponseMinutes,
+		Status:                  "active",
+		ExpiresAt:               expiresAt,
+		Breakdown:               price.Breakdown,
+		DistanceKm:              0,
+		Conditions:              strings.TrimSpace(provider.PublicDescription),
 	}, nil
 }
 

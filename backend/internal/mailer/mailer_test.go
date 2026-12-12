@@ -244,6 +244,27 @@ func TestPlunkMailerQueuesDeliveryAlert(t *testing.T) {
 	require.Contains(t, message.Body, "https://bol.example/admin/emails")
 }
 
+func TestPlunkMailerQueuesCompanyReviewRequest(t *testing.T) {
+	outbox := &capturingOutbox{}
+	plunk := NewPlunk(PlunkOptions{SecretKey: "secret", AppURL: "https://bol.example"})
+	plunk.Queue = outbox
+
+	require.NoError(t, plunk.SendCompanyReviewRequest(context.Background(), CompanyReviewEmail{
+		CompanyName: "Aba Freight", OwnerName: "Ada Obi", OwnerEmail: "ada@example.com",
+		BusinessEmail: "hello@abafreight.example", Phone: "+2348000000000",
+		City: "Aba", State: "Abia", Address: "12 Market Road", CacBusinessName: "Aba Freight Ltd",
+		ReviewURL: "https://bol.example/admin/businesses",
+	}))
+	require.Len(t, outbox.messages, 1)
+	message := outbox.messages[0]
+	require.Equal(t, "company_review_requested", message.Kind)
+	require.Equal(t, AdminReviewEmail, message.To)
+	require.Contains(t, message.Subject, "Aba Freight")
+	require.Contains(t, message.Body, "ada@example.com")
+	require.Contains(t, message.Body, "Aba Freight Ltd")
+	require.Contains(t, message.Body, "https://bol.example/admin/businesses")
+}
+
 func TestPlunkMailerDeliverSendsIdempotencyKey(t *testing.T) {
 	var gotKey string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

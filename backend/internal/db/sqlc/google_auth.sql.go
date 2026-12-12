@@ -17,7 +17,7 @@ INSERT INTO users (
 ) VALUES (
   $1, $2, $3, $4, $5, now()
 )
-RETURNING id, email, password_hash, full_name, phone, account_type, platform_role, email_verified_at, status, last_login_at, created_at, updated_at, deleted_at, google_subject
+RETURNING id, email, password_hash, full_name, phone, account_type, platform_role, email_verified_at, status, last_login_at, totp_secret, totp_enabled_at, two_factor_prompt_dismissed_at, created_at, updated_at, deleted_at, google_subject
 `
 
 type CreateGoogleUserParams struct {
@@ -48,6 +48,9 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 		&i.EmailVerifiedAt,
 		&i.Status,
 		&i.LastLoginAt,
+		&i.TotpSecret,
+		&i.TotpEnabledAt,
+		&i.TwoFactorPromptDismissedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -57,7 +60,7 @@ func (q *Queries) CreateGoogleUser(ctx context.Context, arg CreateGoogleUserPara
 }
 
 const getUserByGoogleSubject = `-- name: GetUserByGoogleSubject :one
-SELECT id, email, password_hash, full_name, phone, account_type, platform_role, email_verified_at, status, last_login_at, created_at, updated_at, deleted_at, google_subject FROM users
+SELECT id, email, password_hash, full_name, phone, account_type, platform_role, email_verified_at, status, last_login_at, totp_secret, totp_enabled_at, two_factor_prompt_dismissed_at, created_at, updated_at, deleted_at, google_subject FROM users
 WHERE google_subject = $1 AND deleted_at IS NULL
 `
 
@@ -75,6 +78,9 @@ func (q *Queries) GetUserByGoogleSubject(ctx context.Context, googleSubject *str
 		&i.EmailVerifiedAt,
 		&i.Status,
 		&i.LastLoginAt,
+		&i.TotpSecret,
+		&i.TotpEnabledAt,
+		&i.TwoFactorPromptDismissedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -91,7 +97,7 @@ SET google_subject = $1,
 WHERE id = $2
   AND deleted_at IS NULL
   AND (google_subject IS NULL OR google_subject = $1)
-RETURNING id, email, password_hash, full_name, phone, account_type, platform_role, email_verified_at, status, last_login_at, created_at, updated_at, deleted_at, google_subject
+RETURNING id, email, password_hash, full_name, phone, account_type, platform_role, email_verified_at, status, last_login_at, totp_secret, totp_enabled_at, two_factor_prompt_dismissed_at, created_at, updated_at, deleted_at, google_subject
 `
 
 type LinkGoogleSubjectParams struct {
@@ -113,6 +119,9 @@ func (q *Queries) LinkGoogleSubject(ctx context.Context, arg LinkGoogleSubjectPa
 		&i.EmailVerifiedAt,
 		&i.Status,
 		&i.LastLoginAt,
+		&i.TotpSecret,
+		&i.TotpEnabledAt,
+		&i.TwoFactorPromptDismissedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,

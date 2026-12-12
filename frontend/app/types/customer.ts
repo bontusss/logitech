@@ -55,6 +55,7 @@ export interface CustomerBooking {
   receipt_issued_at: string | null
   delivery_verified_at: string | null
   delivery_code_expires_at: string | null
+  delivery_code: string | null
   disputed_at: string | null
   refunded_at: string | null
   additional_instructions: string

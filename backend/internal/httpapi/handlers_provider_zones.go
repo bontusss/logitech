@@ -1,9 +1,12 @@
 package httpapi
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -48,6 +51,12 @@ func providerZoneRouteDTO(row db.ListCompanyZoneRoutesRow) gin.H {
 		"dropoff_branch_id":           row.DropoffBranchID,
 		"dropoff_branch_name":         row.DropoffBranchName,
 		"dropoff_branch_address":      row.DropoffBranchAddress,
+		"max_weight_kg":               numericPointer(row.MaxWeightKg),
+		"max_length_cm":               numericPointer(row.MaxLengthCm),
+		"max_width_cm":                numericPointer(row.MaxWidthCm),
+		"max_height_cm":               numericPointer(row.MaxHeightCm),
+		"restricted_items":            nonNilStrings(row.RestrictedItems),
+		"capacity_per_day":            row.CapacityPerDay,
 		"status":                      row.Status,
 		"created_at":                  row.CreatedAt,
 		"updated_at":                  row.UpdatedAt,
@@ -284,25 +293,51 @@ func (a *API) listProviderZoneRoutes(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
+	options, err := a.svc.Q.ListCompanyRouteServiceOptions(c.Request.Context(), tenant.CompanyID)
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+	byRoute := make(map[uuid.UUID][]gin.H)
+	for _, option := range options {
+		byRoute[option.RouteID] = append(byRoute[option.RouteID], routeServiceOptionDTO(option))
+	}
 	routes := make([]gin.H, 0, len(rows))
 	for _, row := range rows {
-		routes = append(routes, providerZoneRouteDTO(row))
+		dto := providerZoneRouteDTO(row)
+		dto["service_options"] = byRoute[row.ID]
+		routes = append(routes, dto)
 	}
 	c.JSON(http.StatusOK, gin.H{"routes": routes})
 }
 
+type providerServiceOptionInput struct {
+	Speed         string   `json:"speed" binding:"required,oneof=instant same_day standard"`
+	PriceMinor    int64    `json:"price_minor" binding:"gte=0"`
+	DeliveryHours *float64 `json:"delivery_hours" binding:"omitempty,gte=0,lte=2160"`
+	CutoffTime    string   `json:"cutoff_time" binding:"omitempty,max=5"`
+	Status        string   `json:"status" binding:"omitempty,oneof=active inactive"`
+}
+
 type providerZoneRouteInput struct {
-	FromZoneID               string   `json:"from_zone_id" binding:"required,uuid"`
-	ToZoneID                 string   `json:"to_zone_id" binding:"required,uuid"`
-	PriceMinor               int64    `json:"price_minor" binding:"gte=0"`
-	IncludedWeightKg         float64  `json:"included_weight_kg" binding:"gte=0,lte=500"`
-	AdditionalWeightFeeMinor int64    `json:"additional_weight_fee_minor" binding:"gte=0"`
-	PickupAvailable          *bool    `json:"pickup_available"`
-	DropoffAvailable         *bool    `json:"dropoff_available"`
-	EstimatedPickupHours     *float64 `json:"estimated_pickup_hours" binding:"omitempty,gte=0,lte=720"`
-	EstimatedDeliveryHours   *float64 `json:"estimated_delivery_hours" binding:"omitempty,gte=0,lte=2160"`
-	DropoffBranchID          *string  `json:"dropoff_branch_id"`
-	Status                   string   `json:"status" binding:"omitempty,oneof=active inactive"`
+	FromZoneID               string                       `json:"from_zone_id" binding:"required,uuid"`
+	ToZoneID                 string                       `json:"to_zone_id" binding:"required,uuid"`
+	PriceMinor               int64                        `json:"price_minor" binding:"gte=0"`
+	IncludedWeightKg         float64                      `json:"included_weight_kg" binding:"gte=0,lte=500"`
+	AdditionalWeightFeeMinor int64                        `json:"additional_weight_fee_minor" binding:"gte=0"`
+	PickupAvailable          *bool                        `json:"pickup_available"`
+	DropoffAvailable         *bool                        `json:"dropoff_available"`
+	EstimatedPickupHours     *float64                     `json:"estimated_pickup_hours" binding:"omitempty,gte=0,lte=720"`
+	EstimatedDeliveryHours   *float64                     `json:"estimated_delivery_hours" binding:"omitempty,gte=0,lte=2160"`
+	DropoffBranchID          *string                      `json:"dropoff_branch_id"`
+	Status                   string                       `json:"status" binding:"omitempty,oneof=active inactive"`
+	MaxWeightKg              *float64                     `json:"max_weight_kg" binding:"omitempty,gte=0,lte=500"`
+	MaxLengthCm              *float64                     `json:"max_length_cm" binding:"omitempty,gte=0,lte=300"`
+	MaxWidthCm               *float64                     `json:"max_width_cm" binding:"omitempty,gte=0,lte=300"`
+	MaxHeightCm              *float64                     `json:"max_height_cm" binding:"omitempty,gte=0,lte=300"`
+	RestrictedItems          []string                     `json:"restricted_items"`
+	CapacityPerDay           int32                        `json:"capacity_per_day" binding:"gte=0"`
+	ServiceOptions           []providerServiceOptionInput `json:"service_options"`
 }
 
 func (r providerZoneRouteInput) dropoffBranchID() (*uuid.UUID, bool) {
@@ -347,21 +382,48 @@ func (a *API) createProviderZoneRoute(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_zone_route", "Choose a valid drop-off branch.")
 		return
 	}
-	route, err := a.svc.Q.CreateCompanyZoneRoute(c.Request.Context(), db.CreateCompanyZoneRouteParams{
-		CompanyID:                tenant.CompanyID,
-		FromZoneID:               fromID,
-		ToZoneID:                 toID,
-		PriceMinor:               req.PriceMinor,
-		IncludedWeightKg:         float64ToNumeric(req.IncludedWeightKg),
-		AdditionalWeightFeeMinor: req.AdditionalWeightFeeMinor,
-		Status:                   req.Status,
-		PickupAvailable:          req.pickupFlag(),
-		DropoffAvailable:         req.dropoffFlag(),
-		EstimatedPickupHours:     optionalNumeric(req.EstimatedPickupHours),
-		EstimatedDeliveryHours:   optionalNumeric(req.EstimatedDeliveryHours),
-		DropoffBranchID:          branchID,
+	ctx := c.Request.Context()
+	var route db.PricingZoneRate
+	var savedOptions []db.RouteServiceOption
+	err := pgx.BeginFunc(ctx, a.svc.DB, func(tx pgx.Tx) error {
+		q := a.svc.Q.WithTx(tx)
+		created, err := q.CreateCompanyZoneRoute(ctx, db.CreateCompanyZoneRouteParams{
+			CompanyID:                tenant.CompanyID,
+			FromZoneID:               fromID,
+			ToZoneID:                 toID,
+			PriceMinor:               req.PriceMinor,
+			IncludedWeightKg:         float64ToNumeric(req.IncludedWeightKg),
+			AdditionalWeightFeeMinor: req.AdditionalWeightFeeMinor,
+			Status:                   req.Status,
+			PickupAvailable:          req.pickupFlag(),
+			DropoffAvailable:         req.dropoffFlag(),
+			EstimatedPickupHours:     optionalNumeric(req.EstimatedPickupHours),
+			EstimatedDeliveryHours:   optionalNumeric(req.EstimatedDeliveryHours),
+			DropoffBranchID:          branchID,
+			MaxWeightKg:              optionalNumeric(req.MaxWeightKg),
+			MaxLengthCm:              optionalNumeric(req.MaxLengthCm),
+			MaxWidthCm:               optionalNumeric(req.MaxWidthCm),
+			MaxHeightCm:              optionalNumeric(req.MaxHeightCm),
+			RestrictedItems:          nonNilStrings(req.RestrictedItems),
+			CapacityPerDay:           req.CapacityPerDay,
+		})
+		if err != nil {
+			return err
+		}
+		route = created
+		savedOptions, err = a.saveRouteServiceOptions(ctx, q, tenant.CompanyID, route.ID, fromID, toID,
+			req.PriceMinor, req.EstimatedDeliveryHours, req.ServiceOptions)
+		return err
 	})
 	if err != nil {
+		switch {
+		case errors.Is(err, errInstantIntercity):
+			fail(c, http.StatusUnprocessableEntity, "instant_intracity_only", "Instant is only available when pickup and destination are in the same city.")
+			return
+		case errors.Is(err, errInvalidCutoff):
+			fail(c, http.StatusBadRequest, "invalid_cutoff", "Enter cutoffs in 24-hour time, such as 12:00.")
+			return
+		}
 		if err == pgx.ErrNoRows {
 			fail(c, http.StatusUnprocessableEntity, "invalid_zone_route", "Both zones and the drop-off branch must belong to your company.")
 			return
@@ -373,15 +435,7 @@ func (a *API) createProviderZoneRoute(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
-	c.JSON(http.StatusCreated, gin.H{"route": gin.H{
-		"id": route.ID, "from_zone_id": route.FromZoneID, "to_zone_id": route.ToZoneID,
-		"price_minor": route.PriceMinor, "included_weight_kg": numericToFloat64(route.IncludedWeightKg),
-		"additional_weight_fee_minor": route.AdditionalWeightFeeMinor, "status": route.Status,
-		"pickup_available": route.PickupAvailable, "dropoff_available": route.DropoffAvailable,
-		"estimated_pickup_hours":   numericPointer(route.EstimatedPickupHours),
-		"estimated_delivery_hours": numericPointer(route.EstimatedDeliveryHours),
-		"dropoff_branch_id":        route.DropoffBranchID,
-	}})
+	c.JSON(http.StatusCreated, gin.H{"route": routeDTOWithOptions(route, savedOptions)})
 }
 
 func (a *API) updateProviderZoneRoute(c *gin.Context) {
@@ -410,22 +464,49 @@ func (a *API) updateProviderZoneRoute(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_zone_route", "Choose a valid drop-off branch.")
 		return
 	}
-	route, err := a.svc.Q.UpdateCompanyZoneRoute(c.Request.Context(), db.UpdateCompanyZoneRouteParams{
-		CompanyID:                tenant.CompanyID,
-		ID:                       id,
-		FromZoneID:               fromID,
-		ToZoneID:                 toID,
-		PriceMinor:               req.PriceMinor,
-		IncludedWeightKg:         float64ToNumeric(req.IncludedWeightKg),
-		AdditionalWeightFeeMinor: req.AdditionalWeightFeeMinor,
-		Status:                   req.Status,
-		PickupAvailable:          req.pickupFlag(),
-		DropoffAvailable:         req.dropoffFlag(),
-		EstimatedPickupHours:     optionalNumeric(req.EstimatedPickupHours),
-		EstimatedDeliveryHours:   optionalNumeric(req.EstimatedDeliveryHours),
-		DropoffBranchID:          branchID,
+	ctx := c.Request.Context()
+	var route db.PricingZoneRate
+	var savedOptions []db.RouteServiceOption
+	err = pgx.BeginFunc(ctx, a.svc.DB, func(tx pgx.Tx) error {
+		q := a.svc.Q.WithTx(tx)
+		updated, err := q.UpdateCompanyZoneRoute(ctx, db.UpdateCompanyZoneRouteParams{
+			CompanyID:                tenant.CompanyID,
+			ID:                       id,
+			FromZoneID:               fromID,
+			ToZoneID:                 toID,
+			PriceMinor:               req.PriceMinor,
+			IncludedWeightKg:         float64ToNumeric(req.IncludedWeightKg),
+			AdditionalWeightFeeMinor: req.AdditionalWeightFeeMinor,
+			Status:                   req.Status,
+			PickupAvailable:          req.pickupFlag(),
+			DropoffAvailable:         req.dropoffFlag(),
+			EstimatedPickupHours:     optionalNumeric(req.EstimatedPickupHours),
+			EstimatedDeliveryHours:   optionalNumeric(req.EstimatedDeliveryHours),
+			DropoffBranchID:          branchID,
+			MaxWeightKg:              optionalNumeric(req.MaxWeightKg),
+			MaxLengthCm:              optionalNumeric(req.MaxLengthCm),
+			MaxWidthCm:               optionalNumeric(req.MaxWidthCm),
+			MaxHeightCm:              optionalNumeric(req.MaxHeightCm),
+			RestrictedItems:          nonNilStrings(req.RestrictedItems),
+			CapacityPerDay:           req.CapacityPerDay,
+		})
+		if err != nil {
+			return err
+		}
+		route = updated
+		savedOptions, err = a.saveRouteServiceOptions(ctx, q, tenant.CompanyID, route.ID, fromID, toID,
+			req.PriceMinor, req.EstimatedDeliveryHours, req.ServiceOptions)
+		return err
 	})
 	if err != nil {
+		switch {
+		case errors.Is(err, errInstantIntercity):
+			fail(c, http.StatusUnprocessableEntity, "instant_intracity_only", "Instant is only available when pickup and destination are in the same city.")
+			return
+		case errors.Is(err, errInvalidCutoff):
+			fail(c, http.StatusBadRequest, "invalid_cutoff", "Enter cutoffs in 24-hour time, such as 12:00.")
+			return
+		}
 		if err == pgx.ErrNoRows {
 			fail(c, http.StatusNotFound, "zone_route_not_found", "That route was not found, or the drop-off branch is not yours.")
 			return
@@ -437,15 +518,7 @@ func (a *API) updateProviderZoneRoute(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"route": gin.H{
-		"id": route.ID, "from_zone_id": route.FromZoneID, "to_zone_id": route.ToZoneID,
-		"price_minor": route.PriceMinor, "included_weight_kg": numericToFloat64(route.IncludedWeightKg),
-		"additional_weight_fee_minor": route.AdditionalWeightFeeMinor, "status": route.Status,
-		"pickup_available": route.PickupAvailable, "dropoff_available": route.DropoffAvailable,
-		"estimated_pickup_hours":   numericPointer(route.EstimatedPickupHours),
-		"estimated_delivery_hours": numericPointer(route.EstimatedDeliveryHours),
-		"dropoff_branch_id":        route.DropoffBranchID,
-	}})
+	c.JSON(http.StatusOK, gin.H{"route": routeDTOWithOptions(route, savedOptions)})
 }
 
 func (a *API) setProviderZoneRouteStatus(c *gin.Context) {
@@ -523,6 +596,115 @@ func (a *API) previewProviderZoneRoute(c *gin.Context) {
 		return
 	}
 	fail(c, http.StatusNotFound, "zone_route_not_found", "No active route matches those zones.")
+}
+
+var (
+	errInstantIntercity = errors.New("instant is only available on intracity routes")
+	errInvalidCutoff    = errors.New("cutoff must use 24-hour time")
+)
+
+func routeServiceOptionDTO(option db.RouteServiceOption) gin.H {
+	return gin.H{
+		"id":             option.ID,
+		"speed":          option.Speed,
+		"price_minor":    option.PriceMinor,
+		"delivery_hours": numericPointer(option.DeliveryHours),
+		"cutoff_time":    option.CutoffTime,
+		"status":         option.Status,
+	}
+}
+
+func routeDTOWithOptions(route db.PricingZoneRate, options []db.RouteServiceOption) gin.H {
+	serviceOptions := make([]gin.H, 0, len(options))
+	for _, option := range options {
+		serviceOptions = append(serviceOptions, routeServiceOptionDTO(option))
+	}
+	return gin.H{
+		"id": route.ID, "from_zone_id": route.FromZoneID, "to_zone_id": route.ToZoneID,
+		"price_minor": route.PriceMinor, "included_weight_kg": numericToFloat64(route.IncludedWeightKg),
+		"additional_weight_fee_minor": route.AdditionalWeightFeeMinor, "status": route.Status,
+		"pickup_available": route.PickupAvailable, "dropoff_available": route.DropoffAvailable,
+		"estimated_pickup_hours":   numericPointer(route.EstimatedPickupHours),
+		"estimated_delivery_hours": numericPointer(route.EstimatedDeliveryHours),
+		"dropoff_branch_id":        route.DropoffBranchID,
+		"max_weight_kg":            numericPointer(route.MaxWeightKg),
+		"max_length_cm":            numericPointer(route.MaxLengthCm),
+		"max_width_cm":             numericPointer(route.MaxWidthCm),
+		"max_height_cm":            numericPointer(route.MaxHeightCm),
+		"restricted_items":         nonNilStrings(route.RestrictedItems),
+		"capacity_per_day":         route.CapacityPerDay,
+		"service_options":          serviceOptions,
+	}
+}
+
+// saveRouteServiceOptions replaces the speeds attached to one route. A route
+// always keeps a standard option so the booking page never has an empty list.
+func (a *API) saveRouteServiceOptions(
+	ctx context.Context, q *db.Queries, companyID, routeID, fromID, toID uuid.UUID,
+	basePrice int64, baseHours *float64, input []providerServiceOptionInput,
+) ([]db.RouteServiceOption, error) {
+	bySpeed := make(map[string]providerServiceOptionInput, len(input))
+	for _, option := range input {
+		if option.Speed == "" {
+			continue
+		}
+		if option.PriceMinor == 0 {
+			option.PriceMinor = basePrice
+		}
+		if option.Status == "" {
+			option.Status = "active"
+		}
+		bySpeed[option.Speed] = option
+	}
+	if _, ok := bySpeed["standard"]; !ok {
+		bySpeed["standard"] = providerServiceOptionInput{
+			Speed: "standard", PriceMinor: basePrice, DeliveryHours: baseHours, Status: "active",
+		}
+	}
+
+	intracity := false
+	zoneInfo, zoneErr := q.GetRouteServiceZonesForValidation(ctx, db.GetRouteServiceZonesForValidationParams{
+		CompanyID: companyID, FromZoneID: fromID, ToZoneID: toID,
+	})
+	if zoneErr == nil {
+		intracity = strings.EqualFold(zoneInfo.FromState, zoneInfo.ToState) &&
+			strings.EqualFold(zoneInfo.FromLga, zoneInfo.ToLga)
+	}
+
+	if err := q.DeleteCompanyRouteServiceOptions(ctx, db.DeleteCompanyRouteServiceOptionsParams{
+		CompanyID: companyID, RouteID: routeID,
+	}); err != nil {
+		return nil, err
+	}
+	order := []string{"instant", "same_day", "standard"}
+	saved := make([]db.RouteServiceOption, 0, len(bySpeed))
+	for _, speed := range order {
+		option, ok := bySpeed[speed]
+		if !ok {
+			continue
+		}
+		if speed == "instant" && !intracity {
+			return nil, errInstantIntercity
+		}
+		cutoff := strings.TrimSpace(option.CutoffTime)
+		var cutoffPtr *string
+		if cutoff != "" {
+			if _, err := time.Parse("15:04", cutoff); err != nil {
+				return nil, errInvalidCutoff
+			}
+			cutoffPtr = &cutoff
+		}
+		row, err := q.InsertRouteServiceOption(ctx, db.InsertRouteServiceOptionParams{
+			CompanyID: companyID, RouteID: routeID, Speed: speed,
+			PriceMinor: option.PriceMinor, DeliveryHours: optionalNumeric(option.DeliveryHours),
+			CutoffTime: cutoffPtr, Status: option.Status,
+		})
+		if err != nil {
+			return nil, err
+		}
+		saved = append(saved, row)
+	}
+	return saved, nil
 }
 
 func parsePositiveFloat(value string) (float64, error) {

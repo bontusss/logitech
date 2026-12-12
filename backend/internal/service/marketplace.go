@@ -86,48 +86,50 @@ type ProviderRate struct {
 // MarketplaceQuote is the normalized quote returned by the marketplace and
 // persisted verbatim as the quote snapshot.
 type MarketplaceQuote struct {
-	QuoteReference         string       `json:"quote_reference"`
-	ProviderID             string       `json:"provider_id"`
-	ProviderName           string       `json:"provider_name"`
-	ProviderLogo           string       `json:"provider_logo"`
-	ProviderSlug           string       `json:"provider_slug"`
-	ProviderRating         float64      `json:"provider_rating"`
-	BookingSlug            string       `json:"booking_slug,omitempty"`
-	RouteID                string       `json:"-"`
-	ServiceKey             string       `json:"service_key"`
-	ServiceName            string       `json:"service_name"`
-	OriginState            string       `json:"origin_state"`
-	OriginCity             string       `json:"origin_city"`
-	OriginZoneName         string       `json:"origin_zone_name,omitempty"`
-	DestinationState       string       `json:"destination_state"`
-	DestinationCity        string       `json:"destination_city"`
-	DestinationZoneName    string       `json:"destination_zone_name,omitempty"`
-	DropoffBranchName      string       `json:"dropoff_branch_name,omitempty"`
-	DropoffBranchAddress   string       `json:"dropoff_branch_address,omitempty"`
-	BasePriceMinor         int64        `json:"base_price_minor"`
-	ChargeableWeightKg     float64      `json:"chargeable_weight_kg"`
-	AdditionalChargesMinor int64        `json:"additional_charges_minor"`
-	DiscountMinor          int64        `json:"discount_minor"`
-	TotalPriceMinor        int64        `json:"total_price_minor"`
-	Currency               string       `json:"currency"`
-	ServiceMode            string       `json:"service_mode,omitempty"`
-	EstimatedDelivery      string       `json:"estimated_delivery,omitempty"`
-	EstimatedDurationDays  int          `json:"estimated_duration_days"`
-	EstimatedPickup        string       `json:"estimated_pickup,omitempty"`
-	EstimatedPickupHours   *float64     `json:"estimated_pickup_hours,omitempty"`
-	EstimatedDeliveryHours *float64     `json:"estimated_delivery_hours,omitempty"`
-	PickupAvailable        bool         `json:"pickup_available"`
-	DropoffAvailable       bool         `json:"dropoff_available"`
-	DeliveryAvailable      bool         `json:"delivery_available"`
-	DeliveryMethod         string       `json:"delivery_method"`
-	PriceConfirmationType  string       `json:"price_confirmation_type"`
-	PriceConfirmationNote  string       `json:"price_confirmation_note,omitempty"`
-	Status                 string       `json:"status"`
-	ExpiresAt              time.Time    `json:"expires_at"`
-	Conditions             string       `json:"conditions,omitempty"`
-	Breakdown              []RateCharge `json:"breakdown"`
-	DistanceKm             float64      `json:"distance_km"`
-	DepartureSchedule      string       `json:"departure_schedule,omitempty"`
+	QuoteReference          string                     `json:"quote_reference"`
+	ProviderID              string                     `json:"provider_id"`
+	ProviderName            string                     `json:"provider_name"`
+	ProviderLogo            string                     `json:"provider_logo"`
+	ProviderSlug            string                     `json:"provider_slug"`
+	ProviderRating          float64                    `json:"provider_rating"`
+	ProviderResponseMinutes float64                    `json:"provider_response_minutes"`
+	BookingSlug             string                     `json:"booking_slug,omitempty"`
+	RouteID                 string                     `json:"-"`
+	ServiceKey              string                     `json:"service_key"`
+	ServiceName             string                     `json:"service_name"`
+	OriginState             string                     `json:"origin_state"`
+	OriginCity              string                     `json:"origin_city"`
+	OriginZoneName          string                     `json:"origin_zone_name,omitempty"`
+	DestinationState        string                     `json:"destination_state"`
+	DestinationCity         string                     `json:"destination_city"`
+	DestinationZoneName     string                     `json:"destination_zone_name,omitempty"`
+	DropoffBranchName       string                     `json:"dropoff_branch_name,omitempty"`
+	DropoffBranchAddress    string                     `json:"dropoff_branch_address,omitempty"`
+	BasePriceMinor          int64                      `json:"base_price_minor"`
+	ChargeableWeightKg      float64                    `json:"chargeable_weight_kg"`
+	AdditionalChargesMinor  int64                      `json:"additional_charges_minor"`
+	DiscountMinor           int64                      `json:"discount_minor"`
+	TotalPriceMinor         int64                      `json:"total_price_minor"`
+	Currency                string                     `json:"currency"`
+	ServiceMode             string                     `json:"service_mode,omitempty"`
+	EstimatedDelivery       string                     `json:"estimated_delivery,omitempty"`
+	EstimatedDurationDays   int                        `json:"estimated_duration_days"`
+	EstimatedPickup         string                     `json:"estimated_pickup,omitempty"`
+	EstimatedPickupHours    *float64                   `json:"estimated_pickup_hours,omitempty"`
+	EstimatedDeliveryHours  *float64                   `json:"estimated_delivery_hours,omitempty"`
+	PickupAvailable         bool                       `json:"pickup_available"`
+	DropoffAvailable        bool                       `json:"dropoff_available"`
+	DeliveryAvailable       bool                       `json:"delivery_available"`
+	DeliveryMethod          string                     `json:"delivery_method"`
+	PriceConfirmationType   string                     `json:"price_confirmation_type"`
+	PriceConfirmationNote   string                     `json:"price_confirmation_note,omitempty"`
+	ServiceOptions          []MarketplaceServiceOption `json:"service_options"`
+	Status                  string                     `json:"status"`
+	ExpiresAt               time.Time                  `json:"expires_at"`
+	Conditions              string                     `json:"conditions,omitempty"`
+	Breakdown               []RateCharge               `json:"breakdown"`
+	DistanceKm              float64                    `json:"distance_km"`
+	DepartureSchedule       string                     `json:"departure_schedule,omitempty"`
 }
 
 var marketplaceServices = []struct {
@@ -289,6 +291,11 @@ func SortMarketplaceQuotes(quotes []MarketplaceQuote, order string) {
 			if ci != cj {
 				return ci
 			}
+			// A slow responder drops below a fast one even when its price is
+			// lower, because a quote request only works when it is answered.
+			if quoteRespondsLate(quotes[i]) != quoteRespondsLate(quotes[j]) {
+				return !quoteRespondsLate(quotes[i])
+			}
 			if quotes[i].EstimatedDurationDays != quotes[j].EstimatedDurationDays {
 				return quotes[i].EstimatedDurationDays < quotes[j].EstimatedDurationDays
 			}
@@ -296,9 +303,44 @@ func SortMarketplaceQuotes(quotes []MarketplaceQuote, order string) {
 		})
 	default:
 		sort.SliceStable(quotes, func(i, j int) bool {
-			return quotes[i].TotalPriceMinor < quotes[j].TotalPriceMinor
+			// A provider that misses the response window drops below one that
+			// answers in time, even when its price is lower.
+			if quoteRespondsLate(quotes[i]) != quoteRespondsLate(quotes[j]) {
+				return !quoteRespondsLate(quotes[i])
+			}
+			if quotes[i].TotalPriceMinor != quotes[j].TotalPriceMinor {
+				return quotes[i].TotalPriceMinor < quotes[j].TotalPriceMinor
+			}
+			return fasterResponder(quotes[i], quotes[j])
 		})
 	}
+}
+
+// SlowResponseMinutes is the response time above which a provider is ranked
+// lower in the recommended order. Quote requests only work when providers
+// answer within the response window.
+const SlowResponseMinutes = 20
+
+func quoteRespondsLate(q MarketplaceQuote) bool {
+	return q.ProviderResponseMinutes > SlowResponseMinutes
+}
+
+// fasterResponder orders two quotes by how quickly their providers answer
+// quote requests. Providers with no history are treated as neutral so a new
+// provider is not punished. A slower responder only moves down when the other
+// values are equal.
+func fasterResponder(a, b MarketplaceQuote) bool {
+	ra, rb := a.ProviderResponseMinutes, b.ProviderResponseMinutes
+	if ra <= 0 && rb <= 0 {
+		return false
+	}
+	if ra <= 0 {
+		return rb > 0
+	}
+	if rb <= 0 {
+		return false
+	}
+	return ra < rb
 }
 
 // quoteDeliveryHours returns the configured delivery window, falling back to

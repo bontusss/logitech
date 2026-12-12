@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -45,6 +47,7 @@ type customerBookingDTO struct {
 	DeliveryVerifiedAt     *time.Time `json:"delivery_verified_at"`
 	DeliveryCodeSentAt     *time.Time `json:"delivery_code_sent_at"`
 	DeliveryCodeExpiresAt  *time.Time `json:"delivery_code_expires_at"`
+	DeliveryCode           *string    `json:"delivery_code"`
 	DisputedAt             *time.Time `json:"disputed_at"`
 	RefundedAt             *time.Time `json:"refunded_at"`
 	SenderName             string     `json:"sender_name"`
@@ -214,7 +217,9 @@ func (a *API) listCustomerBookings(c *gin.Context) {
 	}
 	result := make([]customerBookingDTO, 0, len(rows))
 	for _, row := range rows {
-		result = append(result, customerBookingDTOFromListRow(row, a.cfg.AppURL))
+		booking := customerBookingDTOFromListRow(row, a.cfg.AppURL)
+		a.revealDeliveryCode(c.Request.Context(), &booking)
+		result = append(result, booking)
 	}
 	c.JSON(http.StatusOK, gin.H{"bookings": result})
 }
@@ -238,7 +243,58 @@ func (a *API) getCustomerBooking(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"booking": customerBookingDTOFromGetRow(row, a.cfg.AppURL)})
+	booking := customerBookingDTOFromGetRow(row, a.cfg.AppURL)
+	a.revealDeliveryCode(c.Request.Context(), &booking)
+	c.JSON(http.StatusOK, gin.H{"booking": booking})
+}
+
+// revealDeliveryCode attaches the handover code to a paid booking. Bookings
+// created before the encrypted copy was stored get one fresh code.
+func (a *API) revealDeliveryCode(ctx context.Context, booking *customerBookingDTO) {
+	if booking == nil || !booking.IsPaid || booking.DeliveryVerifiedAt != nil ||
+		booking.Status == "delivered" || booking.Status == "cancelled" {
+		return
+	}
+	var (
+		cipherText *string
+		hash       *string
+		usedAt     *time.Time
+	)
+	if err := a.svc.DB.QueryRow(ctx,
+		`SELECT delivery_code_cipher, delivery_code_hash, delivery_code_used_at FROM deliveries WHERE id = $1`,
+		booking.ID).Scan(&cipherText, &hash, &usedAt); err != nil {
+		return
+	}
+	if hash == nil || usedAt != nil {
+		return
+	}
+	if code, err := a.deliveryCodeValue(ctx, booking.ID, cipherText); err == nil {
+		booking.DeliveryCode = &code
+	}
+}
+
+func (a *API) deliveryCodeValue(ctx context.Context, deliveryID uuid.UUID, cipherText *string) (string, error) {
+	if cipherText != nil && strings.TrimSpace(*cipherText) != "" {
+		return a.openDeliveryCode(*cipherText)
+	}
+	code, codeHash, err := a.newDeliveryCode(deliveryID)
+	if err != nil {
+		return "", err
+	}
+	sealed, err := a.sealDeliveryCode(code)
+	if err != nil {
+		return "", err
+	}
+	if _, err := a.svc.DB.Exec(ctx, `
+		UPDATE deliveries
+		SET delivery_code_hash = $2, delivery_code_cipher = $3,
+		    delivery_code_expires_at = now() + $4::interval,
+		    delivery_code_attempts = 0, updated_at = now()
+		WHERE id = $1`, deliveryID, codeHash, sealed,
+		fmt.Sprintf("%d seconds", int(a.cfg.DeliveryCodeTTL.Seconds()))); err != nil {
+		return "", err
+	}
+	return code, nil
 }
 
 func (a *API) cancelCustomerBooking(c *gin.Context) {

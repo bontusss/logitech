@@ -3,6 +3,8 @@ import { Bell, BellRing, CheckCheck, Loader2, Smartphone } from 'lucide-vue-next
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
+const panelStyle = ref<Record<string, string>>({})
 const enabling = ref(false)
 const { user } = useAuth()
 const {
@@ -30,10 +32,28 @@ function toggle() {
 }
 
 async function openFromToggle() {
+  if (!open.value) updatePosition()
   toggle()
-  if (open.value && !loaded.value) {
-    await load()
+  if (!open.value) return
+  if (!loaded.value) await load()
+}
+
+// The panel is teleported to the body, so its position is measured from the
+// bell and clamped to the viewport instead of overflowing on narrow screens.
+function updatePosition() {
+  if (!root.value) return
+  const rect = root.value.getBoundingClientRect()
+  const width = Math.min(352, window.innerWidth - 24)
+  panelStyle.value = {
+    top: `${rect.bottom + 8}px`,
+    right: `${Math.max(12, window.innerWidth - rect.right)}px`,
+    width: `${width}px`,
+    maxHeight: `${window.innerHeight - rect.bottom - 20}px`,
   }
+}
+
+function onViewportChange() {
+  if (open.value) updatePosition()
 }
 
 async function selectNotification(id: string, url: string) {
@@ -61,7 +81,9 @@ function formatTime(value: string) {
 }
 
 function onClickOutside(event: MouseEvent) {
-  if (root.value && !root.value.contains(event.target as Node)) open.value = false
+  const target = event.target as Node
+  if (root.value?.contains(target) || panel.value?.contains(target)) return
+  open.value = false
 }
 
 watch(
@@ -74,9 +96,15 @@ watch(
   { immediate: true },
 )
 
-onMounted(() => document.addEventListener('click', onClickOutside))
+onMounted(() => {
+  document.addEventListener('click', onClickOutside)
+  window.addEventListener('resize', onViewportChange)
+  window.addEventListener('scroll', onViewportChange)
+})
 onBeforeUnmount(() => {
   document.removeEventListener('click', onClickOutside)
+  window.removeEventListener('resize', onViewportChange)
+  window.removeEventListener('scroll', onViewportChange)
   stopPolling()
 })
 </script>
@@ -99,10 +127,13 @@ onBeforeUnmount(() => {
       </span>
     </button>
 
-    <div
-      v-if="open"
-      class="absolute right-0 top-[calc(100%+8px)] z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-ink-900/10 bg-surface shadow-xl dark:border-white/10"
-    >
+    <Teleport to="body">
+      <div
+        v-if="open"
+        ref="panel"
+        :style="panelStyle"
+        class="fixed z-50 overflow-y-auto rounded-xl border border-ink-900/10 bg-surface shadow-xl dark:border-white/10"
+      >
       <div class="flex items-center justify-between gap-2 border-b border-ink-900/8 px-3.5 py-2.5 dark:border-white/10">
         <p class="text-[12px] font-semibold">Notifications</p>
         <button
@@ -170,13 +201,14 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <NuxtLink
-        to="/dashboard/notifications"
-        class="block border-t border-ink-900/8 px-3.5 py-2.5 text-center text-[11px] font-semibold text-brand-700 hover:bg-canvas dark:border-white/10 dark:text-brand-300"
-        @click="open = false"
-      >
-        View all notifications
-      </NuxtLink>
-    </div>
+        <NuxtLink
+          to="/dashboard/notifications"
+          class="block border-t border-ink-900/8 px-3.5 py-2.5 text-center text-[11px] font-semibold text-brand-700 hover:bg-canvas dark:border-white/10 dark:text-brand-300"
+          @click="open = false"
+        >
+          View all notifications
+        </NuxtLink>
+      </div>
+    </Teleport>
   </div>
 </template>

@@ -19,7 +19,7 @@ SET request_status = 'accepted', status = 'created', accepted_at = now(),
     tracking_code = COALESCE(tracking_code, 'TRK-' || upper(substr(replace(id::text, '-', ''), 1, 12))),
     updated_at = now()
 WHERE company_id = $1 AND id = $2 AND request_status = 'pending'
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address
 `
 
 type AcceptBookingRequestParams struct {
@@ -97,6 +97,18 @@ func (q *Queries) AcceptBookingRequest(ctx context.Context, arg AcceptBookingReq
 		&i.ProviderAmountMinor,
 		&i.DisputedAt,
 		&i.RefundedAt,
+		&i.OriginGeoZoneID,
+		&i.DestinationGeoZoneID,
+		&i.SavedRouteID,
+		&i.DeliveryCodeCipher,
+		&i.ServiceOptionID,
+		&i.ServiceSpeed,
+		&i.ServiceDeliveryHours,
+		&i.ServiceCutoffTime,
+		&i.ServiceMode,
+		&i.PickupInstructions,
+		&i.DropoffBranchID,
+		&i.DropoffBranchAddress,
 	)
 	return i, err
 }
@@ -146,7 +158,7 @@ WHERE delivery.company_id = $1 AND delivery.id = $2
   AND (NULLIF($3::uuid, '00000000-0000-0000-0000-000000000000') IS NULL
        OR EXISTS (SELECT 1 FROM driver_profiles driver
                   WHERE driver.id = $3::uuid AND driver.company_id = $1 AND driver.status = 'active'))
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address
 `
 
 type AssignDeliveryDriverParams struct {
@@ -225,6 +237,18 @@ func (q *Queries) AssignDeliveryDriver(ctx context.Context, arg AssignDeliveryDr
 		&i.ProviderAmountMinor,
 		&i.DisputedAt,
 		&i.RefundedAt,
+		&i.OriginGeoZoneID,
+		&i.DestinationGeoZoneID,
+		&i.SavedRouteID,
+		&i.DeliveryCodeCipher,
+		&i.ServiceOptionID,
+		&i.ServiceSpeed,
+		&i.ServiceDeliveryHours,
+		&i.ServiceCutoffTime,
+		&i.ServiceMode,
+		&i.PickupInstructions,
+		&i.DropoffBranchID,
+		&i.DropoffBranchAddress,
 	)
 	return i, err
 }
@@ -250,7 +274,7 @@ WHERE NULLIF($14::uuid, '00000000-0000-0000-0000-000000000000'::uuid) IS NULL
        AND d.company_id = $1::uuid
        AND d.status = 'active'
    )
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address
 `
 
 type CreateDeliveryParams struct {
@@ -359,6 +383,18 @@ func (q *Queries) CreateDelivery(ctx context.Context, arg CreateDeliveryParams) 
 		&i.ProviderAmountMinor,
 		&i.DisputedAt,
 		&i.RefundedAt,
+		&i.OriginGeoZoneID,
+		&i.DestinationGeoZoneID,
+		&i.SavedRouteID,
+		&i.DeliveryCodeCipher,
+		&i.ServiceOptionID,
+		&i.ServiceSpeed,
+		&i.ServiceDeliveryHours,
+		&i.ServiceCutoffTime,
+		&i.ServiceMode,
+		&i.PickupInstructions,
+		&i.DropoffBranchID,
+		&i.DropoffBranchAddress,
 	)
 	return i, err
 }
@@ -367,7 +403,7 @@ const declineBookingRequest = `-- name: DeclineBookingRequest :one
 UPDATE deliveries
 SET request_status = 'declined', status = 'cancelled', declined_at = now(), updated_at = now()
 WHERE company_id = $1 AND id = $2 AND request_status = 'pending'
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address
 `
 
 type DeclineBookingRequestParams struct {
@@ -445,12 +481,24 @@ func (q *Queries) DeclineBookingRequest(ctx context.Context, arg DeclineBookingR
 		&i.ProviderAmountMinor,
 		&i.DisputedAt,
 		&i.RefundedAt,
+		&i.OriginGeoZoneID,
+		&i.DestinationGeoZoneID,
+		&i.SavedRouteID,
+		&i.DeliveryCodeCipher,
+		&i.ServiceOptionID,
+		&i.ServiceSpeed,
+		&i.ServiceDeliveryHours,
+		&i.ServiceCutoffTime,
+		&i.ServiceMode,
+		&i.PickupInstructions,
+		&i.DropoffBranchID,
+		&i.DropoffBranchAddress,
 	)
 	return i, err
 }
 
 const getCompanyDelivery = `-- name: GetCompanyDelivery :one
-SELECT d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at, driver.full_name AS assigned_driver_name
+SELECT d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at, d.origin_geo_zone_id, d.destination_geo_zone_id, d.saved_route_id, d.delivery_code_cipher, d.service_option_id, d.service_speed, d.service_delivery_hours, d.service_cutoff_time, d.service_mode, d.pickup_instructions, d.dropoff_branch_id, d.dropoff_branch_address, driver.full_name AS assigned_driver_name
 FROM deliveries d
 LEFT JOIN driver_profiles driver ON driver.id = d.assigned_driver_id
 WHERE d.company_id = $1 AND d.id = $2
@@ -528,6 +576,18 @@ type GetCompanyDeliveryRow struct {
 	ProviderAmountMinor      int64          `json:"provider_amount_minor"`
 	DisputedAt               *time.Time     `json:"disputed_at"`
 	RefundedAt               *time.Time     `json:"refunded_at"`
+	OriginGeoZoneID          *uuid.UUID     `json:"origin_geo_zone_id"`
+	DestinationGeoZoneID     *uuid.UUID     `json:"destination_geo_zone_id"`
+	SavedRouteID             *uuid.UUID     `json:"saved_route_id"`
+	DeliveryCodeCipher       *string        `json:"delivery_code_cipher"`
+	ServiceOptionID          *uuid.UUID     `json:"service_option_id"`
+	ServiceSpeed             *string        `json:"service_speed"`
+	ServiceDeliveryHours     pgtype.Numeric `json:"service_delivery_hours"`
+	ServiceCutoffTime        *string        `json:"service_cutoff_time"`
+	ServiceMode              *string        `json:"service_mode"`
+	PickupInstructions       *string        `json:"pickup_instructions"`
+	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
 	AssignedDriverName       *string        `json:"assigned_driver_name"`
 }
 
@@ -601,6 +661,18 @@ func (q *Queries) GetCompanyDelivery(ctx context.Context, arg GetCompanyDelivery
 		&i.ProviderAmountMinor,
 		&i.DisputedAt,
 		&i.RefundedAt,
+		&i.OriginGeoZoneID,
+		&i.DestinationGeoZoneID,
+		&i.SavedRouteID,
+		&i.DeliveryCodeCipher,
+		&i.ServiceOptionID,
+		&i.ServiceSpeed,
+		&i.ServiceDeliveryHours,
+		&i.ServiceCutoffTime,
+		&i.ServiceMode,
+		&i.PickupInstructions,
+		&i.DropoffBranchID,
+		&i.DropoffBranchAddress,
 		&i.AssignedDriverName,
 	)
 	return i, err
@@ -685,7 +757,7 @@ func (q *Queries) GetCompanyDeliveryOverview(ctx context.Context, companyID uuid
 
 const listCompanyDeliveries = `-- name: ListCompanyDeliveries :many
 SELECT
-  d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at,
+  d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at, d.origin_geo_zone_id, d.destination_geo_zone_id, d.saved_route_id, d.delivery_code_cipher, d.service_option_id, d.service_speed, d.service_delivery_hours, d.service_cutoff_time, d.service_mode, d.pickup_instructions, d.dropoff_branch_id, d.dropoff_branch_address,
   driver.full_name AS assigned_driver_name
 FROM deliveries d
 LEFT JOIN driver_profiles driver ON driver.id = d.assigned_driver_id
@@ -761,6 +833,18 @@ type ListCompanyDeliveriesRow struct {
 	ProviderAmountMinor      int64          `json:"provider_amount_minor"`
 	DisputedAt               *time.Time     `json:"disputed_at"`
 	RefundedAt               *time.Time     `json:"refunded_at"`
+	OriginGeoZoneID          *uuid.UUID     `json:"origin_geo_zone_id"`
+	DestinationGeoZoneID     *uuid.UUID     `json:"destination_geo_zone_id"`
+	SavedRouteID             *uuid.UUID     `json:"saved_route_id"`
+	DeliveryCodeCipher       *string        `json:"delivery_code_cipher"`
+	ServiceOptionID          *uuid.UUID     `json:"service_option_id"`
+	ServiceSpeed             *string        `json:"service_speed"`
+	ServiceDeliveryHours     pgtype.Numeric `json:"service_delivery_hours"`
+	ServiceCutoffTime        *string        `json:"service_cutoff_time"`
+	ServiceMode              *string        `json:"service_mode"`
+	PickupInstructions       *string        `json:"pickup_instructions"`
+	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
 	AssignedDriverName       *string        `json:"assigned_driver_name"`
 }
 
@@ -840,6 +924,18 @@ func (q *Queries) ListCompanyDeliveries(ctx context.Context, companyID uuid.UUID
 			&i.ProviderAmountMinor,
 			&i.DisputedAt,
 			&i.RefundedAt,
+			&i.OriginGeoZoneID,
+			&i.DestinationGeoZoneID,
+			&i.SavedRouteID,
+			&i.DeliveryCodeCipher,
+			&i.ServiceOptionID,
+			&i.ServiceSpeed,
+			&i.ServiceDeliveryHours,
+			&i.ServiceCutoffTime,
+			&i.ServiceMode,
+			&i.PickupInstructions,
+			&i.DropoffBranchID,
+			&i.DropoffBranchAddress,
 			&i.AssignedDriverName,
 		); err != nil {
 			return nil, err
@@ -902,7 +998,7 @@ func (q *Queries) ListCompanyDeliveryDailyCounts(ctx context.Context, companyID 
 }
 
 const listCompanyRequests = `-- name: ListCompanyRequests :many
-SELECT d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at, driver.full_name AS assigned_driver_name
+SELECT d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at, d.origin_geo_zone_id, d.destination_geo_zone_id, d.saved_route_id, d.delivery_code_cipher, d.service_option_id, d.service_speed, d.service_delivery_hours, d.service_cutoff_time, d.service_mode, d.pickup_instructions, d.dropoff_branch_id, d.dropoff_branch_address, driver.full_name AS assigned_driver_name
 FROM deliveries d
 LEFT JOIN driver_profiles driver ON driver.id = d.assigned_driver_id
 WHERE d.company_id = $1
@@ -978,6 +1074,18 @@ type ListCompanyRequestsRow struct {
 	ProviderAmountMinor      int64          `json:"provider_amount_minor"`
 	DisputedAt               *time.Time     `json:"disputed_at"`
 	RefundedAt               *time.Time     `json:"refunded_at"`
+	OriginGeoZoneID          *uuid.UUID     `json:"origin_geo_zone_id"`
+	DestinationGeoZoneID     *uuid.UUID     `json:"destination_geo_zone_id"`
+	SavedRouteID             *uuid.UUID     `json:"saved_route_id"`
+	DeliveryCodeCipher       *string        `json:"delivery_code_cipher"`
+	ServiceOptionID          *uuid.UUID     `json:"service_option_id"`
+	ServiceSpeed             *string        `json:"service_speed"`
+	ServiceDeliveryHours     pgtype.Numeric `json:"service_delivery_hours"`
+	ServiceCutoffTime        *string        `json:"service_cutoff_time"`
+	ServiceMode              *string        `json:"service_mode"`
+	PickupInstructions       *string        `json:"pickup_instructions"`
+	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
 	AssignedDriverName       *string        `json:"assigned_driver_name"`
 }
 
@@ -1057,6 +1165,18 @@ func (q *Queries) ListCompanyRequests(ctx context.Context, companyID uuid.UUID) 
 			&i.ProviderAmountMinor,
 			&i.DisputedAt,
 			&i.RefundedAt,
+			&i.OriginGeoZoneID,
+			&i.DestinationGeoZoneID,
+			&i.SavedRouteID,
+			&i.DeliveryCodeCipher,
+			&i.ServiceOptionID,
+			&i.ServiceSpeed,
+			&i.ServiceDeliveryHours,
+			&i.ServiceCutoffTime,
+			&i.ServiceMode,
+			&i.PickupInstructions,
+			&i.DropoffBranchID,
+			&i.DropoffBranchAddress,
 			&i.AssignedDriverName,
 		); err != nil {
 			return nil, err
@@ -1110,6 +1230,23 @@ func (q *Queries) ListDeliveryTimeline(ctx context.Context, arg ListDeliveryTime
 	return items, nil
 }
 
+const setDeliverySavedRoute = `-- name: SetDeliverySavedRoute :exec
+UPDATE deliveries
+SET saved_route_id = $1, updated_at = now()
+WHERE company_id = $2 AND id = $3
+`
+
+type SetDeliverySavedRouteParams struct {
+	SavedRouteID *uuid.UUID `json:"saved_route_id"`
+	CompanyID    uuid.UUID  `json:"company_id"`
+	ID           uuid.UUID  `json:"id"`
+}
+
+func (q *Queries) SetDeliverySavedRoute(ctx context.Context, arg SetDeliverySavedRouteParams) error {
+	_, err := q.db.Exec(ctx, setDeliverySavedRoute, arg.SavedRouteID, arg.CompanyID, arg.ID)
+	return err
+}
+
 const updateCompanyDelivery = `-- name: UpdateCompanyDelivery :one
 UPDATE deliveries
 SET sender_name = $3, sender_phone = $4, receiver_name = $5, receiver_phone = $6,
@@ -1118,7 +1255,7 @@ SET sender_name = $3, sender_phone = $4, receiver_name = $5, receiver_phone = $6
     package_category = $12, weight_kg = $13, additional_instructions = $14,
     updated_at = now()
 WHERE company_id = $1 AND id = $2
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address
 `
 
 type UpdateCompanyDeliveryParams struct {
@@ -1223,6 +1360,18 @@ func (q *Queries) UpdateCompanyDelivery(ctx context.Context, arg UpdateCompanyDe
 		&i.ProviderAmountMinor,
 		&i.DisputedAt,
 		&i.RefundedAt,
+		&i.OriginGeoZoneID,
+		&i.DestinationGeoZoneID,
+		&i.SavedRouteID,
+		&i.DeliveryCodeCipher,
+		&i.ServiceOptionID,
+		&i.ServiceSpeed,
+		&i.ServiceDeliveryHours,
+		&i.ServiceCutoffTime,
+		&i.ServiceMode,
+		&i.PickupInstructions,
+		&i.DropoffBranchID,
+		&i.DropoffBranchAddress,
 	)
 	return i, err
 }
@@ -1233,7 +1382,7 @@ SET is_paid = $3,
     payment_method = CASE WHEN $3 THEN NULLIF($4::text, '') ELSE NULL END,
     updated_at = now()
 WHERE company_id = $1 AND id = $2
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address
 `
 
 type UpdateCompanyDeliveryPaymentParams struct {
@@ -1318,6 +1467,18 @@ func (q *Queries) UpdateCompanyDeliveryPayment(ctx context.Context, arg UpdateCo
 		&i.ProviderAmountMinor,
 		&i.DisputedAt,
 		&i.RefundedAt,
+		&i.OriginGeoZoneID,
+		&i.DestinationGeoZoneID,
+		&i.SavedRouteID,
+		&i.DeliveryCodeCipher,
+		&i.ServiceOptionID,
+		&i.ServiceSpeed,
+		&i.ServiceDeliveryHours,
+		&i.ServiceCutoffTime,
+		&i.ServiceMode,
+		&i.PickupInstructions,
+		&i.DropoffBranchID,
+		&i.DropoffBranchAddress,
 	)
 	return i, err
 }
@@ -1326,7 +1487,7 @@ const updateCompanyDeliveryStatus = `-- name: UpdateCompanyDeliveryStatus :one
 UPDATE deliveries
 SET status = $3, updated_at = now()
 WHERE company_id = $1 AND id = $2
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address
 `
 
 type UpdateCompanyDeliveryStatusParams struct {
@@ -1405,6 +1566,18 @@ func (q *Queries) UpdateCompanyDeliveryStatus(ctx context.Context, arg UpdateCom
 		&i.ProviderAmountMinor,
 		&i.DisputedAt,
 		&i.RefundedAt,
+		&i.OriginGeoZoneID,
+		&i.DestinationGeoZoneID,
+		&i.SavedRouteID,
+		&i.DeliveryCodeCipher,
+		&i.ServiceOptionID,
+		&i.ServiceSpeed,
+		&i.ServiceDeliveryHours,
+		&i.ServiceCutoffTime,
+		&i.ServiceMode,
+		&i.PickupInstructions,
+		&i.DropoffBranchID,
+		&i.DropoffBranchAddress,
 	)
 	return i, err
 }

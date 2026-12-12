@@ -355,6 +355,18 @@ type Delivery struct {
 	ProviderAmountMinor      int64          `json:"provider_amount_minor"`
 	DisputedAt               *time.Time     `json:"disputed_at"`
 	RefundedAt               *time.Time     `json:"refunded_at"`
+	OriginGeoZoneID          *uuid.UUID     `json:"origin_geo_zone_id"`
+	DestinationGeoZoneID     *uuid.UUID     `json:"destination_geo_zone_id"`
+	SavedRouteID             *uuid.UUID     `json:"saved_route_id"`
+	DeliveryCodeCipher       *string        `json:"delivery_code_cipher"`
+	ServiceOptionID          *uuid.UUID     `json:"service_option_id"`
+	ServiceSpeed             *string        `json:"service_speed"`
+	ServiceDeliveryHours     pgtype.Numeric `json:"service_delivery_hours"`
+	ServiceCutoffTime        *string        `json:"service_cutoff_time"`
+	ServiceMode              *string        `json:"service_mode"`
+	PickupInstructions       *string        `json:"pickup_instructions"`
+	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
 }
 
 type DeliveryIssue struct {
@@ -477,6 +489,17 @@ type LastMileServiceArea struct {
 	SupportedParcelTypes []string       `json:"supported_parcel_types"`
 	CreatedAt            time.Time      `json:"created_at"`
 	UpdatedAt            time.Time      `json:"updated_at"`
+}
+
+type LoginOtpChallenge struct {
+	ID         uuid.UUID  `json:"id"`
+	UserID     uuid.UUID  `json:"user_id"`
+	Method     string     `json:"method"`
+	CodeHash   string     `json:"code_hash"`
+	Attempts   int32      `json:"attempts"`
+	ExpiresAt  time.Time  `json:"expires_at"`
+	ConsumedAt *time.Time `json:"consumed_at"`
+	CreatedAt  time.Time  `json:"created_at"`
 }
 
 type MarketplaceQuote struct {
@@ -614,6 +637,12 @@ type PricingZoneRate struct {
 	EstimatedPickupHours     pgtype.Numeric `json:"estimated_pickup_hours"`
 	EstimatedDeliveryHours   pgtype.Numeric `json:"estimated_delivery_hours"`
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
+	MaxWeightKg              pgtype.Numeric `json:"max_weight_kg"`
+	MaxLengthCm              pgtype.Numeric `json:"max_length_cm"`
+	MaxWidthCm               pgtype.Numeric `json:"max_width_cm"`
+	MaxHeightCm              pgtype.Numeric `json:"max_height_cm"`
+	RestrictedItems          []string       `json:"restricted_items"`
+	CapacityPerDay           int32          `json:"capacity_per_day"`
 }
 
 type ProviderLedgerEntry struct {
@@ -656,16 +685,17 @@ type ProviderPayout struct {
 }
 
 type ProviderPayoutAccount struct {
-	CompanyID          uuid.UUID  `json:"company_id"`
-	BankCode           string     `json:"bank_code"`
-	BankName           string     `json:"bank_name"`
-	AccountNumber      string     `json:"account_number"`
-	AccountName        string     `json:"account_name"`
-	VerifiedAt         time.Time  `json:"verified_at"`
-	VerificationSource string     `json:"verification_source"`
-	UpdatedBy          *uuid.UUID `json:"updated_by"`
-	CreatedAt          time.Time  `json:"created_at"`
-	UpdatedAt          time.Time  `json:"updated_at"`
+	CompanyID             uuid.UUID  `json:"company_id"`
+	BankCode              string     `json:"bank_code"`
+	BankName              string     `json:"bank_name"`
+	AccountNumber         string     `json:"account_number"`
+	AccountName           string     `json:"account_name"`
+	VerifiedAt            time.Time  `json:"verified_at"`
+	VerificationSource    string     `json:"verification_source"`
+	PaystackRecipientCode *string    `json:"paystack_recipient_code"`
+	UpdatedBy             *uuid.UUID `json:"updated_by"`
+	CreatedAt             time.Time  `json:"created_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
 }
 
 type ProviderRecovery struct {
@@ -709,6 +739,19 @@ type RolePermission struct {
 	PermissionID uuid.UUID `json:"permission_id"`
 }
 
+type RouteServiceOption struct {
+	ID            uuid.UUID      `json:"id"`
+	CompanyID     uuid.UUID      `json:"company_id"`
+	RouteID       uuid.UUID      `json:"route_id"`
+	Speed         string         `json:"speed"`
+	PriceMinor    int64          `json:"price_minor"`
+	DeliveryHours pgtype.Numeric `json:"delivery_hours"`
+	CutoffTime    *string        `json:"cutoff_time"`
+	Status        string         `json:"status"`
+	CreatedAt     time.Time      `json:"created_at"`
+	UpdatedAt     time.Time      `json:"updated_at"`
+}
+
 type ServiceZone struct {
 	ID             uuid.UUID  `json:"id"`
 	CompanyID      uuid.UUID  `json:"company_id"`
@@ -749,20 +792,23 @@ type Terminal struct {
 }
 
 type User struct {
-	ID              uuid.UUID  `json:"id"`
-	Email           string     `json:"email"`
-	PasswordHash    string     `json:"password_hash"`
-	FullName        string     `json:"full_name"`
-	Phone           *string    `json:"phone"`
-	AccountType     string     `json:"account_type"`
-	PlatformRole    *string    `json:"platform_role"`
-	EmailVerifiedAt *time.Time `json:"email_verified_at"`
-	Status          string     `json:"status"`
-	LastLoginAt     *time.Time `json:"last_login_at"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
-	DeletedAt       *time.Time `json:"deleted_at"`
-	GoogleSubject   *string    `json:"google_subject"`
+	ID                         uuid.UUID  `json:"id"`
+	Email                      string     `json:"email"`
+	PasswordHash               string     `json:"password_hash"`
+	FullName                   string     `json:"full_name"`
+	Phone                      *string    `json:"phone"`
+	AccountType                string     `json:"account_type"`
+	PlatformRole               *string    `json:"platform_role"`
+	EmailVerifiedAt            *time.Time `json:"email_verified_at"`
+	Status                     string     `json:"status"`
+	LastLoginAt                *time.Time `json:"last_login_at"`
+	TotpSecret                 *string    `json:"totp_secret"`
+	TotpEnabledAt              *time.Time `json:"totp_enabled_at"`
+	TwoFactorPromptDismissedAt *time.Time `json:"two_factor_prompt_dismissed_at"`
+	CreatedAt                  time.Time  `json:"created_at"`
+	UpdatedAt                  time.Time  `json:"updated_at"`
+	DeletedAt                  *time.Time `json:"deleted_at"`
+	GoogleSubject              *string    `json:"google_subject"`
 }
 
 type UserPhoneVerification struct {
@@ -776,4 +822,12 @@ type UserPhoneVerification struct {
 	SendsInWindow   int16      `json:"sends_in_window"`
 	Attempts        int16      `json:"attempts"`
 	CreatedAt       time.Time  `json:"created_at"`
+}
+
+type UserRecoveryCode struct {
+	ID        uuid.UUID  `json:"id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	CodeHash  string     `json:"code_hash"`
+	UsedAt    *time.Time `json:"used_at"`
+	CreatedAt time.Time  `json:"created_at"`
 }

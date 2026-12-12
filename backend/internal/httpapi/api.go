@@ -258,6 +258,7 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	company.GET("/requests", api.requirePermission("bookings.manage"), api.listBookingRequests)
 	company.POST("/requests/:id/accept", api.requirePermission("bookings.manage"), api.acceptBookingRequest)
 	company.POST("/requests/:id/quote", api.requirePermission("bookings.manage"), api.quoteBookingRequest)
+	company.POST("/requests/:id/save-route", api.requirePermission("bookings.manage"), api.saveQuotedRoute)
 	company.POST("/requests/:id/decline", api.requirePermission("bookings.manage"), api.declineBookingRequest)
 	company.POST("/deliveries/:id/verify-delivery", api.requirePermission("shipments.update"), api.verifyDeliveryByProvider)
 	company.GET("/payout-account", api.requirePermission("reports.view"), api.getPayoutAccount)

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -347,6 +348,13 @@ func summarizeProviderRoutes(rows []db.ListMarketplaceProviderRoutesRow) (servic
 // It deliberately returns no prices: prices depend on package details and are
 // only quoted once the shipper has supplied them.
 func (a *API) marketplaceCoverage(c *gin.Context) {
+	// Prices on suggested providers are quoted for the package weight the
+	// shipper has typed so far. Without one they fall back to the route base
+	// price, which is what the coverage preview shows before the parcel step.
+	weightKg, weightErr := strconv.ParseFloat(strings.TrimSpace(c.Query("weight_kg")), 64)
+	if weightErr != nil || weightKg <= 0 || weightKg > 500 {
+		weightKg = 0
+	}
 	serviceMode := strings.TrimSpace(c.Query("service_mode"))
 	if serviceMode == "" {
 		serviceMode = "pickup"
@@ -451,6 +459,22 @@ func (a *API) marketplaceCoverage(c *gin.Context) {
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 	})
 
+	// No direct lane: suggest providers that serve either end of the search so
+	// the shipper can see who covers the areas they typed.
+	suggestions := []marketplaceZoneSuggestion{}
+	if len(providers) == 0 {
+		rows, suggestErr := a.svc.Q.ListMarketplaceZoneCoverageSuggestions(c.Request.Context(), db.ListMarketplaceZoneCoverageSuggestionsParams{
+			ServiceMode:       serviceMode,
+			OriginZoneID:      originID,
+			DestinationZoneID: destinationID,
+		})
+		if suggestErr != nil {
+			a.handleServiceError(c, suggestErr)
+			return
+		}
+		suggestions = summarizeZoneSuggestions(rows, weightKg)
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"route": gin.H{
 			"origin_state":      origin.State,
@@ -458,12 +482,162 @@ func (a *API) marketplaceCoverage(c *gin.Context) {
 			"destination_state": destination.State,
 			"destination_city":  destination.Lga,
 		},
-		"providers": providers,
+		"providers":           providers,
+		"suggested_providers": suggestions,
 		"meta": gin.H{
-			"provider_count": len(providers),
-			"route_count":    len(rows),
+			"provider_count":   len(providers),
+			"route_count":      len(rows),
+			"suggestion_count": len(suggestions),
 		},
 	})
+}
+
+type marketplaceZoneSuggestion struct {
+	ID               string   `json:"id"`
+	Name             string   `json:"name"`
+	Slug             string   `json:"slug"`
+	LogoURL          string   `json:"logo_url"`
+	BookingSlug      string   `json:"booking_slug"`
+	ProviderRating   float64  `json:"provider_rating"`
+	PickupAvailable  bool     `json:"pickup_available"`
+	DropoffAvailable bool     `json:"dropoff_available"`
+	OriginZones      []string `json:"origin_zones"`
+	DestinationZones []string `json:"destination_zones"`
+	// Indicative range from the provider's own route prices for the part of the
+	// lane they cover. Not a quote: the missing leg is priced at booking.
+	PriceMinMinor int64  `json:"price_min_minor"`
+	PriceMaxMinor int64  `json:"price_max_minor"`
+	PriceCurrency string `json:"price_currency"`
+}
+
+func zoneCoverageLabel(name, lga, state string) string {
+	place := name
+	if name != lga {
+		place = name + ", " + lga
+	}
+	return place + ", " + state
+}
+
+func summarizeZoneSuggestions(rows []db.ListMarketplaceZoneCoverageSuggestionsRow, weightKg float64) []marketplaceZoneSuggestion {
+	byCompany := make(map[string]*marketplaceZoneSuggestion)
+	originZones := make(map[string]map[string]bool)
+	destinationZones := make(map[string]map[string]bool)
+	originMarketMin, destinationMarketMin := int64(0), int64(0)
+	for _, row := range rows {
+		price := suggestionRoutePrice(row, weightKg)
+		if price > 0 {
+			if row.Side == "destination" {
+				destinationMarketMin = cheaperPrice(destinationMarketMin, price)
+			} else {
+				originMarketMin = cheaperPrice(originMarketMin, price)
+			}
+		}
+		id := row.CompanyID.String()
+		item, ok := byCompany[id]
+		if !ok {
+			item = &marketplaceZoneSuggestion{
+				ID:               id,
+				Name:             row.CompanyName,
+				Slug:             row.CompanySlug,
+				LogoURL:          row.LogoUrl,
+				BookingSlug:      row.BookingSlug,
+				ProviderRating:   row.ProviderRating,
+				OriginZones:      []string{},
+				DestinationZones: []string{},
+				PriceCurrency:    "NGN",
+			}
+			byCompany[id] = item
+			originZones[id] = make(map[string]bool)
+			destinationZones[id] = make(map[string]bool)
+		}
+		item.PickupAvailable = item.PickupAvailable || row.PickupAvailable
+		item.DropoffAvailable = item.DropoffAvailable || row.DropoffAvailable
+		if price > 0 && (item.PriceMinMinor == 0 || price < item.PriceMinMinor) {
+			item.PriceMinMinor = price
+		}
+		label := zoneCoverageLabel(row.ZoneName, row.ZoneLga, row.ZoneState)
+		if row.Side == "destination" {
+			destinationZones[id][label] = true
+		} else {
+			originZones[id][label] = true
+		}
+	}
+
+	suggestions := make([]marketplaceZoneSuggestion, 0, len(byCompany))
+	for id, item := range byCompany {
+		for label := range originZones[id] {
+			item.OriginZones = append(item.OriginZones, label)
+		}
+		for label := range destinationZones[id] {
+			item.DestinationZones = append(item.DestinationZones, label)
+		}
+		slices.SortFunc(item.OriginZones, func(a, b string) int { return strings.Compare(a, b) })
+		slices.SortFunc(item.DestinationZones, func(a, b string) int { return strings.Compare(a, b) })
+		item.PriceMaxMinor = indicativeLaneCeiling(*item, originMarketMin, destinationMarketMin)
+		suggestions = append(suggestions, *item)
+	}
+	slices.SortFunc(suggestions, func(a, b marketplaceZoneSuggestion) int {
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+	return suggestions
+}
+
+// indicativeLaneCeiling estimates the top of a suggestion's price range: the
+// provider's own route price for the part of the lane they cover, plus an
+// estimate for the leg they do not cover. That missing leg is priced with the
+// cheapest listed route that reaches the uncovered end of the search, so the
+// range reflects real marketplace prices. When nobody lists a route to that
+// end, the missing leg is assumed to cost the same as the covered leg.
+func indicativeLaneCeiling(item marketplaceZoneSuggestion, originMarketMin, destinationMarketMin int64) int64 {
+	covered := item.PriceMinMinor
+	if covered <= 0 {
+		return 0
+	}
+	coversOrigin := len(item.OriginZones) > 0
+	coversDestination := len(item.DestinationZones) > 0
+	missing := int64(0)
+	switch {
+	case coversOrigin && !coversDestination:
+		missing = destinationMarketMin
+	case coversDestination && !coversOrigin:
+		missing = originMarketMin
+	}
+	if missing <= 0 {
+		missing = covered
+	}
+	// Round the ceiling up to a whole ₦500 so an estimate never looks exact.
+	return roundUpTo(covered+missing, 50_000)
+}
+
+// suggestionRoutePrice applies the same weight rule as a real quote, so an
+// indicative price for 20 kg is not the base price for 2 kg.
+func suggestionRoutePrice(row db.ListMarketplaceZoneCoverageSuggestionsRow, weightKg float64) int64 {
+	if weightKg <= 0 {
+		return row.PriceMinor
+	}
+	price, err := service.CalculateZoneRoutePrice(service.ZoneRoutePricing{
+		BasePriceMinor:           row.PriceMinor,
+		IncludedWeightKg:         numericToFloat64(row.IncludedWeightKg),
+		AdditionalWeightFeeMinor: row.AdditionalWeightFeeMinor,
+	}, weightKg)
+	if err != nil {
+		return row.PriceMinor
+	}
+	return price.TotalMinor
+}
+
+func roundUpTo(value, step int64) int64 {
+	if step <= 0 {
+		return value
+	}
+	return ((value + step - 1) / step) * step
+}
+
+func cheaperPrice(current, candidate int64) int64 {
+	if current == 0 || candidate < current {
+		return candidate
+	}
+	return current
 }
 
 func (a *API) marketplaceSearch(c *gin.Context) {
@@ -566,9 +740,45 @@ func (a *API) runMarketplaceSearch(ctx context.Context, req service.MarketplaceR
 	if queryErr != nil {
 		return marketplaceSearchResult{}, queryErr
 	}
+	routeIDs := make([]uuid.UUID, 0, len(rows))
+	for _, row := range rows {
+		routeIDs = append(routeIDs, row.RouteID)
+	}
+	optionRows, optionErr := a.svc.Q.ListServiceOptionsByRouteIDs(ctx, routeIDs)
+	if optionErr != nil {
+		return marketplaceSearchResult{}, optionErr
+	}
+	location, locErr := time.LoadLocation(a.cfg.BusinessTimezone)
+	if locErr != nil {
+		location = time.UTC
+	}
+	now := time.Now().In(location)
+	optionsByRoute := make(map[uuid.UUID][]service.MarketplaceServiceOption)
+	for _, option := range optionRows {
+		available, reason := serviceOptionAvailability(option, now)
+		optionsByRoute[option.RouteID] = append(optionsByRoute[option.RouteID], service.MarketplaceServiceOption{
+			ID: option.ID.String(), Speed: option.Speed, PriceMinor: option.PriceMinor,
+			DeliveryHours: numericPointer(option.DeliveryHours),
+			CutoffTime:    derefString(option.CutoffTime),
+			Available:     available, UnavailableReason: reason,
+		})
+	}
+
 	providers := make([]service.ZoneRouteProvider, 0, len(rows))
 	for _, row := range rows {
-		providers = append(providers, zoneProviderFromRow(row))
+		provider := zoneProviderFromRow(row)
+		options := optionsByRoute[row.RouteID]
+		intracity := strings.EqualFold(row.FromState, row.ToState) && strings.EqualFold(row.FromLga, row.ToLga)
+		for i := range options {
+			if options[i].Speed == "instant" && !intracity {
+				options[i].Available = false
+				if options[i].UnavailableReason == "" {
+					options[i].UnavailableReason = "Same-city only"
+				}
+			}
+		}
+		provider.ServiceOptions = options
+		providers = append(providers, provider)
 	}
 
 	expiresAt := time.Now().Add(service.MarketplaceQuoteExpiry)
@@ -656,7 +866,7 @@ func zoneProviderFromRow(row db.ListMarketplaceZoneRoutesForLaneRow) service.Zon
 		row.ToZoneID.String(), row.ToZoneName, row.ToState, row.ToLga,
 		row.PriceMinor, row.IncludedWeightKg, row.AdditionalWeightFeeMinor,
 		row.PickupAvailable, row.DropoffAvailable, row.EstimatedPickupHours, row.EstimatedDeliveryHours,
-		row.AcceptedItemCategories, row.ProhibitedItemCategories, row.ProviderRating,
+		row.AcceptedItemCategories, row.ProhibitedItemCategories, row.ProviderRating, row.ProviderResponseMinutes,
 		derefString(row.DropoffBranchName), derefString(row.DropoffBranchAddress),
 	)
 }
@@ -666,7 +876,7 @@ func zoneRouteProvider(
 	publicDescription *string, routeID, fromZoneID, fromZoneName, fromState, fromLGA, toZoneID, toZoneName, toState, toLGA string,
 	priceMinor int64, includedWeight pgtype.Numeric, additionalFeeMinor int64,
 	pickupAvailable, dropoffAvailable bool, pickupHours, deliveryHours pgtype.Numeric,
-	acceptedCategories, prohibitedCategories []string, providerRating float64,
+	acceptedCategories, prohibitedCategories []string, providerRating, providerResponseMinutes float64,
 	dropoffBranchName, dropoffBranchAddress string,
 ) service.ZoneRouteProvider {
 	description := ""
@@ -696,13 +906,14 @@ func zoneRouteProvider(
 			IncludedWeightKg:         numericToFloat64(includedWeight),
 			AdditionalWeightFeeMinor: additionalFeeMinor,
 		},
-		PickupAvailable:        pickupAvailable,
-		DropoffAvailable:       dropoffAvailable,
-		EstimatedPickupHours:   numericPointer(pickupHours),
-		EstimatedDeliveryHours: numericPointer(deliveryHours),
-		AcceptedCategories:     acceptedCategories,
-		ProhibitedCategories:   prohibitedCategories,
-		ProviderRating:         providerRating,
+		PickupAvailable:         pickupAvailable,
+		DropoffAvailable:        dropoffAvailable,
+		EstimatedPickupHours:    numericPointer(pickupHours),
+		EstimatedDeliveryHours:  numericPointer(deliveryHours),
+		AcceptedCategories:      acceptedCategories,
+		ProhibitedCategories:    prohibitedCategories,
+		ProviderRating:          providerRating,
+		ProviderResponseMinutes: providerResponseMinutes,
 	}
 }
 
@@ -837,6 +1048,28 @@ func derefString(value *string) string {
 		return ""
 	}
 	return *value
+}
+
+// serviceOptionAvailability hides options that no longer make sense today.
+// A passed cutoff greys the option out and the reason is shown to the shipper.
+func serviceOptionAvailability(option db.RouteServiceOption, now time.Time) (bool, string) {
+	if option.Status != "active" {
+		return false, "Not offered"
+	}
+	cutoff := derefString(option.CutoffTime)
+	if cutoff == "" {
+		return true, ""
+	}
+	cutoffTime, err := time.Parse("15:04", cutoff)
+	if err != nil {
+		return true, ""
+	}
+	cutoffMinutes := cutoffTime.Hour()*60 + cutoffTime.Minute()
+	nowMinutes := now.Hour()*60 + now.Minute()
+	if nowMinutes > cutoffMinutes {
+		return false, "Cutoff passed at " + cutoff
+	}
+	return true, ""
 }
 
 func mustUUID(value string) uuid.UUID {

@@ -55,6 +55,22 @@ export interface MarketplaceCoverageProvider {
   estimated_delivery_hours: number | null
 }
 
+export interface MarketplaceCoverageSuggestion {
+  id: string
+  name: string
+  slug: string
+  logo_url: string
+  booking_slug: string
+  provider_rating: number
+  pickup_available: boolean
+  dropoff_available: boolean
+  origin_zones: string[]
+  destination_zones: string[]
+  price_min_minor: number
+  price_max_minor: number
+  price_currency: string
+}
+
 export interface MarketplaceRouteCoverage {
   route: {
     origin_state: string
@@ -63,10 +79,24 @@ export interface MarketplaceRouteCoverage {
     destination_city: string
   }
   providers: MarketplaceCoverageProvider[]
+  suggested_providers?: MarketplaceCoverageSuggestion[]
   meta: {
     provider_count: number
     route_count: number
+    suggestion_count?: number
   }
+}
+
+export interface MarketplaceServiceOption {
+  id: string
+  speed: 'instant' | 'same_day' | 'standard'
+  label: string
+  price_minor: number
+  total_price_minor: number
+  delivery_hours?: number
+  cutoff_time?: string
+  available: boolean
+  unavailable_reason?: string
 }
 
 export interface MarketplaceQuote {
@@ -77,7 +107,9 @@ export interface MarketplaceQuote {
   provider_slug: string
   booking_slug?: string
   provider_rating: number
+  provider_response_minutes?: number
   service_mode?: 'pickup' | 'dropoff'
+  service_options: MarketplaceServiceOption[]
   service_key: 'zone_route'
   service_name: string
   origin_state: string

@@ -46,6 +46,11 @@ FROM deliveries d
 LEFT JOIN driver_profiles driver ON driver.id = d.assigned_driver_id
 WHERE d.company_id = $1 AND d.id = $2;
 
+-- name: SetDeliverySavedRoute :exec
+UPDATE deliveries
+SET saved_route_id = sqlc.arg(saved_route_id), updated_at = now()
+WHERE company_id = sqlc.arg(company_id) AND id = sqlc.arg(id);
+
 -- name: AcceptBookingRequest :one
 UPDATE deliveries
 SET request_status = 'accepted', status = 'created', accepted_at = now(),

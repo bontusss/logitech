@@ -309,6 +309,20 @@ async function acceptQuote(booking: CustomerBooking) {
   }
 }
 
+function receiverWhatsAppNumber(raw: string) {
+  let digits = (raw || '').replace(/[^\d]/g, '')
+  if (digits.length === 11 && digits.startsWith('0')) digits = `234${digits.slice(1)}`
+  return digits
+}
+
+function whatsappCodeLink(booking: CustomerBooking) {
+  if (!booking.delivery_code) return '#'
+  const tracking = booking.tracking_url ? ` Tracking link: ${booking.tracking_url}` : ''
+  const message = `Hello ${booking.receiver_name}, your package from ${booking.provider_name} is on the way. `
+    + `Delivery code: ${booking.delivery_code}. Give this code to the rider only when you receive the package.${tracking}`
+  return `https://wa.me/${receiverWhatsAppNumber(booking.receiver_phone)}?text=${encodeURIComponent(message)}`
+}
+
 async function rejectQuote(booking: CustomerBooking) {
   const approved = await confirm({
     title: 'Reject this quote?',
@@ -426,7 +440,21 @@ async function rejectQuote(booking: CustomerBooking) {
                   <span class="size-1.5 rounded-full" :class="stateFor(booking).dot" />
                   {{ stateFor(booking).label }}
                 </span>
-                <span v-if="booking.tracking_code" class="font-mono text-[9.5px] text-ink-900/35">{{ booking.tracking_code }}</span>
+                <a
+                  v-if="booking.tracking_url"
+                  :href="booking.tracking_url"
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex items-center gap-1 text-[9.5px] font-semibold text-brand-700 hover:text-brand-600"
+                >
+                  Tracking link <ArrowRight :size="10" />
+                </a>
+                <span
+                  v-if="booking.delivery_code"
+                  class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[9.5px] font-semibold tracking-[0.12em] text-emerald-800"
+                >
+                  Code {{ booking.delivery_code }}
+                </span>
               </div>
               <p class="mt-1.5 truncate text-[11.5px] text-ink-900/60">
                 {{ booking.pickup_address }} <span class="px-1 text-brand-500">→</span> {{ booking.dropoff_address }}
@@ -492,7 +520,16 @@ async function rejectQuote(booking: CustomerBooking) {
                   {{ stateFor(selected).label }}
                 </span>
               </div>
-              <p class="mt-1 font-mono text-[10.5px] text-ink-900/45">{{ selected.tracking_code || selected.id }}</p>
+              <a
+                v-if="selected.tracking_url"
+                :href="selected.tracking_url"
+                target="_blank"
+                rel="noopener"
+                class="mt-1 inline-flex max-w-full items-center gap-1 truncate font-mono text-[10.5px] font-semibold text-brand-700 hover:text-brand-600"
+              >
+                {{ selected.tracking_url }} <ArrowRight :size="10" class="shrink-0" />
+              </a>
+              <p v-else class="mt-1 font-mono text-[10.5px] text-ink-900/45">{{ selected.id }}</p>
             </div>
             <button type="button" class="text-ink-900/35 hover:text-ink-900" aria-label="Close details" @click="closeBooking">
               <X :size="18" />
@@ -530,6 +567,33 @@ async function rejectQuote(booking: CustomerBooking) {
                 >
                   Reject
                 </button>
+              </div>
+            </section>
+
+            <section
+              v-if="selected.delivery_code && !selected.delivery_verified_at && selected.status !== 'delivered'"
+              class="mb-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
+            >
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p class="text-[9.5px] font-semibold tracking-[0.14em] text-emerald-800 uppercase">Delivery code</p>
+                  <p class="mt-1 font-mono text-[24px] leading-none font-bold tracking-[0.25em] text-emerald-900">{{ selected.delivery_code }}</p>
+                  <p class="mt-1.5 max-w-md text-[10.5px] leading-relaxed text-emerald-900/65">
+                    The receiver shows this code to the rider at handover. Do not share it before the package reaches them.
+                  </p>
+                </div>
+                <a
+                  :href="whatsappCodeLink(selected)"
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#1ebe5a]"
+                >
+                  <svg viewBox="0 0 24 24" class="size-3.5 fill-current" aria-hidden="true">
+                    <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.48-.5-.67-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.87 1.21 3.07.15.2 2.09 3.2 5.07 4.48.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.96L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.24 8.23z"/>
+                  </svg>
+                  Send to receiver
+                </a>
               </div>
             </section>
 

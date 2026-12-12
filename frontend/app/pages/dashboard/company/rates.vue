@@ -65,6 +65,22 @@ interface ZoneRoute {
   dropoff_branch_id: string | null
   dropoff_branch_name: string | null
   dropoff_branch_address: string | null
+  max_weight_kg: number | null
+  max_length_cm: number | null
+  max_width_cm: number | null
+  max_height_cm: number | null
+  restricted_items: string[]
+  capacity_per_day: number
+  service_options: RouteServiceOption[]
+  status: 'active' | 'inactive'
+}
+
+interface RouteServiceOption {
+  id: string
+  speed: 'instant' | 'same_day' | 'standard'
+  price_minor: number
+  delivery_hours: number | null
+  cutoff_time: string | null
   status: 'active' | 'inactive'
 }
 
@@ -102,6 +118,18 @@ const routeForm = reactive({
   deliveryHours: '' as string | number,
   branchId: '',
   status: 'active' as 'active' | 'inactive',
+  sameDayEnabled: false,
+  sameDaySurcharge: '',
+  sameDayHours: '' as string | number,
+  sameDayCutoff: '',
+  instantEnabled: false,
+  instantSurcharge: '',
+  instantHours: '' as string | number,
+  instantCutoff: '',
+  standardCutoff: '',
+  maxWeight: '' as string | number,
+  capacity: '' as string | number,
+  restricted: '',
 })
 
 const canCreate = computed(() => can('rates.create'))
@@ -126,6 +154,16 @@ const areaSuggestions = computed(() =>
     .filter((zone) => zone.parent_id === zoneForm.geoZoneId)
     .sort((a, b) => a.name.localeCompare(b.name)),
 )
+
+function zoneById(id: string) {
+  return zones.value.find((zone) => zone.id === id)
+}
+const isIntracity = computed(() => {
+  const from = zoneById(routeForm.from)
+  const to = zoneById(routeForm.to)
+  if (!from || !to) return false
+  return from.state.toLowerCase() === to.state.toLowerCase() && from.lga.toLowerCase() === to.lga.toLowerCase()
+})
 
 const labelClass = 'mb-1.5 block text-[11px] font-semibold text-ink-900/60'
 const fieldClass =
@@ -407,6 +445,13 @@ async function importRoute(row: ImportRow, problems: string[]): Promise<'created
       dropoff_branch_id: branchId,
       dropoff_branch_name: null,
       dropoff_branch_address: null,
+      max_weight_kg: null,
+      max_length_cm: null,
+      max_width_cm: null,
+      max_height_cm: null,
+      restricted_items: [],
+      capacity_per_day: 0,
+      service_options: [],
       status: status as 'active' | 'inactive',
     },
   ]
@@ -689,6 +734,18 @@ function resetRouteForm() {
     deliveryHours: '',
     branchId: '',
     status: 'active',
+    sameDayEnabled: false,
+    sameDaySurcharge: '',
+    sameDayHours: '',
+    sameDayCutoff: '',
+    instantEnabled: false,
+    instantSurcharge: '',
+    instantHours: '',
+    instantCutoff: '',
+    standardCutoff: '',
+    maxWeight: '',
+    capacity: '',
+    restricted: '',
   })
 }
 
@@ -706,6 +763,22 @@ function editRoute(route: ZoneRoute) {
     deliveryHours: route.estimated_delivery_hours ? String(route.estimated_delivery_hours) : '',
     branchId: route.dropoff_branch_id ?? '',
     status: route.status,
+    sameDayEnabled: route.service_options.some((option) => option.speed === 'same_day'),
+    sameDaySurcharge: minorToNaira(
+      (route.service_options.find((option) => option.speed === 'same_day')?.price_minor ?? route.price_minor) - route.price_minor,
+    ),
+    sameDayHours: route.service_options.find((option) => option.speed === 'same_day')?.delivery_hours ?? '',
+    sameDayCutoff: route.service_options.find((option) => option.speed === 'same_day')?.cutoff_time ?? '',
+    instantEnabled: route.service_options.some((option) => option.speed === 'instant'),
+    instantSurcharge: minorToNaira(
+      (route.service_options.find((option) => option.speed === 'instant')?.price_minor ?? route.price_minor) - route.price_minor,
+    ),
+    instantHours: route.service_options.find((option) => option.speed === 'instant')?.delivery_hours ?? '',
+    instantCutoff: route.service_options.find((option) => option.speed === 'instant')?.cutoff_time ?? '',
+    standardCutoff: route.service_options.find((option) => option.speed === 'standard')?.cutoff_time ?? '',
+    maxWeight: route.max_weight_kg ?? '',
+    capacity: route.capacity_per_day || '',
+    restricted: (route.restricted_items ?? []).join(', '),
   })
   notice.value = ''
   error.value = ''
@@ -727,10 +800,45 @@ async function saveRoute() {
     error.value = 'Enter a valid route price, included weight and additional weight fee.'
     return
   }
-  if (!routeForm.pickupAvailable && !routeForm.dropoffAvailable) {
+    if (!routeForm.pickupAvailable && !routeForm.dropoffAvailable) {
     error.value = 'Enable pickup, drop-off, or both for this route.'
     return
   }
+  const sameDaySurcharge = nairaToMinor(routeForm.sameDaySurcharge || 0)
+  const instantSurcharge = nairaToMinor(routeForm.instantSurcharge || 0)
+  if (sameDaySurcharge === null || instantSurcharge === null || (routeForm.instantEnabled && !isIntracity.value)) {
+    error.value = routeForm.instantEnabled && !isIntracity.value
+      ? 'Instant is only available when both zones are in the same city.'
+      : 'Enter valid surcharges for the faster options.'
+    return
+  }
+  const serviceOptions = [{
+    speed: 'standard',
+    price_minor: price,
+    delivery_hours: deliveryHours,
+    cutoff_time: routeForm.standardCutoff.trim() || null,
+    status: 'active',
+  }]
+  if (routeForm.sameDayEnabled) {
+    serviceOptions.push({
+      speed: 'same_day',
+      price_minor: price + sameDaySurcharge,
+      delivery_hours: routeForm.sameDayHours === '' ? null : Number(routeForm.sameDayHours),
+      cutoff_time: routeForm.sameDayCutoff.trim() || null,
+      status: 'active',
+    })
+  }
+  if (routeForm.instantEnabled && isIntracity.value) {
+    serviceOptions.push({
+      speed: 'instant',
+      price_minor: price + instantSurcharge,
+      delivery_hours: routeForm.instantHours === '' ? null : Number(routeForm.instantHours),
+      cutoff_time: routeForm.instantCutoff.trim() || null,
+      status: 'active',
+    })
+  }
+  const maxWeight = routeForm.maxWeight === '' ? null : Number(routeForm.maxWeight)
+  const capacity = routeForm.capacity === '' ? 0 : Math.round(Number(routeForm.capacity))
   if (
     (pickupHours !== null && (!Number.isFinite(pickupHours) || pickupHours < 0)) ||
     (deliveryHours !== null && (!Number.isFinite(deliveryHours) || deliveryHours < 0))
@@ -752,6 +860,10 @@ async function saveRoute() {
       estimated_delivery_hours: deliveryHours,
       dropoff_branch_id: routeForm.branchId || null,
       status: routeForm.status,
+      max_weight_kg: maxWeight,
+      capacity_per_day: capacity,
+      restricted_items: routeForm.restricted.split(',').map((item) => item.trim()).filter(Boolean),
+      service_options: serviceOptions,
     }
     if (routeForm.id) {
       await api(`/companies/me/zone-routes/${routeForm.id}`, { method: 'PUT', body })
@@ -1027,6 +1139,90 @@ onMounted(load)
           These windows power the “pickup soonest” and “fastest delivery” sorts. Leave blank if you do not want to promise one.
         </p>
 
+        <div class="mt-3 rounded-xl border border-ink-900/8 bg-canvas/50 p-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[11.5px] font-semibold text-ink-900">Service options</p>
+              <p class="text-[10px] leading-snug text-ink-900/45">Standard uses the base price. Faster options add a surcharge.</p>
+            </div>
+            <span v-if="!isIntracity" class="rounded-full bg-ink-900/5 px-2 py-0.5 text-[9px] font-semibold text-ink-900/50">Instant is same-city only</span>
+          </div>
+
+          <div class="mt-2.5 grid gap-2 sm:grid-cols-2">
+            <label>
+              <span :class="labelClass">Standard cutoff (optional)</span>
+              <input v-model="routeForm.standardCutoff" :class="fieldClass" type="time" />
+            </label>
+            <p class="self-end pb-2.5 text-[10.5px] text-ink-900/50">Standard price: {{ routeForm.basePrice ? `₦${routeForm.basePrice}` : 'base price' }}</p>
+          </div>
+
+          <div class="mt-2.5 rounded-lg border border-ink-900/8 bg-white p-2.5">
+            <label class="flex cursor-pointer items-start gap-2">
+              <input v-model="routeForm.sameDayEnabled" type="checkbox" class="mt-0.5 size-3.5 accent-accent-500" />
+              <span>
+                <span class="block text-[11px] font-semibold text-ink-900">Same-day</span>
+                <span class="block text-[10px] leading-snug text-ink-900/45">Faster than standard, for parcels that must move today.</span>
+              </span>
+            </label>
+            <div v-if="routeForm.sameDayEnabled" class="mt-2 grid gap-2 sm:grid-cols-3">
+              <label>
+                <span :class="labelClass">Surcharge (₦)</span>
+                <input v-model="routeForm.sameDaySurcharge" :class="fieldClass" type="number" min="0" step="0.01" placeholder="500" />
+              </label>
+              <label>
+                <span :class="labelClass">Delivery (hours)</span>
+                <input v-model="routeForm.sameDayHours" :class="fieldClass" type="number" min="0" max="2160" step="0.5" placeholder="e.g. 12" />
+              </label>
+              <label>
+                <span :class="labelClass">Booking cutoff</span>
+                <input v-model="routeForm.sameDayCutoff" :class="fieldClass" type="time" />
+              </label>
+            </div>
+          </div>
+
+          <div v-if="isIntracity" class="mt-2 rounded-lg border border-ink-900/8 bg-white p-2.5">
+            <label class="flex cursor-pointer items-start gap-2">
+              <input v-model="routeForm.instantEnabled" type="checkbox" class="mt-0.5 size-3.5 accent-accent-500" />
+              <span>
+                <span class="block text-[11px] font-semibold text-ink-900">Instant</span>
+                <span class="block text-[10px] leading-snug text-ink-900/45">Same-city delivery within hours.</span>
+              </span>
+            </label>
+            <div v-if="routeForm.instantEnabled" class="mt-2 grid gap-2 sm:grid-cols-3">
+              <label>
+                <span :class="labelClass">Surcharge (₦)</span>
+                <input v-model="routeForm.instantSurcharge" :class="fieldClass" type="number" min="0" step="0.01" placeholder="1000" />
+              </label>
+              <label>
+                <span :class="labelClass">Delivery (hours)</span>
+                <input v-model="routeForm.instantHours" :class="fieldClass" type="number" min="0" max="24" step="0.5" placeholder="e.g. 3" />
+              </label>
+              <label>
+                <span :class="labelClass">Booking cutoff</span>
+                <input v-model="routeForm.instantCutoff" :class="fieldClass" type="time" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-2.5 grid gap-2.5 sm:grid-cols-3">
+          <label>
+            <span :class="labelClass">Max package weight (kg)</span>
+            <input v-model="routeForm.maxWeight" :class="fieldClass" type="number" min="0" max="500" step="0.1" placeholder="No limit" />
+          </label>
+          <label>
+            <span :class="labelClass">Bookings per day</span>
+            <input v-model="routeForm.capacity" :class="fieldClass" type="number" min="0" step="1" placeholder="No limit" />
+          </label>
+          <label>
+            <span :class="labelClass">Restricted items</span>
+            <input v-model="routeForm.restricted" :class="fieldClass" type="text" placeholder="e.g. food, jewelry" />
+          </label>
+        </div>
+        <p class="mt-1 text-[10px] leading-relaxed text-ink-900/40">
+          Leave weight or bookings per day at zero for no limit. Restricted items use the package categories, separated by commas.
+        </p>
+
         <label v-if="branches.length" class="mt-2.5 block">
           <span :class="labelClass">Drop-off branch (optional)</span>
           <select v-model="routeForm.branchId" :class="fieldClass">
@@ -1100,6 +1296,16 @@ onMounted(load)
                 </p>
                 <p v-if="route.estimated_pickup_hours || route.estimated_delivery_hours" class="mt-0.5 text-[9.5px] text-ink-900/40">
                   {{ [hoursLabel(route.estimated_pickup_hours) && `${hoursLabel(route.estimated_pickup_hours)} pickup`, hoursLabel(route.estimated_delivery_hours) && `${hoursLabel(route.estimated_delivery_hours)} delivery`].filter(Boolean).join(' · ') }}
+                </p>
+                <p v-if="route.service_options?.length" class="mt-1 flex flex-wrap gap-1 text-[9.5px] font-semibold">
+                  <span v-for="option in route.service_options" :key="option.id" class="rounded-full bg-ink-900/5 px-1.5 py-0.5 text-ink-900/60">
+                    {{ option.speed.replace('_', '-') }} {{ formatMinor(option.price_minor) }}
+                    <template v-if="option.cutoff_time"> · by {{ option.cutoff_time }}</template>
+                  </span>
+                </p>
+                <p v-if="route.capacity_per_day || route.max_weight_kg" class="mt-0.5 text-[9.5px] text-ink-900/40">
+                  <template v-if="route.max_weight_kg">Up to {{ route.max_weight_kg }} kg</template>
+                  <template v-if="route.capacity_per_day"> · {{ route.capacity_per_day }}/day</template>
                 </p>
               </td>
               <td class="px-4 py-3 font-semibold tabular-nums">{{ formatMinor(route.price_minor) }}</td>

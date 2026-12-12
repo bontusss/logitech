@@ -17,6 +17,7 @@ const routePreview = ref<MarketplaceRoutePreview | null>(null)
 const coverage = ref<MarketplaceRouteCoverage | null>(null)
 const coverageLoading = ref(false)
 const coverageError = ref('')
+const coverageWeight = ref<number | null>(null)
 let requestId = 0
 let routeRequestId = 0
 
@@ -26,6 +27,31 @@ const searchStage = computed<'intro' | 'route' | 'results'>(() => {
   return 'intro'
 })
 
+function coverageUrl(route: MarketplaceRoutePreview) {
+  const params = new URLSearchParams({
+    service_mode: route.service_mode,
+    origin_zone_id: route.origin_zone_id,
+    destination_zone_id: route.destination_zone_id,
+  })
+  if (coverageWeight.value) params.set('weight_kg', String(coverageWeight.value))
+  return `/public/marketplace/coverage?${params.toString()}`
+}
+
+function handleWeight(weight: number) {
+  if (coverageWeight.value === weight) return
+  coverageWeight.value = weight
+  const route = routePreview.value
+  if (!route) return
+  const currentRequest = ++routeRequestId
+  api<MarketplaceRouteCoverage>(coverageUrl(route))
+    .then((response) => {
+      if (currentRequest === routeRequestId) coverage.value = response
+    })
+    .catch(() => {
+      // A background price refresh must not replace prices already on screen.
+    })
+}
+
 async function loadCoverage(route: MarketplaceRoutePreview) {
   const currentRequest = ++routeRequestId
   coverageLoading.value = true
@@ -34,14 +60,7 @@ async function loadCoverage(route: MarketplaceRoutePreview) {
   searchResponse.value = null
   searchError.value = ''
   try {
-    const params = new URLSearchParams({
-      service_mode: route.service_mode,
-      origin_zone_id: route.origin_zone_id,
-      destination_zone_id: route.destination_zone_id,
-    })
-    const response = await api<MarketplaceRouteCoverage>(
-      `/public/marketplace/coverage?${params.toString()}`,
-    )
+    const response = await api<MarketplaceRouteCoverage>(coverageUrl(route))
     if (currentRequest === routeRequestId) coverage.value = response
   } catch (error: unknown) {
     if (currentRequest === routeRequestId) {
@@ -130,6 +149,7 @@ async function runSearch(payload: MarketplaceSearchPayload) {
         <ShippingRateSearch
           :loading="searchLoading"
           @route="handleRoute"
+          @weight="handleWeight"
           @search="runSearch"
         />
         <div>

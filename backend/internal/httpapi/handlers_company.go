@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	db "github.com/bol-platform/backend/internal/db/sqlc"
+	"github.com/bol-platform/backend/internal/mailer"
 	"github.com/bol-platform/backend/internal/service"
 	"github.com/bol-platform/backend/internal/turnstile"
 )
@@ -527,6 +528,24 @@ func (a *API) submitVerification(c *gin.Context) {
 	}
 	if err := a.svc.Mailer.CompleteProviderOnboarding(c.Request.Context(), owner.Email); err != nil {
 		a.log.Error("could not end provider onboarding reminders", "company_id", tenant.CompanyID, "error", err)
+	}
+	// Alert the platform team once, when the company first enters review, so a
+	// repeated submit does not send duplicate review requests.
+	if company.Status != "under_review" {
+		if err := a.svc.Mailer.SendCompanyReviewRequest(c.Request.Context(), mailer.CompanyReviewEmail{
+			CompanyName:     updated.Name,
+			OwnerName:       owner.FullName,
+			OwnerEmail:      owner.Email,
+			BusinessEmail:   updated.BusinessEmail,
+			Phone:           updated.Phone,
+			City:            deref(updated.City),
+			State:           deref(updated.State),
+			Address:         deref(updated.Address),
+			CacBusinessName: deref(updated.CacBusinessName),
+			ReviewURL:       strings.TrimRight(a.cfg.AppURL, "/") + "/admin/businesses",
+		}); err != nil {
+			a.log.Error("could not notify admins about company review", "company_id", tenant.CompanyID, "error", err)
+		}
 	}
 
 	a.svc.Audit(c.Request.Context(), service.AuditEntry{

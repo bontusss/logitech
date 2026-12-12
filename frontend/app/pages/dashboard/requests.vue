@@ -36,6 +36,7 @@ interface RequestItem {
   request_status: 'pending' | 'revised' | 'awaiting_payment' | 'confirmed' | 'accepted' | 'declined' | 'expired' | 'cancelled'
   payment_deadline?: string | null
   provider_response_deadline?: string | null
+  saved_route_id?: string | null
 }
 interface Driver { id: string; full_name: string; phone: string; vehicle_plate: string; status: 'active' | 'suspended' | 'inactive' }
 
@@ -54,6 +55,8 @@ const selectedDriver = ref('')
 const acceptedPrice = ref('')
 const paymentSavingId = ref('')
 const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer' | 'paystack'>>({})
+const saveRouteOnAccept = ref(true)
+const savingRouteId = ref('')
 const currency = computed(() => detail.value?.settings.currency || 'NGN')
 
 onMounted(async () => { await load(); await Promise.all([fetchRequests(), fetchDrivers()]) })
@@ -133,7 +136,17 @@ async function acceptRequest(){
   error.value=''
   try{
     await api(`/companies/me/requests/${accepting.value.id}/accept`,{method:'POST',body:{delivery_price_minor:minor}})
-    acceptOpen.value=false;notify('Request accepted. The customer has been asked to pay.');await fetchRequests();filter.value='paying'
+    if (saveRouteOnAccept.value) {
+      try {
+        await api(`/companies/me/requests/${accepting.value.id}/save-route`, { method: 'POST' })
+        notify('Request accepted. Price saved as a confirmed route for this lane.')
+      } catch {
+        notify('Request accepted. The lane could not be saved as a route yet.')
+      }
+    } else {
+      notify('Request accepted. The customer has been asked to pay.')
+    }
+    acceptOpen.value=false;await fetchRequests();filter.value='paying'
   }catch(err){error.value=apiErrorMessage(err,'Could not accept this request.')}
   finally{saving.value=false}
 }
@@ -148,6 +161,17 @@ async function quoteRequest(){
     acceptOpen.value=false;notify('Revised quote sent to the customer.');await fetchRequests();filter.value='paying'
   }catch(err){error.value=apiErrorMessage(err,'Could not send this quote.')}
   finally{saving.value=false}
+}
+
+async function saveRoute(request:RequestItem){
+  savingRouteId.value=request.id
+  error.value=''
+  try{
+    await api(`/companies/me/requests/${request.id}/save-route`,{method:'POST'})
+    notify('Saved. This lane now has a confirmed price for future bookings.')
+    await fetchRequests()
+  }catch(err){error.value=apiErrorMessage(err,'Could not save this lane as a route.')}
+  finally{savingRouteId.value=''}
 }
 
 async function declineRequest(request:RequestItem){
@@ -356,20 +380,42 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                 <Check :size="12" /> Accept
               </button>
             </div>
-            <span
-              v-else-if="['awaiting_payment', 'revised'].includes(request.request_status)"
-              class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10.5px] font-semibold text-amber-700"
-            >
-              Waiting for customer payment
-            </span>
-            <button
-              v-else-if="['confirmed', 'accepted'].includes(request.request_status)"
-              type="button"
-              class="rounded-lg border border-brand-200 bg-brand-50/60 px-3 py-2 text-[10.5px] font-semibold text-brand-700 transition hover:bg-brand-50"
-              @click="openDelivery(request.id)"
-            >
-              View delivery
-            </button>
+            <div v-else-if="['awaiting_payment', 'revised'].includes(request.request_status)" class="flex flex-wrap gap-2">
+              <span class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10.5px] font-semibold text-amber-700">
+                Waiting for customer payment
+              </span>
+              <button
+                v-if="!request.saved_route_id"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-[10.5px] font-semibold text-accent-700 transition hover:bg-accent-100 disabled:opacity-50"
+                :disabled="savingRouteId === request.id"
+                @click="saveRoute(request)"
+              >
+                <Loader2 v-if="savingRouteId === request.id" :size="11" class="animate-spin" />
+                <Sparkles v-else :size="11" />
+                Save route
+              </button>
+            </div>
+            <div v-else-if="['confirmed', 'accepted'].includes(request.request_status)" class="flex gap-2">
+              <button
+                v-if="!request.saved_route_id"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg border border-accent-200 bg-accent-50 px-3 py-2 text-[10.5px] font-semibold text-accent-700 transition hover:bg-accent-100 disabled:opacity-50"
+                :disabled="savingRouteId === request.id"
+                @click="saveRoute(request)"
+              >
+                <Loader2 v-if="savingRouteId === request.id" :size="11" class="animate-spin" />
+                <Sparkles v-else :size="11" />
+                Save route
+              </button>
+              <button
+                type="button"
+                class="rounded-lg border border-brand-200 bg-brand-50/60 px-3 py-2 text-[10.5px] font-semibold text-brand-700 transition hover:bg-brand-50"
+                @click="openDelivery(request.id)"
+              >
+                View delivery
+              </button>
+            </div>
           </div>
         </article>
       </div>
@@ -420,6 +466,13 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
             </span>
             <span class="mt-1.5 block text-[10px] leading-relaxed text-ink-900/45">
               This price is saved as the final confirmed amount when you accept. The customer sees it on their booking and receipt.
+            </span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-2 rounded-lg border border-accent-200 bg-accent-50/60 px-3 py-2.5 dark:bg-accent-400/5">
+            <input v-model="saveRouteOnAccept" type="checkbox" class="mt-0.5 size-3.5 accent-current" />
+            <span class="text-[10.5px] leading-relaxed text-ink-900/60">
+              <span class="font-semibold text-ink-900/80">Save this lane as a route</span>
+              — the same trip is priced exactly next time, so no quote request is needed.
             </span>
           </label>
           <p class="rounded-lg bg-canvas px-3 py-2.5 text-[10.5px] leading-relaxed text-ink-900/50">

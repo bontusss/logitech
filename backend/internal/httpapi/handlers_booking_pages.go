@@ -2,11 +2,11 @@ package httpapi
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -399,10 +399,23 @@ func (a *API) publicBookingZoneRoutes(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
+	options, err := a.svc.Q.ListCompanyRouteServiceOptions(c.Request.Context(), page.CompanyID)
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+	byRoute := make(map[uuid.UUID][]gin.H)
+	for _, option := range options {
+		byRoute[option.RouteID] = append(byRoute[option.RouteID], gin.H{
+			"id": option.ID, "speed": option.Speed, "price_minor": option.PriceMinor,
+			"delivery_hours": numericPointer(option.DeliveryHours), "cutoff_time": option.CutoffTime,
+			"status": option.Status,
+		})
+	}
 	items := make([]gin.H, 0, len(routes))
 	for _, route := range routes {
 		items = append(items, gin.H{
-			"id": route.ID, "price_minor": route.PriceMinor,
+			"id": route.ID, "price_minor": route.PriceMinor, "service_options": byRoute[route.ID],
 			"included_weight_kg":          numericToFloat64(route.IncludedWeightKg),
 			"additional_weight_fee_minor": route.AdditionalWeightFeeMinor,
 			"pickup_available":            route.PickupAvailable,
@@ -455,7 +468,10 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		SelectedZoneRouteID    *string  `json:"selected_zone_route_id"`
 		OriginZoneID           string   `json:"origin_zone_id"`
 		DestinationZoneID      string   `json:"destination_zone_id"`
-		DeliverySpeed          string   `json:"delivery_speed" binding:"omitempty,oneof=standard express same_day"`
+		OriginGeoZoneID        string   `json:"origin_geo_zone_id" binding:"omitempty,uuid"`
+		DestinationGeoZoneID   string   `json:"destination_geo_zone_id" binding:"omitempty,uuid"`
+		DeliverySpeed          string   `json:"delivery_speed" binding:"omitempty,oneof=instant standard express same_day"`
+		ServiceMode            string   `json:"service_mode" binding:"omitempty,oneof=pickup dropoff"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_booking", "Check the package, route and contact details.")
@@ -473,6 +489,10 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	}
 
 	var routeID *uuid.UUID
+	// The geo zone ids are kept so the provider can save this exact lane as a
+	// confirmed-price route after quoting it.
+	originGeoZoneID := optionalUUID(req.OriginGeoZoneID)
+	destinationGeoZoneID := optionalUUID(req.DestinationGeoZoneID)
 	deliverySpeed := strings.TrimSpace(req.DeliverySpeed)
 	if deliverySpeed == "" {
 		deliverySpeed = "standard"
@@ -480,6 +500,19 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	deliveryPriceMinor := int64(0)
 	distanceKM := float64(0)
 	priceIsEstimate := true
+	serviceMode := strings.TrimSpace(req.ServiceMode)
+	if serviceMode == "" {
+		serviceMode = "pickup"
+	}
+	var (
+		serviceOptionID      *uuid.UUID
+		serviceSpeed         string
+		serviceDeliveryHours *float64
+		serviceCutoff        string
+		pickupInstructions   string
+		dropoffBranchID      *uuid.UUID
+		dropoffBranchAddress string
+	)
 	if req.SelectedZoneRouteID != nil && strings.TrimSpace(*req.SelectedZoneRouteID) != "" {
 		parsedID, parseErr := uuid.Parse(strings.TrimSpace(*req.SelectedZoneRouteID))
 		if parseErr != nil {
@@ -506,8 +539,61 @@ func (a *API) createPublicBooking(c *gin.Context) {
 			fail(c, http.StatusBadRequest, "invalid_route", "The destination zone does not match that route.")
 			return
 		}
+		if selectedRoute.MaxWeightKg.Valid && req.WeightKg > numericToFloat64(selectedRoute.MaxWeightKg) {
+			fail(c, http.StatusUnprocessableEntity, "parcel_too_large", "This package is heavier than the route allows.")
+			return
+		}
+		for _, restricted := range selectedRoute.RestrictedItems {
+			if strings.EqualFold(strings.TrimSpace(restricted), strings.TrimSpace(req.PackageCategory)) {
+				fail(c, http.StatusUnprocessableEntity, "item_restricted", "This route does not accept that item type.")
+				return
+			}
+		}
+		if selectedRoute.CapacityPerDay > 0 {
+			booked, countErr := a.svc.Q.CountRouteBookingsToday(c.Request.Context(), db.CountRouteBookingsTodayParams{
+				CompanyID: page.CompanyID, RouteID: &parsedID,
+			})
+			if countErr == nil && booked >= int64(selectedRoute.CapacityPerDay) {
+				fail(c, http.StatusConflict, "daily_capacity_full", "This route has reached its capacity for today. Try again tomorrow.")
+				return
+			}
+		}
+		basePrice := selectedRoute.PriceMinor
+		option, optionErr := a.svc.Q.GetRouteServiceOptionBySpeed(c.Request.Context(), db.GetRouteServiceOptionBySpeedParams{
+			RouteID: parsedID, Speed: deliverySpeed,
+		})
+		switch {
+		case optionErr == nil:
+			location, locErr := time.LoadLocation(a.cfg.BusinessTimezone)
+			if locErr != nil {
+				location = time.UTC
+			}
+			available, reason := serviceOptionAvailability(option, time.Now().In(location))
+			if !available {
+				fail(c, http.StatusUnprocessableEntity, "service_option_unavailable", "That speed is not available now: "+reason+".")
+				return
+			}
+			if option.Speed == "instant" && !strings.EqualFold(selectedRoute.FromLga, selectedRoute.ToLga) {
+				fail(c, http.StatusUnprocessableEntity, "instant_intracity_only", "Instant is only available when pickup and destination are in the same city.")
+				return
+			}
+			basePrice = option.PriceMinor
+			serviceOptionID = &option.ID
+			serviceSpeed = option.Speed
+			serviceDeliveryHours = numericPointer(option.DeliveryHours)
+			serviceCutoff = derefString(option.CutoffTime)
+		case optionErr == pgx.ErrNoRows:
+			if deliverySpeed != "standard" {
+				fail(c, http.StatusUnprocessableEntity, "service_option_unavailable", "This route does not offer that speed.")
+				return
+			}
+			serviceSpeed = "standard"
+		default:
+			a.handleServiceError(c, optionErr)
+			return
+		}
 		price, priceErr := service.CalculateZoneRoutePrice(service.ZoneRoutePricing{
-			BasePriceMinor:           selectedRoute.PriceMinor,
+			BasePriceMinor:           basePrice,
 			IncludedWeightKg:         numericToFloat64(selectedRoute.IncludedWeightKg),
 			AdditionalWeightFeeMinor: selectedRoute.AdditionalWeightFeeMinor,
 		}, req.WeightKg)
@@ -517,7 +603,21 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		}
 		deliveryPriceMinor = price.TotalMinor
 		priceIsEstimate = false
-		deliverySpeed = "standard"
+		originGeoZoneID = selectedRoute.FromGeoZoneID
+		destinationGeoZoneID = selectedRoute.ToGeoZoneID
+		if serviceMode == "dropoff" {
+			pickupInstructions = "Drop the package at the provider's terminal."
+			dropoffBranchID = selectedRoute.DropoffBranchID
+			if selectedRoute.DropoffBranchName != nil {
+				pickupInstructions = "Drop off at " + *selectedRoute.DropoffBranchName
+				if selectedRoute.DropoffBranchAddress != nil && *selectedRoute.DropoffBranchAddress != "" {
+					pickupInstructions += ", " + *selectedRoute.DropoffBranchAddress
+					dropoffBranchAddress = *selectedRoute.DropoffBranchAddress
+				}
+			}
+		} else {
+			pickupInstructions = "The provider picks the package up from the sender."
+		}
 		if strings.TrimSpace(req.PickupAddress) == "" {
 			req.PickupAddress = selectedRoute.FromZoneName + ", " + selectedRoute.FromLga + ", " + selectedRoute.FromState
 		}
@@ -652,17 +752,47 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
-	// Snapshot the listed price and start the provider response clock.
+	// Snapshot the listed price. A confirmed route goes straight to payment,
+	// while an estimated price starts the provider response clock.
+	requestStatus := "pending"
+	responseSeconds := int(a.cfg.ProviderResponseTTL.Seconds())
+	paymentSeconds := 0
+	if !delivery.PriceIsEstimate {
+		requestStatus = "awaiting_payment"
+		responseSeconds = 0
+		paymentSeconds = int(a.cfg.QuoteAcceptanceTTL.Seconds())
+	}
 	_, err = a.svc.DB.Exec(c.Request.Context(), `
 		UPDATE deliveries
 		SET original_price_minor = $2,
 		    provider_amount_minor = $2,
-		    provider_response_deadline = now() + $3::interval,
+		    request_status = $3,
+		    price_is_estimate = $4,
+		    provider_response_deadline = CASE WHEN $5::int > 0 THEN now() + ($5::int || ' seconds')::interval ELSE NULL END,
+		    payment_deadline = CASE WHEN $6::int > 0 THEN now() + ($6::int || ' seconds')::interval ELSE NULL END,
 		    payment_status = 'unpaid',
+		    origin_geo_zone_id = $7,
+		    destination_geo_zone_id = $8,
 		    updated_at = now()
-		WHERE id = $1`, delivery.ID, delivery.DeliveryPriceMinor,
-		fmt.Sprintf("%d seconds", int(a.cfg.ProviderResponseTTL.Seconds())))
+		WHERE id = $1`, delivery.ID, delivery.DeliveryPriceMinor, requestStatus, delivery.PriceIsEstimate,
+		responseSeconds, paymentSeconds, originGeoZoneID, destinationGeoZoneID)
 	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+	if _, err := a.svc.DB.Exec(c.Request.Context(), `
+		UPDATE deliveries
+		SET service_option_id = $2,
+		    service_speed = NULLIF($3, ''),
+		    service_delivery_hours = $4,
+		    service_cutoff_time = NULLIF($5, ''),
+		    service_mode = $6,
+		    pickup_instructions = NULLIF($7, ''),
+		    dropoff_branch_id = $8,
+		    dropoff_branch_address = NULLIF($9, ''),
+		    updated_at = now()
+		WHERE id = $1`, delivery.ID, serviceOptionID, serviceSpeed, serviceDeliveryHours,
+		serviceCutoff, serviceMode, pickupInstructions, dropoffBranchID, dropoffBranchAddress); err != nil {
 		a.handleServiceError(c, err)
 		return
 	}
@@ -676,14 +806,29 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		UserAgent:  c.Request.UserAgent(),
 	})
 	a.notifyBookingCreated(c.Request.Context(), customer.ID, customer.Email, stringValue(customer.Phone), customer.FullName, page.PublicName, delivery, page.Currency)
-	a.notifyProviderBookingRequest(c.Request.Context(), page.BusinessEmail, page.PublicName, delivery, page.Currency)
+	if delivery.PriceIsEstimate {
+		a.notifyProviderBookingRequest(c.Request.Context(), page.BusinessEmail, page.PublicName, delivery, page.Currency)
+	} else {
+		// The price is already final, so the customer only needs to pay.
+		a.notifyBookingEvent(c.Request.Context(), delivery.ID, "accepted", map[string]string{
+			"amount":  formatMinorAmount(delivery.DeliveryPriceMinor, page.Currency),
+			"expires": formatBookingTime(bookingDeadline(a.cfg.QuoteAcceptanceTTL)),
+		})
+	}
 	booking := gin.H{
-		"reference":            delivery.ID,
-		"status":               delivery.Status,
-		"request_status":       delivery.RequestStatus,
-		"delivery_price_minor": delivery.DeliveryPriceMinor,
-		"price_is_estimate":    delivery.PriceIsEstimate,
-		"customer_linked":      delivery.CustomerID != nil,
+		"reference":              delivery.ID,
+		"status":                 delivery.Status,
+		"request_status":         requestStatus,
+		"payment_deadline":       deliveryPaymentDeadline(requestStatus, paymentSeconds),
+		"delivery_price_minor":   delivery.DeliveryPriceMinor,
+		"price_is_estimate":      delivery.PriceIsEstimate,
+		"customer_linked":        delivery.CustomerID != nil,
+		"delivery_speed":         deliverySpeed,
+		"service_speed":          serviceSpeed,
+		"service_delivery_hours": serviceDeliveryHours,
+		"service_mode":           serviceMode,
+		"pickup_instructions":    pickupInstructions,
+		"dropoff_branch_address": dropoffBranchAddress,
 	}
 	if delivery.TrackingCode != nil {
 		booking["tracking_code"] = *delivery.TrackingCode
@@ -696,6 +841,22 @@ func validCoordinatePair(latitude, longitude *float64) bool {
 	return latitude != nil && longitude != nil &&
 		*latitude >= -90 && *latitude <= 90 &&
 		*longitude >= -180 && *longitude <= 180
+}
+
+func optionalUUID(value string) *uuid.UUID {
+	parsed, err := uuid.Parse(strings.TrimSpace(value))
+	if err != nil {
+		return nil
+	}
+	return &parsed
+}
+
+func deliveryPaymentDeadline(requestStatus string, paymentSeconds int) *time.Time {
+	if requestStatus != requestAwaitingPay || paymentSeconds <= 0 {
+		return nil
+	}
+	deadline := time.Now().Add(time.Duration(paymentSeconds) * time.Second)
+	return &deadline
 }
 
 func optionalNumeric(value *float64) pgtype.Numeric {

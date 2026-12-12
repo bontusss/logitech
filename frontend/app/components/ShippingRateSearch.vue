@@ -18,18 +18,16 @@ const props = withDefaults(
 const emit = defineEmits<{
   search: [payload: MarketplaceSearchPayload]
   route: [payload: MarketplaceRoutePreview | null]
+  weight: [weight: number]
 }>()
 
 type ServiceMode = 'pickup' | 'dropoff'
 
 const { api } = useApi()
 const zones = ref<SearchGeoZone[]>([])
-const reachableZones = ref<SearchGeoZone[]>([])
 const zonesLoading = ref(true)
-const reachableLoading = ref(false)
 const zoneError = ref('')
 const error = ref('')
-const pendingDestination = ref<SearchLocationValue | null>(null)
 const pendingPrefill = ref<MarketplaceSearchPayload | null>(props.prefill)
 const savedNotice = ref('')
 
@@ -77,8 +75,8 @@ const fieldClass =
   'w-full rounded-xl border border-ink-900/12 bg-canvas px-3.5 py-3 text-[13px] font-medium text-ink-900 transition placeholder:text-ink-900/35 hover:border-ink-900/25 focus:border-accent-500 focus:bg-surface'
 const labelClass = 'mb-1.5 block text-[11px] font-semibold text-ink-900/55'
 
-const destinationZones = computed(() => reachableZones.value)
-const destinationLoading = computed(() => reachableLoading.value)
+const destinationZones = computed(() => zones.value)
+const destinationLoading = computed(() => zonesLoading.value)
 const modeChosen = ref(false)
 const routeReady = computed(
   () => modeChosen.value && Boolean(form.origin.zoneId && form.destination.zoneId),
@@ -91,9 +89,6 @@ function chooseMode(mode: ServiceMode) {
   if (changed) {
     form.origin = blankLocation()
     form.destination = blankLocation()
-    reachableZones.value = []
-  } else if (form.origin.zoneId) {
-    void loadReachable()
   }
 }
 
@@ -101,17 +96,11 @@ function changeMode() {
   modeChosen.value = false
   form.origin = blankLocation()
   form.destination = blankLocation()
-  reachableZones.value = []
 }
 
-function changeOrigin() {
-  form.origin = blankLocation()
-  form.destination = blankLocation()
-  reachableZones.value = []
-}
-
-function changeDestination() {
-  form.destination = blankLocation()
+function currentWeight() {
+  const weight = Number(form.weight)
+  return Number.isFinite(weight) && weight > 0 && weight <= 500 ? weight : 0
 }
 
 function routePreview(): MarketplaceRoutePreview | null {
@@ -137,7 +126,7 @@ function resetPlace(location: SearchLocationValue) {
 
 function locationLabel(location: SearchLocationValue, list: SearchGeoZone[]) {
   const zone = list.find((item) => item.id === location.zoneId)
-  const parts = [location.area.trim(), zone?.lga, zone?.state].filter(Boolean)
+  const parts = [...new Set([location.area.trim(), zone?.lga, zone?.state].filter(Boolean))]
   return parts.join(', ')
 }
 
@@ -211,9 +200,7 @@ async function useSavedAddress(event: Event, role: 'origin' | 'destination') {
   const list = role === 'origin' ? zones.value : destinationZones.value
   const location = savedAddressLocation(address, list)
   if (!location) {
-    error.value = role === 'origin'
-      ? `We couldn’t place ${address.label} yet. Choose the area below.`
-      : `No company on BOL goes from your pickup area to ${address.label} yet. Choose another address or area.`
+    error.value = `We couldn’t place ${address.label} yet. Choose the area below.`
     return
   }
   if (location.latitude === null || location.longitude === null) {
@@ -221,14 +208,6 @@ async function useSavedAddress(event: Event, role: 'origin' | 'destination') {
   }
   if (role === 'origin') {
     await assignLocation(form.origin, location)
-    return
-  }
-  if (!list.some((zone) => zone.id === location.zoneId)) {
-    if (reachableLoading.value) {
-      pendingDestination.value = location
-      return
-    }
-    error.value = `No company on BOL goes from your pickup area to ${address.label} yet. Choose another address or area.`
     return
   }
   await assignLocation(form.destination, location)
@@ -258,7 +237,6 @@ async function applyPrefill(payload: MarketplaceSearchPayload) {
     originLocation.latitude = payload.origin_latitude ?? null
     originLocation.longitude = payload.origin_longitude ?? null
     await assignLocation(form.origin, originLocation)
-    await loadReachable()
   }
   const destinationZone = payload.destination_zone_id
     ? destinationZones.value.find((zone) => zone.id === payload.destination_zone_id)
@@ -282,33 +260,6 @@ async function applyPrefill(payload: MarketplaceSearchPayload) {
   }
 }
 
-function ensureDestination() {
-  const list = destinationZones.value
-  const pending = pendingDestination.value
-  if (pending) {
-    if (list.some((zone) => zone.id === pending.zoneId)) {
-      pendingDestination.value = null
-      void assignLocation(form.destination, pending)
-      return
-    }
-    if (reachableLoading.value) return
-    pendingDestination.value = null
-  }
-  const current = list.find((zone) => zone.id === form.destination.zoneId)
-  if (current) {
-    form.destination.state = current.state
-    if (!form.destination.lgaKey) form.destination.lgaKey = zoneLgaKey(current)
-    return
-  }
-  // Do not preselect a destination: choosing the lane is the first deliberate
-  // step, and the side panel should stay in its explainer state until then.
-  form.destination.zoneId = ''
-  form.destination.state = ''
-  form.destination.lgaKey = ''
-  form.destination.area = ''
-  resetPlace(form.destination)
-}
-
 watch(
   () => form.origin.zoneId,
   (next, previous) => {
@@ -318,7 +269,6 @@ watch(
     form.destination.lgaKey = ''
     form.destination.area = ''
     resetPlace(form.destination)
-    if (modeChosen.value) void loadReachable()
   },
 )
 
@@ -331,9 +281,31 @@ watch(
 
 watch(
   () => [modeChosen.value, form.mode, form.origin.zoneId, form.destination.zoneId, form.destination.lgaKey],
-  () => emit('route', routePreview()),
+  () => {
+    // Weight drives the indicative prices shown for partial-lane suggestions,
+    // so it has to reach the coverage check alongside the lane itself.
+    if (routeReady.value && currentWeight() > 0) emit('weight', currentWeight())
+    emit('route', routePreview())
+  },
   { immediate: true },
 )
+
+let weightEmitTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => form.weight,
+  () => {
+    if (!routeReady.value) return
+    if (weightEmitTimer) clearTimeout(weightEmitTimer)
+    weightEmitTimer = setTimeout(() => {
+      const weight = currentWeight()
+      if (weight > 0) emit('weight', weight)
+    }, 400)
+  },
+)
+
+onBeforeUnmount(() => {
+  if (weightEmitTimer) clearTimeout(weightEmitTimer)
+})
 
 watch(
   () => form.mode,
@@ -344,7 +316,6 @@ watch(
     form.destination.lgaKey = ''
     form.destination.area = ''
     resetPlace(form.destination)
-    if (form.origin.zoneId) await loadReachable()
   },
 )
 
@@ -368,39 +339,6 @@ watch(
     if (payload) void applyPrefill(payload)
   },
 )
-
-let reachableRequestId = 0
-
-async function loadReachable() {
-  const requestId = ++reachableRequestId
-  reachableZones.value = []
-  if (!form.origin.zoneId) {
-    reachableLoading.value = false
-    return
-  }
-  reachableLoading.value = true
-  zoneError.value = ''
-  try {
-    const params = new URLSearchParams({
-      origin_zone_id: form.origin.zoneId,
-      service_mode: form.mode,
-    })
-    const response = await api<{ zones: SearchGeoZone[] }>(`/public/zones/reachable?${params}`)
-    if (requestId !== reachableRequestId) return
-    reachableZones.value = response.zones ?? []
-    ensureDestination()
-  } catch (cause) {
-    if (requestId !== reachableRequestId) return
-    zoneError.value = apiErrorMessage(
-      cause,
-      form.mode === 'dropoff'
-        ? 'We couldn’t load where it can go. Please try again.'
-        : 'We couldn’t load where it can go. Please try again.',
-    )
-  } finally {
-    if (requestId === reachableRequestId) reachableLoading.value = false
-  }
-}
 
 function packagePayload() {
   const dims = [form.length, form.width, form.height].map((value) => Number(value))
@@ -543,7 +481,6 @@ function submitSearch() {
       </div>
 
       <template v-if="modeChosen">
-      <template v-if="!form.origin.zoneId">
       <div class="flex items-center gap-2 pt-1">
         <span class="flex size-6 items-center justify-center rounded-lg bg-brand-600 text-[10px] font-bold text-white">2</span>
         <div>
@@ -571,28 +508,11 @@ function submitSearch() {
         :show-pin="false"
       />
 
-      </template>
+      <p v-if="zoneError" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] font-medium text-amber-800">
+        {{ zoneError }}
+      </p>
 
-      <div
-        v-else
-        class="flex items-center justify-between gap-3 rounded-xl border border-ink-900/10 bg-canvas/70 px-3.5 py-3 dark:border-white/10 dark:bg-white/5"
-      >
-        <div class="min-w-0">
-          <p class="text-[9px] font-semibold tracking-[0.1em] text-ink-900/40 uppercase">
-            {{ form.mode === 'dropoff' ? 'Sending from' : 'Pickup' }}
-          </p>
-          <p class="truncate text-[11.5px] font-semibold">{{ locationLabel(form.origin, zones) }}</p>
-        </div>
-        <button
-          type="button"
-          class="shrink-0 text-[10.5px] font-semibold text-brand-700 hover:underline dark:text-brand-200"
-          @click="changeOrigin"
-        >
-          Change
-        </button>
-      </div>
-
-      <template v-if="form.origin.zoneId && !form.destination.zoneId">
+      <template v-if="form.origin.zoneId">
       <div class="flex items-center gap-2 pt-1">
         <span class="flex size-6 items-center justify-center rounded-lg bg-brand-600 text-[10px] font-bold text-white">3</span>
         <div>
@@ -629,39 +549,6 @@ function submitSearch() {
         </NuxtLink>
       </p>
 
-      <p
-        v-if="form.origin.zoneId && !destinationLoading && !destinationZones.length"
-        class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] font-medium text-amber-800"
-      >
-        {{ form.mode === 'dropoff'
-          ? 'No company on BOL has an office in that area yet. Try a nearby area, or ask them to pick it up.'
-          : 'No company on BOL picks up from that area yet. Try a nearby area.' }}
-      </p>
-
-      </template>
-
-      <div
-        v-else-if="form.origin.zoneId"
-        class="flex items-center justify-between gap-3 rounded-xl border border-ink-900/10 bg-canvas/70 px-3.5 py-3 dark:border-white/10 dark:bg-white/5"
-      >
-        <div class="min-w-0">
-          <p class="text-[9px] font-semibold tracking-[0.1em] text-ink-900/40 uppercase">Destination</p>
-          <p class="truncate text-[11.5px] font-semibold">
-            {{ locationLabel(form.destination, destinationZones) }}
-          </p>
-        </div>
-        <button
-          type="button"
-          class="shrink-0 text-[10.5px] font-semibold text-brand-700 hover:underline dark:text-brand-200"
-          @click="changeDestination"
-        >
-          Change
-        </button>
-      </div>
-
-      <p v-if="zoneError" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] font-medium text-amber-800">
-        {{ zoneError }}
-      </p>
       </template>
 
       <div v-if="routeReady" class="flex items-center gap-2 pt-1">
@@ -747,6 +634,7 @@ function submitSearch() {
         {{ loading ? 'Checking companies…' : 'Show me prices' }}
         <ArrowRight :size="15" />
       </button>
+      </template>
     </form>
 
     <p class="mt-3 text-center text-[10.5px] leading-relaxed text-ink-900/40">

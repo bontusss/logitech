@@ -239,6 +239,10 @@ func (a *API) confirmBookingPayment(ctx context.Context, deliveryID, paymentID u
 			return err
 		}
 		plainCode = code
+		cipherCode, err := a.sealDeliveryCode(code)
+		if err != nil {
+			return err
+		}
 		fee := price * int64(a.cfg.PlatformCommissionBPS) / 10_000
 		net := price - fee
 
@@ -249,11 +253,12 @@ func (a *API) confirmBookingPayment(ctx context.Context, deliveryID, paymentID u
 			    request_status = 'confirmed', status = 'created',
 			    receipt_number = $3, receipt_token = $4, receipt_issued_at = now(),
 			    commission_minor = $5, provider_amount_minor = $6,
-			    delivery_code_hash = $7, delivery_code_expires_at = now() + $8::interval,
+			    delivery_code_hash = $7, delivery_code_cipher = $8,
+			    delivery_code_expires_at = now() + $9::interval,
 			    delivery_code_attempts = 0, updated_at = now()
 			WHERE id = $1`,
 			deliveryID, paymentRef, receiptNumber, receiptToken, fee, net,
-			codeHash, fmt.Sprintf("%d seconds", int(a.cfg.DeliveryCodeTTL.Seconds())))
+			codeHash, cipherCode, fmt.Sprintf("%d seconds", int(a.cfg.DeliveryCodeTTL.Seconds())))
 		if err != nil {
 			return err
 		}

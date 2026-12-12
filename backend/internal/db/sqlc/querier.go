@@ -34,6 +34,7 @@ type Querier interface {
 	CountCompanyOwners(ctx context.Context, companyID uuid.UUID) (int64, error)
 	CountMarketplaceSavedQuotes(ctx context.Context, customerID *uuid.UUID) (int64, error)
 	CountRoleAssignments(ctx context.Context, roleID uuid.UUID) (int64, error)
+	CountRouteBookingsToday(ctx context.Context, arg CountRouteBookingsTodayParams) (int64, error)
 	CreateAuditLog(ctx context.Context, arg CreateAuditLogParams) (AuditLog, error)
 	CreateBranch(ctx context.Context, arg CreateBranchParams) (Branch, error)
 	CreateCompany(ctx context.Context, arg CreateCompanyParams) (Company, error)
@@ -61,6 +62,7 @@ type Querier interface {
 	DeclineBookingRequest(ctx context.Context, arg DeclineBookingRequestParams) (Delivery, error)
 	DeleteBranchMembers(ctx context.Context, branchID uuid.UUID) error
 	DeleteCompanyRole(ctx context.Context, arg DeleteCompanyRoleParams) error
+	DeleteCompanyRouteServiceOptions(ctx context.Context, arg DeleteCompanyRouteServiceOptionsParams) error
 	DeleteCompanyServiceZone(ctx context.Context, arg DeleteCompanyServiceZoneParams) error
 	DeleteCompanyZoneRoute(ctx context.Context, arg DeleteCompanyZoneRouteParams) error
 	DeleteCustomerAddress(ctx context.Context, arg DeleteCustomerAddressParams) (int64, error)
@@ -86,6 +88,7 @@ type Querier interface {
 	GetCompanyReviewSummary(ctx context.Context, companyID uuid.UUID) (GetCompanyReviewSummaryRow, error)
 	GetCompanyRole(ctx context.Context, arg GetCompanyRoleParams) (Role, error)
 	GetCompanyServiceZone(ctx context.Context, arg GetCompanyServiceZoneParams) (GetCompanyServiceZoneRow, error)
+	GetCompanyServiceZoneByGeo(ctx context.Context, arg GetCompanyServiceZoneByGeoParams) (ServiceZone, error)
 	GetCompanySettings(ctx context.Context, companyID uuid.UUID) (CompanySetting, error)
 	GetCompanyZoneRoute(ctx context.Context, arg GetCompanyZoneRouteParams) (PricingZoneRate, error)
 	GetCustomerAddress(ctx context.Context, arg GetCustomerAddressParams) (CustomerAddress, error)
@@ -111,6 +114,8 @@ type Querier interface {
 	GetPublicCompanyBySubdomain(ctx context.Context, subdomain string) (GetPublicCompanyBySubdomainRow, error)
 	GetRefreshTokenByHash(ctx context.Context, tokenHash string) (RefreshToken, error)
 	GetRoleByCompanyAndKey(ctx context.Context, arg GetRoleByCompanyAndKeyParams) (Role, error)
+	GetRouteServiceOptionBySpeed(ctx context.Context, arg GetRouteServiceOptionBySpeedParams) (RouteServiceOption, error)
+	GetRouteServiceZonesForValidation(ctx context.Context, arg GetRouteServiceZonesForValidationParams) (GetRouteServiceZonesForValidationRow, error)
 	GetSavedQuoteForCustomer(ctx context.Context, arg GetSavedQuoteForCustomerParams) (CustomerSavedQuote, error)
 	GetSavedQuoteForGuest(ctx context.Context, arg GetSavedQuoteForGuestParams) (CustomerSavedQuote, error)
 	GetSubdomainByCompany(ctx context.Context, companyID uuid.UUID) (CompanySubdomain, error)
@@ -119,6 +124,7 @@ type Querier interface {
 	GetUserByGoogleSubject(ctx context.Context, googleSubject *string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	InsertMarketplaceQuote(ctx context.Context, arg InsertMarketplaceQuoteParams) (MarketplaceQuote, error)
+	InsertRouteServiceOption(ctx context.Context, arg InsertRouteServiceOptionParams) (RouteServiceOption, error)
 	InsertSavedQuote(ctx context.Context, arg InsertSavedQuoteParams) (CustomerSavedQuote, error)
 	LinkGoogleSubject(ctx context.Context, arg LinkGoogleSubjectParams) (User, error)
 	ListAdminBusinesses(ctx context.Context, arg ListAdminBusinessesParams) ([]ListAdminBusinessesRow, error)
@@ -134,6 +140,7 @@ type Querier interface {
 	ListCompanyMembers(ctx context.Context, companyID uuid.UUID) ([]ListCompanyMembersRow, error)
 	ListCompanyRequests(ctx context.Context, companyID uuid.UUID) ([]ListCompanyRequestsRow, error)
 	ListCompanyReviews(ctx context.Context, companyID uuid.UUID) ([]ListCompanyReviewsRow, error)
+	ListCompanyRouteServiceOptions(ctx context.Context, companyID uuid.UUID) ([]RouteServiceOption, error)
 	ListCompanyServiceZones(ctx context.Context, companyID uuid.UUID) ([]ListCompanyServiceZonesRow, error)
 	ListCompanyZoneRoutes(ctx context.Context, companyID uuid.UUID) ([]ListCompanyZoneRoutesRow, error)
 	ListCustomerAccounts(ctx context.Context) ([]ListCustomerAccountsRow, error)
@@ -155,6 +162,7 @@ type Querier interface {
 	ListMarketplaceProviderRoutes(ctx context.Context, companyID uuid.UUID) ([]ListMarketplaceProviderRoutesRow, error)
 	ListMarketplaceProviders(ctx context.Context, arg ListMarketplaceProvidersParams) ([]ListMarketplaceProvidersRow, error)
 	ListMarketplaceRoutesForLane(ctx context.Context, arg ListMarketplaceRoutesForLaneParams) ([]ListMarketplaceRoutesForLaneRow, error)
+	ListMarketplaceZoneCoverageSuggestions(ctx context.Context, arg ListMarketplaceZoneCoverageSuggestionsParams) ([]ListMarketplaceZoneCoverageSuggestionsRow, error)
 	ListMarketplaceZoneRoutesForLane(ctx context.Context, arg ListMarketplaceZoneRoutesForLaneParams) ([]ListMarketplaceZoneRoutesForLaneRow, error)
 	ListMemberBranchIDs(ctx context.Context, arg ListMemberBranchIDsParams) ([]uuid.UUID, error)
 	ListMemberBranches(ctx context.Context, arg ListMemberBranchesParams) ([]ListMemberBranchesRow, error)
@@ -167,6 +175,7 @@ type Querier interface {
 	ListReachableDestinationZones(ctx context.Context, arg ListReachableDestinationZonesParams) ([]ListReachableDestinationZonesRow, error)
 	ListRolePermissionKeys(ctx context.Context, roleID uuid.UUID) ([]string, error)
 	ListRolesForCompany(ctx context.Context, companyID *uuid.UUID) ([]ListRolesForCompanyRow, error)
+	ListServiceOptionsByRouteIDs(ctx context.Context, routeIds []uuid.UUID) ([]RouteServiceOption, error)
 	ListUserMemberships(ctx context.Context, userID uuid.UUID) ([]ListUserMembershipsRow, error)
 	ListUserPermissions(ctx context.Context, arg ListUserPermissionsParams) ([]string, error)
 	MarkEmailVerified(ctx context.Context, id uuid.UUID) error
@@ -184,6 +193,7 @@ type Querier interface {
 	SetBranchStatus(ctx context.Context, arg SetBranchStatusParams) (Branch, error)
 	SetCompanyStatus(ctx context.Context, arg SetCompanyStatusParams) (Company, error)
 	SetCompanyZoneRouteStatus(ctx context.Context, arg SetCompanyZoneRouteStatusParams) (PricingZoneRate, error)
+	SetDeliverySavedRoute(ctx context.Context, arg SetDeliverySavedRouteParams) error
 	SetDriverPortalTokenHash(ctx context.Context, arg SetDriverPortalTokenHashParams) error
 	SetDriverProfileStatus(ctx context.Context, arg SetDriverProfileStatusParams) (SetDriverProfileStatusRow, error)
 	SoftDeleteMember(ctx context.Context, arg SoftDeleteMemberParams) error
@@ -211,6 +221,7 @@ type Querier interface {
 	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 	UpsertBookingPage(ctx context.Context, arg UpsertBookingPageParams) (BookingPage, error)
+	UpsertCompanyZoneRoute(ctx context.Context, arg UpsertCompanyZoneRouteParams) (PricingZoneRate, error)
 	UpsertDriverLocation(ctx context.Context, arg UpsertDriverLocationParams) (DriverLocation, error)
 	UpsertMarketplaceSettings(ctx context.Context, arg UpsertMarketplaceSettingsParams) (MarketplaceSetting, error)
 	UpsertSubdomain(ctx context.Context, arg UpsertSubdomainParams) (CompanySubdomain, error)
