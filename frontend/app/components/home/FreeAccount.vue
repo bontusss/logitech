@@ -18,6 +18,9 @@ const parcels = [
             It’s free to start. Book it, pay for it and track it, all in one place.
           </h2>
           <p class="mt-4 max-w-[48ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
+            All your parcels in one list: who is carrying it, where it is, and what you paid.
+          </p>
+          <p class="mt-3 max-w-[48ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
             Get updated at every step: picked up, on the way, delivered. If something goes wrong,
             you can reach the company from the same place.
           </p>

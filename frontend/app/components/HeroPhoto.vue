@@ -5,6 +5,7 @@ const updates = [
   { title: 'Picked up', text: 'Your parcel has left the shop.', time: 'now' },
   { title: 'On the way', text: 'Heading to Port Harcourt.', time: 'now' },
   { title: 'Delivered', text: 'Your customer has it.', time: 'now' },
+  { title: 'Rate your delivery', text: 'How did Eastway Express do?', time: 'now' },
 ]
 </script>
 
@@ -12,12 +13,13 @@ const updates = [
   <div class="hero-photo relative h-full w-full overflow-hidden" aria-hidden="true">
     <img src="/images/hero-shop-owner.jpg" alt="" class="hero-photo-img absolute inset-0 h-full w-full object-cover">
 
-    <!-- One update at a time: it slides in, stays, then swipes away, and the next comes. -->
+    <!-- One update at a time, like phone notifications: it drops in, stays, then gets swiped off. One is swiped right, the next left, and so on. -->
     <div class="absolute top-5 right-4 h-[76px] w-[min(290px,78%)] sm:top-8 sm:right-8 lg:top-[18%] lg:right-[9%]">
       <div
         v-for="(update, index) in updates"
         :key="update.title"
         :style="{ '--d': `${index * 3}s` }"
+        :class="index % 2 ? 'swipe-left' : 'swipe-right'"
         class="hero-note absolute inset-0 flex items-center gap-3 rounded-[20px] bg-white/90 p-3 pr-4 shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)] backdrop-blur-md"
       >
         <span class="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#0b1f44] text-[13px] font-extrabold tracking-tight text-white">
@@ -43,16 +45,28 @@ const updates = [
 }
 .hero-note {
   opacity: 0;
-  animation: hero-note 15s ease-in-out infinite;
+  animation-duration: 18s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
   animation-delay: var(--d);
 }
-/* Each update gets 3 of the 15 seconds: slide in from the right, hold, swipe out to the left. */
-@keyframes hero-note {
-  0% { opacity: 0; transform: translateX(40px); }
-  3% { opacity: 1; transform: none; }
-  16% { opacity: 1; transform: none; }
-  20% { opacity: 0; transform: translateX(-60px); }
-  100% { opacity: 0; transform: translateX(-60px); }
+.hero-note.swipe-right { animation-name: note-swipe-right; }
+.hero-note.swipe-left { animation-name: note-swipe-left; }
+/* Each update gets 3 of the 18 seconds: drops in from the top like a phone notification,
+   holds, then a thumb swipes it off the side. */
+@keyframes note-swipe-right {
+  0% { opacity: 0; transform: translateY(-24px) scale(0.96); }
+  2.5% { opacity: 1; transform: none; }
+  13% { opacity: 1; transform: none; }
+  16.5% { opacity: 0; transform: translateX(110%) rotate(4deg); }
+  100% { opacity: 0; transform: translateX(110%) rotate(4deg); }
+}
+@keyframes note-swipe-left {
+  0% { opacity: 0; transform: translateY(-24px) scale(0.96); }
+  2.5% { opacity: 1; transform: none; }
+  13% { opacity: 1; transform: none; }
+  16.5% { opacity: 0; transform: translateX(-110%) rotate(-4deg); }
+  100% { opacity: 0; transform: translateX(-110%) rotate(-4deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-note { animation: none; opacity: 0; }
