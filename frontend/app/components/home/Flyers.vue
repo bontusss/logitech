@@ -40,12 +40,6 @@ const flyers = [
   },
 ]
 
-const steps = [
-  { label: 'Picked up', time: '10:41 am', done: true },
-  { label: 'On the way', time: '1:20 pm', done: true },
-  { label: 'Delivered', time: '', done: false },
-]
-
 const prices = [
   { name: 'Abia Line', tag: 'Drop-off', price: '₦3,000', best: true },
   { name: 'Eastway Express', tag: 'Pickup', price: '₦4,500', best: false },
@@ -127,30 +121,9 @@ onBeforeUnmount(() => clearInterval(timer))
                 </div>
               </div>
 
-              <!-- Tracking: hand holding a phone (cut out), with the tracking page on the screen. -->
-              <div v-else-if="flyer.visual === 'tracking'" class="relative h-full overflow-hidden">
-                <div class="absolute bottom-[-62%] left-1/2 aspect-[657/879] w-[86%] -translate-x-[58%]">
-                  <img src="/images/hand-phone-cutout.png" alt="" class="absolute inset-0 size-full">
-                  <div class="screen absolute overflow-hidden" style="background: #ffffff; left: 47.5%; top: 4%; width: 41.1%; height: 66.5%; border-radius: 11% / 5%;">
-                    <div class="flex h-full flex-col px-[8%] pt-[16%] text-[#050d1f]">
-                      <p class="text-[6.5cqw] font-semibold text-[#050d1f]/50">Eastway Express</p>
-                      <p class="text-[8.5cqw] leading-tight font-bold">To Port Harcourt</p>
-                      <div v-for="step in steps" :key="step.label" class="mt-[7%] flex items-center gap-[5%]">
-                        <span
-                          class="flex size-[11cqw] shrink-0 items-center justify-center rounded-full text-[6cqw] font-bold"
-                          :class="step.done ? 'bg-[#ff7a00] text-white' : 'border-[0.6cqw] border-[#050d1f]/20'"
-                        >{{ step.done ? '✓' : '' }}</span>
-                        <span class="text-[7cqw]" :class="step.done ? 'font-bold' : 'text-[#050d1f]/45'">
-                          {{ step.label }}
-                          <span v-if="step.time" class="block text-[5.5cqw] font-normal text-[#050d1f]/50">{{ step.time }}</span>
-                        </span>
-                      </div>
-                      <p class="mt-[9%] rounded-[4cqw] bg-[#050d1f]/6 px-[6%] py-[5%] text-[5.8cqw] font-semibold text-[#050d1f]/65">
-                        Your customer can see this too
-                      </p>
-                    </div>
-                  </div>
-                </div>
+              <!-- Tracking: the same Aba to Port Harcourt picture as the section below, without animation. -->
+              <div v-else-if="flyer.visual === 'tracking'" class="flex h-full items-center">
+                <HomeRouteTracking still class="w-full max-sm:[zoom:0.78]" />
               </div>
 
               <!-- Checked companies: Gemini photo plus the badge, added in code. -->

@@ -41,21 +41,21 @@ const flyer = {
           </div>
         </div>
 
-        <!-- Navy panel with the phone cut out, and the parcel list on its screen. -->
-        <div class="relative mx-auto aspect-[4/5] w-full max-w-[440px] overflow-hidden rounded-[6px] bg-[#0b1f44]">
-          <div aria-hidden="true" class="absolute top-[12%] left-1/2 size-[70%] -translate-x-1/2 rounded-full bg-[#ff7a00]/90" />
-          <div aria-hidden="true" class="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" />
-          <div class="absolute bottom-[-12%] left-1/2 aspect-[657/879] w-[82%] -translate-x-[60%]">
-            <img src="/images/hand-phone-cutout.png" alt="A phone showing a BOL parcel list" class="absolute inset-0 size-full">
-            <div class="screen absolute overflow-hidden" style="background: #ffffff; left: 47.5%; top: 4%; width: 41.1%; height: 66.5%; border-radius: 11% / 5%;">
-              <div class="flex h-full flex-col px-[7%] pt-[14%] text-[#050d1f]">
-                <p class="text-[10cqw] leading-tight font-bold">My parcels</p>
-                <div v-for="parcel in parcels" :key="parcel.to" class="mt-[6%] rounded-[8cqw] bg-[#0b1f44]/5 px-[7%] py-[6%]">
-                  <p class="text-[7cqw] font-bold">To {{ parcel.to }}</p>
-                  <p class="text-[6cqw] text-[#050d1f]/55">{{ parcel.company }} · {{ parcel.paid }}</p>
-                  <span class="mt-[4%] inline-block rounded-full px-[6%] py-[2%] text-[6cqw] font-bold" :class="parcel.tone">{{ parcel.status }}</span>
-                </div>
-              </div>
+        <!-- The hero photo again, with a thin line from her phone to what she sees in the app. -->
+        <div class="relative mx-auto aspect-[895/1120] w-full max-w-[440px] overflow-hidden rounded-[6px]">
+          <img src="/images/hero-shop-owner.jpg" alt="A shop owner checking her parcels on BOL" class="absolute inset-0 size-full object-cover">
+          <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="67" y1="74" x2="62" y2="49" stroke="#ffffff" stroke-width="0.5" vector-effect="non-scaling-stroke" />
+          </svg>
+          <span aria-hidden="true" class="absolute size-[9%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style="left: 67%; top: 59.5%;" />
+          <div class="absolute rounded-[14px] p-[3.5%] shadow-[0_18px_40px_-16px_rgba(5,13,31,0.7)]" style="left: 44%; top: 5%; width: 50%; background: #ffffff;">
+            <p class="text-[13px] font-bold text-[#050d1f]">My parcels</p>
+            <div v-for="parcel in parcels" :key="parcel.to" class="mt-2 flex items-center justify-between gap-2 border-t border-[#050d1f]/8 pt-2">
+              <span class="min-w-0">
+                <span class="block text-[11.5px] font-semibold text-[#050d1f]">To {{ parcel.to }}</span>
+                <span class="block text-[10.5px] text-[#050d1f]/55">{{ parcel.company }}</span>
+              </span>
+              <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold" :class="parcel.tone">{{ parcel.status }}</span>
             </div>
           </div>
         </div>
