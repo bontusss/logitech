@@ -195,7 +195,7 @@ function setPlace(value: BookingLocation | null) {
         <option v-for="area in areas" :key="area.id" :value="area.name" />
       </datalist>
       <span v-if="!areas.length && activeLga?.zoneId" class="mt-1 block text-[10px] leading-snug text-ink-900/40">
-        You can leave this empty.
+        No neighbourhoods have been added under this LGA yet. Leave this empty to use the whole LGA.
       </span>
     </label>
 

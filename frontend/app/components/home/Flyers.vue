@@ -40,12 +40,6 @@ const flyers = [
   },
 ]
 
-const prices = [
-  { name: 'Abia Line', tag: 'Drop-off', price: '₦3,000', best: true },
-  { name: 'Eastway Express', tag: 'Pickup', price: '₦4,500', best: false },
-  { name: 'Swift Dispatch', tag: 'Pickup', price: '₦6,800', best: false },
-]
-
 // order[0] is the big card on the left; the others wait on the right.
 const order = ref([0, 1, 2])
 let timer: ReturnType<typeof setInterval> | undefined
@@ -101,23 +95,9 @@ onBeforeUnmount(() => clearInterval(timer))
               <!-- Price first: Gemini photo, with the BOL price list placed on the blank screen. -->
               <div v-if="flyer.visual === 'price'" class="relative h-full overflow-hidden rounded-[4px]">
                 <img src="/images/card-price-phone.jpg" alt="" class="absolute inset-0 size-full object-cover">
-                <div class="screen absolute overflow-hidden" style="background: #ffffff; left: 38.6%; top: 18.6%; width: 22.9%; height: 63.2%; border-radius: 9% / 4.5%;">
-                  <div class="flex h-full flex-col px-[7%] pt-[18%] text-[#050d1f]">
-                    <p class="text-[6.5cqw] font-semibold text-[#050d1f]/50">Aba → Port Harcourt</p>
-                    <p class="mt-[3%] text-[9cqw] leading-tight font-bold">3 companies go there</p>
-                    <div
-                      v-for="row in prices"
-                      :key="row.name"
-                      class="mt-[6%] rounded-[10cqw] px-[7%] py-[6%]"
-                      :class="row.best ? 'bg-[#0b1f44] text-white' : 'bg-[#0b1f44]/5'"
-                    >
-                      <p class="text-[7cqw] font-bold">{{ row.name }}</p>
-                      <p class="flex justify-between text-[6.5cqw]">
-                        <span :class="row.best ? 'text-white/65' : 'text-[#050d1f]/55'">{{ row.tag }}</span>
-                        <b>{{ row.price }}</b>
-                      </p>
-                    </div>
-                  </div>
+                <div class="absolute overflow-hidden" style="background: #ffffff; left: 38.6%; top: 18.6%; width: 22.9%; height: 63.2%; border-radius: 9% / 4.5%;">
+                  <!-- A real screenshot of BOL's price results, taken from the app itself. -->
+                  <img src="/images/app-price-results.png" alt="BOL showing three companies and their prices from Aba to Port Harcourt" class="absolute inset-x-0 bottom-0 w-full" style="top: 5%; height: 95%; object-fit: cover; object-position: top;">
                 </div>
               </div>
 

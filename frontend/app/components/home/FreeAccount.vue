@@ -7,18 +7,6 @@ const parcels = [
   { to: 'Umuahia', company: 'Swift Dispatch', paid: '₦2,500', status: 'Delivered', tone: 'bg-[#dcfce7] text-[#166534]' },
 ]
 
-const flyer = {
-  tone: 'paper' as const,
-  mark: 'BOL account',
-  headline: 'All your parcels, in one list.',
-  body: 'Who is carrying it, where it is, and what you paid.',
-  media: {
-    description:
-      'Illustration of a phone showing a list of three parcels with their status labels, flat shapes on white.',
-    width: 620,
-    height: 900,
-  },
-}
 </script>
 
 <template>
@@ -42,20 +30,21 @@ const flyer = {
         </div>
 
         <!-- The hero photo again, with a thin line from her phone to what she sees in the app. -->
-        <div class="relative mx-auto aspect-[895/1120] w-full max-w-[440px] overflow-hidden rounded-[6px]">
+        <div class="photo relative mx-auto aspect-[895/1120] w-full max-w-[440px] overflow-hidden rounded-[6px]">
           <img src="/images/hero-shop-owner.jpg" alt="A shop owner checking her parcels on BOL" class="absolute inset-0 size-full object-cover">
           <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 125" preserveAspectRatio="none" aria-hidden="true">
             <line x1="67" y1="74" x2="62" y2="49" stroke="#ffffff" stroke-width="0.5" vector-effect="non-scaling-stroke" />
           </svg>
           <span aria-hidden="true" class="absolute size-[9%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style="left: 67%; top: 59.5%;" />
-          <div class="absolute rounded-[14px] p-[3.5%] shadow-[0_18px_40px_-16px_rgba(5,13,31,0.7)]" style="left: 44%; top: 5%; width: 50%; background: #ffffff;">
-            <p class="text-[13px] font-bold text-[#050d1f]">My parcels</p>
-            <div v-for="parcel in parcels" :key="parcel.to" class="mt-2 flex items-center justify-between gap-2 border-t border-[#050d1f]/8 pt-2">
-              <span class="min-w-0">
-                <span class="block text-[11.5px] font-semibold text-[#050d1f]">To {{ parcel.to }}</span>
-                <span class="block text-[10.5px] text-[#050d1f]/55">{{ parcel.company }}</span>
+          <!-- Sits on the navy wall to her right, clear of her face. -->
+          <div class="absolute rounded-[3cqw] p-[3.2%] shadow-[0_18px_40px_-16px_rgba(5,13,31,0.7)]" style="left: 54%; top: 4%; width: 42%; background: #ffffff;">
+            <p class="text-[3.2cqw] font-bold text-[#050d1f]">My parcels</p>
+            <div v-for="parcel in parcels" :key="parcel.to" class="mt-[2cqw] border-t border-[#050d1f]/8 pt-[2cqw]">
+              <span class="block text-[2.75cqw] leading-tight font-semibold text-[#050d1f]">To {{ parcel.to }}</span>
+              <span class="mt-[1cqw] flex items-center justify-between gap-1">
+                <span class="text-[2.4cqw] text-[#050d1f]/55">{{ parcel.company }}</span>
+                <span class="shrink-0 rounded-full px-[1.6cqw] py-[0.4cqw] text-[2.3cqw] font-bold" :class="parcel.tone">{{ parcel.status }}</span>
               </span>
-              <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold" :class="parcel.tone">{{ parcel.status }}</span>
             </div>
           </div>
         </div>
@@ -65,5 +54,5 @@ const flyer = {
 </template>
 
 <style scoped>
-.screen { container-type: inline-size; }
+.photo { container-type: inline-size; }
 </style>
