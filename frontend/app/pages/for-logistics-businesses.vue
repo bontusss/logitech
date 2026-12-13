@@ -172,17 +172,9 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
             </a>
           </div>
 
-          <div class="w-full lg:max-w-[440px] lg:justify-self-end">
-            <!-- Just the picture: a rider getting bookings, with his notifications coming in. -->
-            <div class="relative aspect-[4/5] w-full overflow-hidden rounded-[14px]">
-              <HeroPhoto
-                src="/images/logistics-rider-hero.jpg"
-                position="50% 40%"
-                :fade="false"
-                note-class="top-4 right-4"
-                :updates="riderUpdates"
-              />
-            </div>
+          <div class="w-full lg:max-w-[480px] lg:justify-self-end">
+            <!-- The rider getting bookings, with his notifications coming out of his phone -->
+            <LogisticsRiderHero :updates="riderUpdates" />
           </div>
         </div>
       </div>

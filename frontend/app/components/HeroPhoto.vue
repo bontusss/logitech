@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<{
 
 <template>
   <div class="hero-photo relative h-full w-full overflow-hidden" aria-hidden="true">
-    <img :src="props.src" alt="" class="hero-photo-img absolute inset-0 h-full w-full object-cover" :class="{ faded: props.fade }" :style="{ objectPosition: props.position }">
+    <img v-if="props.src" :src="props.src" alt="" class="hero-photo-img absolute inset-0 h-full w-full object-cover" :class="{ faded: props.fade }" :style="{ objectPosition: props.position }">
 
     <!-- One update at a time, like phone notifications: it drops in, stays, then gets swiped off. One is swiped right, the next left, and so on. -->
     <div class="absolute h-[76px] w-[min(290px,78%)]" :class="props.noteClass">
@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
         :key="update.title"
         :style="{ '--d': `${index * 3}s` }"
         :class="index % 2 ? 'swipe-left' : 'swipe-right'"
-        class="hero-note absolute inset-0 flex items-center gap-3 rounded-[20px] bg-white/90 p-3 pr-4 shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)] backdrop-blur-md"
+        class="hero-note absolute inset-0 flex items-center gap-3 rounded-[20px] bg-[rgba(255,255,255,0.94)] p-3 pr-4 shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)] backdrop-blur-md"
       >
         <span class="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#0b1f44] text-[13px] font-extrabold tracking-tight text-white">
           BOL
