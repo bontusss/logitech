@@ -7,11 +7,11 @@ withDefaults(
     mark: string
     headline: string
     body?: string
-    media: { description: string, width: number, height: number }
+    media?: { description: string, width: number, height: number }
     points?: string[]
     swipe?: boolean
   }>(),
-  { tone: 'navy', body: '', points: () => [], swipe: true },
+  { tone: 'navy', body: '', points: () => [], swipe: false, media: () => ({ description: '', width: 0, height: 0 }) },
 )
 
 const grounds = {
@@ -69,13 +69,15 @@ const footers = {
     </div>
 
     <div class="mt-[5%] min-h-[28%] flex-1">
-      <HomeMediaPlaceholder
-        :description="media.description"
-        :width="media.width"
-        :height="media.height"
-        :tone="tone"
-        fill
-      />
+      <slot name="visual">
+        <HomeMediaPlaceholder
+          :description="media.description"
+          :width="media.width"
+          :height="media.height"
+          :tone="tone"
+          fill
+        />
+      </slot>
     </div>
 
     <div class="mt-[5%] flex items-baseline justify-between text-[clamp(11px,2.9cqw,13px)] font-semibold" :class="footers[tone]">

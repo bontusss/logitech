@@ -15,7 +15,9 @@ const links = computed(() => [
     label: 'FAQs',
     to: isProviderPage.value ? '/for-logistics-businesses#provider-faq' : '/#faq',
   },
-  { label: 'For logistics companies', to: '/for-logistics-businesses' },
+  isProviderPage.value
+    ? { label: 'Sending goods?', to: '/' }
+    : { label: 'For logistics companies', to: '/for-logistics-businesses' },
 ])
 
 const primaryCta = computed(() =>

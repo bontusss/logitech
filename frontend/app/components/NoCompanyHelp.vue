@@ -4,7 +4,7 @@ import { Check, Truck } from 'lucide-vue-next'
 // Shown when no logistics company on BOL covers a route yet.
 // Needs no backend: each action opens WhatsApp (or email) to BOL with a
 // ready message, the same way the "same places every week" form works.
-const props = defineProps<{ routeLabel: string }>()
+const props = defineProps<{ routeLabel: string, partial?: boolean }>()
 
 const { whatsappUrl, socialLinks } = useSiteConfig()
 
@@ -42,10 +42,12 @@ const inputClass =
   <div class="py-2">
     <template v-if="!done">
       <div class="flex flex-col items-center gap-2.5 pt-4 text-center">
-        <IconTile tone="neutral" rounded="2xl">
+        <IconTile v-if="!partial" tone="neutral" rounded="2xl">
           <Truck :size="18" />
         </IconTile>
-        <p class="text-[13px] font-semibold">No company on BOL goes there yet</p>
+        <p class="text-[13px] font-semibold">
+          {{ partial ? 'Want a company that goes all the way?' : 'No company on BOL goes there yet' }}
+        </p>
         <p class="max-w-[300px] text-[11.5px] leading-relaxed text-ink-900/55">
           We add companies every week. Leave your number and we’ll tell you on WhatsApp when one goes there.
         </p>

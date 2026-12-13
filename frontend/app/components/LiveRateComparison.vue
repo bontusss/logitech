@@ -124,7 +124,7 @@ function suggestionCoverage(provider: MarketplaceCoverageSuggestion) {
   if (provider.destination_zones.length) {
     parts.push(`Delivery: ${provider.destination_zones.join(' · ')}`)
   }
-  return parts.join(' — ')
+  return parts.join('. ')
 }
 const routeLabel = computed(() => {
   const route = props.route
@@ -329,8 +329,8 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
 
         <template v-else-if="suggestedProviders.length">
           <p class="mt-4 text-[11.5px] leading-relaxed text-ink-900/55">
-            No company goes this exact lane yet, but these cover part of your search. Each range is their
-            price for the part they cover, plus an estimate for the rest of the lane:
+            No company goes all the way there yet. These companies go part of the way. They’ll confirm
+            the full price with you before you pay.
           </p>
           <ul class="mt-3 space-y-2">
             <li
@@ -360,7 +360,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                       {{ provider.provider_rating.toFixed(1) }}
                     </span>
                     <span v-else class="new-provider-badge">New to BOL</span>
-                    <span class="suggested-badge">Suggested</span>
+                    <span class="suggested-badge">Goes part of the way</span>
                   </div>
                   <p class="mt-0.5 text-[10.5px] leading-relaxed text-ink-900/50">
                     {{ suggestionCoverage(provider) }}
@@ -368,13 +368,14 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   <p v-if="suggestedPriceRange(provider)" class="mt-1 text-[11.5px] font-semibold text-ink-900/80">
                     {{ suggestedPriceRange(provider) }}
                     <span class="ml-1 text-[9px] font-medium tracking-[0.04em] text-ink-900/45 uppercase">
-                      indicative
+                      to be confirmed
                     </span>
                   </p>
                 </div>
               </div>
             </li>
           </ul>
+          <NoCompanyHelp partial :route-label="routeLabel" />
         </template>
 
         <NoCompanyHelp v-else :route-label="routeLabel" />
@@ -447,8 +448,8 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
 
         <template v-if="totalQuotes === 0 && suggestedProviders.length">
           <p class="mt-4 text-[11.5px] leading-relaxed text-ink-900/55">
-            No company quotes this exact lane yet, but these cover part of your search. Each range is
-            their price for the part they cover, plus an estimate for the rest of the lane:
+            No company goes all the way there yet. These companies go part of the way. They’ll confirm
+            the full price with you before you pay.
           </p>
           <ul class="mt-3 space-y-2">
             <li
@@ -478,7 +479,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                       {{ provider.provider_rating.toFixed(1) }}
                     </span>
                     <span v-else class="new-provider-badge">New to BOL</span>
-                    <span class="suggested-badge">Suggested</span>
+                    <span class="suggested-badge">Goes part of the way</span>
                   </div>
                   <p class="mt-0.5 text-[10.5px] leading-relaxed text-ink-900/50">
                     {{ suggestionCoverage(provider) }}
@@ -486,13 +487,14 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   <p v-if="suggestedPriceRange(provider)" class="mt-1 text-[11.5px] font-semibold text-ink-900/80">
                     {{ suggestedPriceRange(provider) }}
                     <span class="ml-1 text-[9px] font-medium tracking-[0.04em] text-ink-900/45 uppercase">
-                      indicative
+                      to be confirmed
                     </span>
                   </p>
                 </div>
               </div>
             </li>
           </ul>
+          <NoCompanyHelp partial :route-label="routeLabel" />
         </template>
         <NoCompanyHelp
           v-else-if="totalQuotes === 0"
@@ -651,8 +653,11 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
         Every price comes from the company itself.
         Tap a company to book it.
       </span>
-      <span v-else-if="stage === 'route'">
+      <span v-else-if="stage === 'route' && !suggestedProviders.length">
         Every price comes from the company itself.
+      </span>
+      <span v-else-if="suggestedProviders.length">
+        Prices come from the companies. Part-way prices are confirmed before you pay.
       </span>
       <span v-else>
         Every price comes from the company itself.
