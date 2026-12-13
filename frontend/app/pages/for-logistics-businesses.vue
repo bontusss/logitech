@@ -172,7 +172,7 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
             </a>
           </div>
 
-          <div class="w-full lg:max-w-[480px] lg:justify-self-end">
+          <div class="w-full lg:max-w-[540px] lg:justify-self-end">
             <!-- The rider getting bookings, with his notifications coming out of his phone -->
             <LogisticsRiderHero :updates="riderUpdates" />
           </div>

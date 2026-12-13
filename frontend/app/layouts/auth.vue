@@ -25,6 +25,8 @@ const panel = computed(() =>
       },
 )
 
+// His phone in the zoomed-in rider photo (795 x 980)
+const riderPhone = { x: 342, y: 428, endX: 430, endY: 180, width: 795, height: 980 }
 const shopPhone = { x: 570, y: 680, endX: 650, endY: 210, width: 895, height: 1120 }
 const riderUpdates = [
   { title: 'New booking request', text: 'Ada’s Closet wants a pickup at Ariaria. Confirm?', time: 'now' },
@@ -72,8 +74,8 @@ function goBack() {
 
       <!-- The same pictures as the home and logistics pages, with their notifications coming out of the phone -->
       <div class="relative mt-8 flex-1">
-        <div v-if="audience === 'company'" class="w-[min(420px,100%)]">
-          <LogisticsRiderHero :updates="riderUpdates" image-width="64%" top-space="100px" />
+        <div v-if="audience === 'company'" class="aspect-[795/980] w-[min(330px,100%)] overflow-hidden rounded-[14px]">
+          <HeroPhoto src="/images/logistics-rider-box.jpg" :fade="false" :phone="riderPhone" :updates="riderUpdates" note-class="top-[1cqw] right-[3%]" />
         </div>
         <div v-else class="aspect-[895/1120] w-[min(330px,100%)] overflow-hidden rounded-[14px]">
           <HeroPhoto :fade="false" :phone="shopPhone" note-class="top-[3cqw] right-[4%]" />
