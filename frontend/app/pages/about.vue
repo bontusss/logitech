@@ -30,8 +30,8 @@ const stories = [
 ]
 
 const founders = [
-  { first: 'Nnana', last: 'George' },
-  { first: 'Ukandu', last: 'Ikwechegh' },
+  { first: 'Nnana', last: 'George', photo: '/images/founder-nnana.jpg' },
+  { first: 'Ukandu', last: 'Ikwechegh', photo: '/images/founder-ukandu.jpg' },
 ]
 
 
@@ -188,11 +188,14 @@ onBeforeUnmount(() => storyObserver?.disconnect())
             :key="founder.first"
             :class="index === 1 ? 'lg:mt-16' : ''"
           >
-            <HomeMediaPlaceholder
-              :description="`Portrait photo of ${founder.first} ${founder.last}, head and shoulders, plain light grey ground.`"
-              :width="640"
-              :height="800"
-            />
+            <img
+              :src="founder.photo"
+              :alt="`${founder.first} ${founder.last}, co-founder of BOL`"
+              width="895"
+              height="1120"
+              loading="lazy"
+              class="aspect-[4/5] w-full max-w-[440px] rounded-[14px] object-cover"
+            >
             <p class="display mt-5 text-[clamp(1.7rem,2.8vw,2.3rem)] text-ink-900">
               {{ founder.first }} {{ founder.last }}
             </p>
