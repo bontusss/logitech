@@ -173,12 +173,11 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
           </div>
 
           <div class="w-full lg:max-w-[440px] lg:justify-self-end">
-            <!-- Just the picture: a rider getting bookings, with his notifications coming in.
-                 The photo is a stand-in until the rider hero picture is made. -->
+            <!-- Just the picture: a rider getting bookings, with his notifications coming in. -->
             <div class="relative aspect-[4/5] w-full overflow-hidden rounded-[14px]">
               <HeroPhoto
-                src="/images/card-checked-rider.jpg"
-                position="50% 30%"
+                src="/images/logistics-rider-hero.jpg"
+                position="50% 40%"
                 :fade="false"
                 note-class="top-4 right-4"
                 :updates="riderUpdates"

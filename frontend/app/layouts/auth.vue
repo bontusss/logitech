@@ -63,12 +63,15 @@ function goBack() {
       <!-- A photo, with a real BOL moment on top of it -->
       <div aria-hidden="true" class="relative mt-9 min-h-[220px] max-w-[520px] flex-1 overflow-hidden rounded-[14px]">
         <img
-          :src="audience === 'company' ? '/images/card-checked-rider.jpg' : '/images/hero-shop-owner.jpg'"
+          :src="audience === 'company' ? '/images/logistics-rider-hero.jpg' : '/images/hero-shop-owner.jpg'"
           alt=""
           class="absolute inset-0 h-full w-full object-cover"
-          :style="{ objectPosition: audience === 'company' ? '50% 40%' : '35% 15%' }"
+          :style="{ objectPosition: audience === 'company' ? '50% 30%' : '35% 15%' }"
         >
-        <div class="absolute bottom-4 left-4 w-[min(300px,calc(100%-2rem))] rounded-[12px] bg-[#fff] px-[16px] py-3.5 text-[#0b1f44] shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)]">
+        <div
+          class="absolute rounded-[12px] bg-[#fff] px-[16px] py-3.5 text-[#0b1f44] shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)]"
+          :class="audience === 'company' ? 'top-4 right-4 w-[min(210px,calc(100%-2rem))]' : 'bottom-4 left-4 w-[min(300px,calc(100%-2rem))]'"
+        >
           <template v-if="audience === 'company'">
             <div class="flex items-center justify-between">
               <span class="text-[12px] font-bold text-[#b85700]">New booking</span>
@@ -76,7 +79,7 @@ function goBack() {
             </div>
             <div class="mt-1.5 text-[16px] font-bold">Ada’s Closet</div>
             <div class="mt-1 flex justify-between gap-2 text-[13px] text-[#526078]">
-              <span>Aba to Port Harcourt, 1 large</span><b class="text-[#0b1f44]">₦4,500</b>
+              <span>Aba to Port Harcourt</span><b class="text-[#0b1f44]">₦4,500</b>
             </div>
             <div class="mt-3 flex gap-2 text-[13px] font-bold">
               <span class="flex-1 rounded-[6px] bg-[#ff7a00] py-1.5 text-center text-[#0b1f44]">Accept</span>
