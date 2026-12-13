@@ -20,7 +20,7 @@ const updates = [
         :style="{ '--d': `${index * 3}s` }"
         class="hero-note absolute inset-0 flex items-center gap-3 rounded-[20px] bg-white/90 p-3 pr-4 shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)] backdrop-blur-md"
       >
-        <span class="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-ink-900 text-[13px] font-extrabold tracking-tight text-white">
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#0b1f44] text-[13px] font-extrabold tracking-tight text-white">
           BOL
         </span>
         <span class="min-w-0 flex-1">

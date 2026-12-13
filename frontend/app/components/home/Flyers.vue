@@ -40,6 +40,12 @@ const flyers = [
   },
 ]
 
+const steps = [
+  { label: 'Picked up', time: '10:41 am', done: true },
+  { label: 'On the way', time: '1:20 pm', done: true },
+  { label: 'Delivered', time: '', done: false },
+]
+
 const prices = [
   { name: 'Abia Line', tag: 'Drop-off', price: '₦3,000', best: true },
   { name: 'Eastway Express', tag: 'Pickup', price: '₦4,500', best: false },
@@ -101,19 +107,19 @@ onBeforeUnmount(() => clearInterval(timer))
               <!-- Price first: Gemini photo, with the BOL price list placed on the blank screen. -->
               <div v-if="flyer.visual === 'price'" class="relative h-full overflow-hidden rounded-[4px]">
                 <img src="/images/card-price-phone.jpg" alt="" class="absolute inset-0 size-full object-cover">
-                <div class="screen absolute overflow-hidden bg-white" style="left: 38.6%; top: 18.6%; width: 22.9%; height: 63.2%; border-radius: 9% / 4.5%;">
-                  <div class="flex h-full flex-col px-[7%] pt-[18%] text-ink-950">
-                    <p class="text-[6.5cqw] font-semibold text-ink-950/50">Aba → Port Harcourt</p>
+                <div class="screen absolute overflow-hidden" style="background: #ffffff; left: 38.6%; top: 18.6%; width: 22.9%; height: 63.2%; border-radius: 9% / 4.5%;">
+                  <div class="flex h-full flex-col px-[7%] pt-[18%] text-[#050d1f]">
+                    <p class="text-[6.5cqw] font-semibold text-[#050d1f]/50">Aba → Port Harcourt</p>
                     <p class="mt-[3%] text-[9cqw] leading-tight font-bold">3 companies go there</p>
                     <div
                       v-for="row in prices"
                       :key="row.name"
                       class="mt-[6%] rounded-[10cqw] px-[7%] py-[6%]"
-                      :class="row.best ? 'bg-ink-900 text-white' : 'bg-ink-900/5'"
+                      :class="row.best ? 'bg-[#0b1f44] text-white' : 'bg-[#0b1f44]/5'"
                     >
                       <p class="text-[7cqw] font-bold">{{ row.name }}</p>
                       <p class="flex justify-between text-[6.5cqw]">
-                        <span :class="row.best ? 'text-white/65' : 'text-ink-950/55'">{{ row.tag }}</span>
+                        <span :class="row.best ? 'text-white/65' : 'text-[#050d1f]/55'">{{ row.tag }}</span>
                         <b>{{ row.price }}</b>
                       </p>
                     </div>
@@ -121,24 +127,36 @@ onBeforeUnmount(() => clearInterval(timer))
                 </div>
               </div>
 
-              <!-- Tracking: she shares the tracking link, her customer checks it herself. -->
-              <div v-else-if="flyer.visual === 'tracking'" class="flex h-full flex-col justify-end gap-2 text-[12.5px] sm:gap-2.5 sm:text-[13px]">
-                <div class="max-w-[85%] self-end rounded-2xl rounded-br-md bg-white px-3.5 py-2.5 text-ink-950 shadow-sm">
-                  Your parcel is on the way. Follow it here:
-                  <span class="mt-1 block font-semibold text-accent-700">bolapp.ng/track/7KQ2</span>
-                </div>
-                <div class="max-w-[85%] self-start rounded-2xl rounded-bl-md bg-ink-950 px-3.5 py-2.5 text-white shadow-sm">
-                  I can see it. It has left Aba 👍
-                </div>
-                <div class="self-center rounded-full bg-ink-950/15 px-3 py-1 text-[11.5px] font-semibold text-ink-950/80 max-sm:hidden">
-                  No more “Has it reached?” calls
+              <!-- Tracking: hand holding a phone (cut out), with the tracking page on the screen. -->
+              <div v-else-if="flyer.visual === 'tracking'" class="relative h-full overflow-hidden">
+                <div class="absolute bottom-[-62%] left-1/2 aspect-[657/879] w-[86%] -translate-x-[58%]">
+                  <img src="/images/hand-phone-cutout.png" alt="" class="absolute inset-0 size-full">
+                  <div class="screen absolute overflow-hidden" style="background: #ffffff; left: 47.5%; top: 4%; width: 41.1%; height: 66.5%; border-radius: 11% / 5%;">
+                    <div class="flex h-full flex-col px-[8%] pt-[16%] text-[#050d1f]">
+                      <p class="text-[6.5cqw] font-semibold text-[#050d1f]/50">Eastway Express</p>
+                      <p class="text-[8.5cqw] leading-tight font-bold">To Port Harcourt</p>
+                      <div v-for="step in steps" :key="step.label" class="mt-[7%] flex items-center gap-[5%]">
+                        <span
+                          class="flex size-[11cqw] shrink-0 items-center justify-center rounded-full text-[6cqw] font-bold"
+                          :class="step.done ? 'bg-[#ff7a00] text-white' : 'border-[0.6cqw] border-[#050d1f]/20'"
+                        >{{ step.done ? '✓' : '' }}</span>
+                        <span class="text-[7cqw]" :class="step.done ? 'font-bold' : 'text-[#050d1f]/45'">
+                          {{ step.label }}
+                          <span v-if="step.time" class="block text-[5.5cqw] font-normal text-[#050d1f]/50">{{ step.time }}</span>
+                        </span>
+                      </div>
+                      <p class="mt-[9%] rounded-[4cqw] bg-[#050d1f]/6 px-[6%] py-[5%] text-[5.8cqw] font-semibold text-[#050d1f]/65">
+                        Your customer can see this too
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               <!-- Checked companies: Gemini photo plus the badge, added in code. -->
               <div v-else class="relative h-full overflow-hidden rounded-[4px]">
                 <img src="/images/card-checked-rider.jpg" alt="" class="absolute inset-0 size-full object-cover" style="object-position: 50% 28%;">
-                <span class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-3 py-1.5 text-[12px] font-bold text-white shadow-lg">
+                <span class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-[#0b1f44] px-3 py-1.5 text-[12px] font-bold text-white shadow-lg">
                   <BadgeCheck :size="14" class="text-accent-400" />
                   Checked by BOL
                 </span>

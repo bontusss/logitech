@@ -120,12 +120,14 @@ function suggestedPriceRange(provider: MarketplaceCoverageSuggestion) {
 
 function suggestionCoverage(provider: MarketplaceCoverageSuggestion) {
   const parts: string[] = []
-  if (provider.origin_zones.length) parts.push(`Pickup: ${provider.origin_zones.join(' · ')}`)
+  if (provider.origin_zones.length) parts.push(`Picks up from ${provider.origin_zones.map((z) => z.split(',').slice(0, 2).join(',')).join(' · ')}`)
   if (provider.destination_zones.length) {
-    parts.push(`Delivery: ${provider.destination_zones.join(' · ')}`)
+    parts.push(`Delivers to ${provider.destination_zones.map((z) => z.split(',').slice(0, 2).join(',')).join(' · ')}`)
   }
   return parts.join('. ')
 }
+const fromName = computed(() => (props.search?.origin_label || props.route?.origin_label || 'your area').split(',')[0])
+const toName = computed(() => (props.search?.destination_label || props.route?.destination_label || 'there').split(',')[0])
 const routeLabel = computed(() => {
   const route = props.route
   if (!route) return ''
@@ -225,7 +227,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
           class="size-1.5 rounded-full"
           :class="loading || coverageLoading ? 'bg-ink-900/40' : 'bg-success-500'"
         />
-        {{ loading || coverageLoading ? 'Checking' : stage === 'route' ? (coverage && coverage.meta.provider_count === 0 ? 'None yet' : 'Found') : 'Live' }}
+        {{ loading || coverageLoading ? 'Checking' : stage === 'route' ? (coverage && coverage.meta.provider_count === 0 ? 'No match yet' : 'Found') : 'Live' }}
       </span>
     </div>
 
@@ -328,9 +330,11 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
         </ul>
 
         <template v-else-if="suggestedProviders.length">
-          <p class="mt-4 text-[11.5px] leading-relaxed text-ink-900/55">
-            No company goes all the way there yet. These companies go part of the way. They’ll confirm
-            the full price with you before you pay.
+          <p class="mt-4 text-[13px] leading-snug font-semibold text-ink-900">
+            No company goes from {{ fromName }} to {{ toName }} yet.
+          </p>
+          <p class="mt-1 text-[12px] leading-relaxed text-ink-900/60">
+            These companies work in your area but don’t list {{ toName }}. You can still ask them.
           </p>
           <ul class="mt-3 space-y-2">
             <li
@@ -350,8 +354,8 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   <span v-else>{{ initialFor(provider.name) }}</span>
                 </span>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5">
-                    <p class="truncate text-[12.5px] font-semibold">{{ provider.name }}</p>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <p class="text-[12.5px] font-semibold">{{ provider.name }}</p>
                     <span
                       v-if="provider.provider_rating > 0"
                       class="inline-flex shrink-0 items-center gap-0.5 text-[9.5px] font-semibold text-accent-700 dark:text-accent-400"
@@ -360,7 +364,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                       {{ provider.provider_rating.toFixed(1) }}
                     </span>
                     <span v-else class="new-provider-badge">New to BOL</span>
-                    <span class="suggested-badge">Goes part of the way</span>
+                    <span class="suggested-badge">Works in your area</span>
                   </div>
                   <p class="mt-0.5 text-[10.5px] leading-relaxed text-ink-900/50">
                     {{ suggestionCoverage(provider) }}
@@ -368,7 +372,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   <p v-if="suggestedPriceRange(provider)" class="mt-1 text-[11.5px] font-semibold text-ink-900/80">
                     {{ suggestedPriceRange(provider) }}
                     <span class="ml-1 text-[9px] font-medium tracking-[0.04em] text-ink-900/45 uppercase">
-                      to be confirmed
+                      they’ll confirm
                     </span>
                   </p>
                 </div>
@@ -447,9 +451,11 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
         </div>
 
         <template v-if="totalQuotes === 0 && suggestedProviders.length">
-          <p class="mt-4 text-[11.5px] leading-relaxed text-ink-900/55">
-            No company goes all the way there yet. These companies go part of the way. They’ll confirm
-            the full price with you before you pay.
+          <p class="mt-4 text-[13px] leading-snug font-semibold text-ink-900">
+            No company goes from {{ fromName }} to {{ toName }} yet.
+          </p>
+          <p class="mt-1 text-[12px] leading-relaxed text-ink-900/60">
+            These companies work in your area but don’t list {{ toName }}. You can still ask them.
           </p>
           <ul class="mt-3 space-y-2">
             <li
@@ -469,8 +475,8 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   <span v-else>{{ initialFor(provider.name) }}</span>
                 </span>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5">
-                    <p class="truncate text-[12.5px] font-semibold">{{ provider.name }}</p>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <p class="text-[12.5px] font-semibold">{{ provider.name }}</p>
                     <span
                       v-if="provider.provider_rating > 0"
                       class="inline-flex shrink-0 items-center gap-0.5 text-[9.5px] font-semibold text-accent-700 dark:text-accent-400"
@@ -479,7 +485,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                       {{ provider.provider_rating.toFixed(1) }}
                     </span>
                     <span v-else class="new-provider-badge">New to BOL</span>
-                    <span class="suggested-badge">Goes part of the way</span>
+                    <span class="suggested-badge">Works in your area</span>
                   </div>
                   <p class="mt-0.5 text-[10.5px] leading-relaxed text-ink-900/50">
                     {{ suggestionCoverage(provider) }}
@@ -487,7 +493,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   <p v-if="suggestedPriceRange(provider)" class="mt-1 text-[11.5px] font-semibold text-ink-900/80">
                     {{ suggestedPriceRange(provider) }}
                     <span class="ml-1 text-[9px] font-medium tracking-[0.04em] text-ink-900/45 uppercase">
-                      to be confirmed
+                      they’ll confirm
                     </span>
                   </p>
                 </div>
@@ -657,7 +663,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
         Every price comes from the company itself.
       </span>
       <span v-else-if="suggestedProviders.length">
-        Prices come from the companies. Part-way prices are confirmed before you pay.
+        Prices come from the companies. They confirm the final price before you pay.
       </span>
       <span v-else>
         Every price comes from the company itself.

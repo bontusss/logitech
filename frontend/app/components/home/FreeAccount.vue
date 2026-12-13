@@ -2,8 +2,8 @@
 import { ArrowRight } from 'lucide-vue-next'
 
 const parcels = [
-  { to: 'Port Harcourt', company: 'Eastway Express', paid: '₦4,500', status: 'On the way', tone: 'bg-accent-100 text-accent-800' },
-  { to: 'Owerri', company: 'Abia Line', paid: '₦3,000', status: 'Picked up', tone: 'bg-accent-100 text-accent-800' },
+  { to: 'Port Harcourt', company: 'Eastway Express', paid: '₦4,500', status: 'On the way', tone: 'bg-[#ffe6cc] text-[#8a4200]' },
+  { to: 'Owerri', company: 'Abia Line', paid: '₦3,000', status: 'Picked up', tone: 'bg-[#ffe6cc] text-[#8a4200]' },
   { to: 'Umuahia', company: 'Swift Dispatch', paid: '₦2,500', status: 'Delivered', tone: 'bg-[#dcfce7] text-[#166534]' },
 ]
 
@@ -41,20 +41,24 @@ const flyer = {
           </div>
         </div>
 
-        <div class="relative mx-auto aspect-[895/1120] w-full max-w-[420px] overflow-hidden rounded-[6px]">
-          <img src="/images/account-phone.jpg" alt="A phone showing a BOL parcel list" class="absolute inset-0 size-full object-cover">
-          <div class="screen absolute overflow-hidden bg-white" style="left: 35%; top: 23.6%; width: 30%; height: 53.4%; border-radius: 9% / 4.5%;">
-            <div class="flex h-full flex-col px-[7%] pt-[16%] text-ink-950">
-              <p class="text-[10cqw] leading-tight font-bold">My parcels</p>
-              <div v-for="parcel in parcels" :key="parcel.to" class="mt-[6%] rounded-[8cqw] bg-ink-900/5 px-[7%] py-[6%]">
-                <p class="text-[7cqw] font-bold">To {{ parcel.to }}</p>
-                <p class="text-[6cqw] text-ink-950/55">{{ parcel.company }} · {{ parcel.paid }}</p>
-                <span class="mt-[4%] inline-block rounded-full px-[6%] py-[2%] text-[6cqw] font-bold" :class="parcel.tone">{{ parcel.status }}</span>
+        <!-- Navy panel with the phone cut out, and the parcel list on its screen. -->
+        <div class="relative mx-auto aspect-[4/5] w-full max-w-[440px] overflow-hidden rounded-[6px] bg-[#0b1f44]">
+          <div aria-hidden="true" class="absolute top-[12%] left-1/2 size-[70%] -translate-x-1/2 rounded-full bg-[#ff7a00]/90" />
+          <div aria-hidden="true" class="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" />
+          <div class="absolute bottom-[-12%] left-1/2 aspect-[657/879] w-[82%] -translate-x-[60%]">
+            <img src="/images/hand-phone-cutout.png" alt="A phone showing a BOL parcel list" class="absolute inset-0 size-full">
+            <div class="screen absolute overflow-hidden" style="background: #ffffff; left: 47.5%; top: 4%; width: 41.1%; height: 66.5%; border-radius: 11% / 5%;">
+              <div class="flex h-full flex-col px-[7%] pt-[14%] text-[#050d1f]">
+                <p class="text-[10cqw] leading-tight font-bold">My parcels</p>
+                <div v-for="parcel in parcels" :key="parcel.to" class="mt-[6%] rounded-[8cqw] bg-[#0b1f44]/5 px-[7%] py-[6%]">
+                  <p class="text-[7cqw] font-bold">To {{ parcel.to }}</p>
+                  <p class="text-[6cqw] text-[#050d1f]/55">{{ parcel.company }} · {{ parcel.paid }}</p>
+                  <span class="mt-[4%] inline-block rounded-full px-[6%] py-[2%] text-[6cqw] font-bold" :class="parcel.tone">{{ parcel.status }}</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-
       </div>
     </div>
   </section>

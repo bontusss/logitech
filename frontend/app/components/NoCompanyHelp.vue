@@ -46,7 +46,7 @@ const inputClass =
           <Truck :size="18" />
         </IconTile>
         <p class="text-[13px] font-semibold">
-          {{ partial ? 'Want a company that goes all the way?' : 'No company on BOL goes there yet' }}
+          {{ partial ? 'Or let us find one for you' : 'No company on BOL goes there yet' }}
         </p>
         <p class="max-w-[300px] text-[11.5px] leading-relaxed text-ink-900/55">
           We add companies every week. Leave your number and we’ll tell you on WhatsApp when one goes there.
