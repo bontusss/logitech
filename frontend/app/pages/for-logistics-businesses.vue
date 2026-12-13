@@ -27,17 +27,14 @@ useSeoMeta({
   ogDescription: 'Be one of the first 20 logistics businesses on BOL in Abia.',
 })
 
-const heroFlyer = {
-  tone: 'navy' as const,
-  mark: 'BOL for companies',
-  headline: 'Your next customer is not walking past your office.',
-  body: 'They find you on BOL, see your price, and book you.',
-  media: {
-    description: 'A logistics business getting a new booking on BOL.',
-    width: 760,
-    height: 620,
-  },
-}
+const riderUpdates = [
+  { title: 'New booking request', text: 'Ada’s Closet wants a pickup at Ariaria. Confirm?', time: 'now' },
+  { title: 'Booking confirmed', text: 'Aba to Port Harcourt, 1 large parcel.', time: 'now' },
+  { title: 'Payment made', text: 'Ada’s Closet paid ₦4,500 on BOL.', time: 'now' },
+  { title: 'New booking request', text: 'Nkem Foods wants a pickup in Umuahia. Confirm?', time: 'now' },
+  { title: 'Delivered', text: 'Ada’s Closet’s customer has the parcel.', time: 'now' },
+  { title: 'Money sent', text: '₦4,500 is on its way to your bank.', time: 'now' },
+]
 
 const lifeToday = [
   { icon: Footprints, text: 'Most of your customers are people who walk in, or people someone sent to you.' },
@@ -175,24 +172,18 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
             </a>
           </div>
 
-          <div class="w-full lg:max-w-[400px] lg:justify-self-end">
-            <HomeLandingFlyer v-bind="heroFlyer" :swipe="false">
-              <template #visual>
-                <!-- Stand-in photo until the hero picture is made. -->
-                <div class="relative aspect-[5/4] overflow-hidden rounded-[10px]">
-                  <img src="/images/card-checked-rider.jpg" alt="" class="absolute inset-0 h-full w-full object-cover" style="object-position: 50% 40%;">
-                  <div class="absolute right-3 bottom-3 left-3 rounded-[10px] px-3.5 py-3 text-[#0b1f44] shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)]" style="background: #ffffff;">
-                    <div class="flex items-center justify-between">
-                      <span class="text-[11.5px] font-bold text-[#b85700]">New booking</span>
-                      <span class="text-[11.5px] text-[#526078]">Just now</span>
-                    </div>
-                    <div class="mt-1 flex justify-between gap-2 text-[13px]">
-                      <span><b>Ada’s Closet</b> <span class="text-[#526078]">Aba to Port Harcourt</span></span><b>₦4,500</b>
-                    </div>
-                  </div>
-                </div>
-              </template>
-            </HomeLandingFlyer>
+          <div class="w-full lg:max-w-[440px] lg:justify-self-end">
+            <!-- Just the picture: a rider getting bookings, with his notifications coming in.
+                 The photo is a stand-in until the rider hero picture is made. -->
+            <div class="relative aspect-[4/5] w-full overflow-hidden rounded-[14px]">
+              <HeroPhoto
+                src="/images/card-checked-rider.jpg"
+                position="50% 30%"
+                :fade="false"
+                note-class="top-4 right-4"
+                :updates="riderUpdates"
+              />
+            </div>
           </div>
         </div>
       </div>

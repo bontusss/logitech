@@ -1,22 +1,36 @@
 <script setup lang="ts">
-const updates = [
-  { title: 'Booking accepted', text: 'Eastway Express will pick up your parcel.', time: 'now' },
-  { title: 'Rider on the way', text: 'Emeka is coming to your shop.', time: 'now' },
-  { title: 'Picked up', text: 'Your parcel has left the shop.', time: 'now' },
-  { title: 'On the way', text: 'Heading to Port Harcourt.', time: 'now' },
-  { title: 'Delivered', text: 'Your customer has it.', time: 'now' },
-  { title: 'Rate your delivery', text: 'How did Eastway Express do?', time: 'now' },
-]
+// The photo with BOL notifications sliding in and being swiped off, one at a time.
+// Used on the homepage (the shop owner) and the logistics page (the rider).
+const props = withDefaults(defineProps<{
+  src?: string
+  position?: string
+  fade?: boolean
+  noteClass?: string
+  updates?: { title: string, text: string, time: string }[]
+}>(), {
+  src: '/images/hero-shop-owner.jpg',
+  position: '35% 10%',
+  fade: true,
+  noteClass: 'top-5 right-4 sm:top-8 sm:right-8 lg:top-[18%] lg:right-[9%]',
+  updates: () => [
+    { title: 'Booking accepted', text: 'Eastway Express will pick up your parcel.', time: 'now' },
+    { title: 'Rider on the way', text: 'Emeka is coming to your shop.', time: 'now' },
+    { title: 'Picked up', text: 'Your parcel has left the shop.', time: 'now' },
+    { title: 'On the way', text: 'Heading to Port Harcourt.', time: 'now' },
+    { title: 'Delivered', text: 'Your customer has it.', time: 'now' },
+    { title: 'Rate your delivery', text: 'How did Eastway Express do?', time: 'now' },
+  ],
+})
 </script>
 
 <template>
   <div class="hero-photo relative h-full w-full overflow-hidden" aria-hidden="true">
-    <img src="/images/hero-shop-owner.jpg" alt="" class="hero-photo-img absolute inset-0 h-full w-full object-cover">
+    <img :src="props.src" alt="" class="hero-photo-img absolute inset-0 h-full w-full object-cover" :class="{ faded: props.fade }" :style="{ objectPosition: props.position }">
 
     <!-- One update at a time, like phone notifications: it drops in, stays, then gets swiped off. One is swiped right, the next left, and so on. -->
-    <div class="absolute top-5 right-4 h-[76px] w-[min(290px,78%)] sm:top-8 sm:right-8 lg:top-[18%] lg:right-[9%]">
+    <div class="absolute h-[76px] w-[min(290px,78%)]" :class="props.noteClass">
       <div
-        v-for="(update, index) in updates"
+        v-for="(update, index) in props.updates"
         :key="update.title"
         :style="{ '--d': `${index * 3}s` }"
         :class="index % 2 ? 'swipe-left' : 'swipe-right'"
@@ -38,8 +52,7 @@ const updates = [
 </template>
 
 <style scoped>
-.hero-photo-img {
-  object-position: 35% 10%;
+.hero-photo-img.faded {
   -webkit-mask-image: linear-gradient(to bottom, black 84%, transparent 100%);
   mask-image: linear-gradient(to bottom, black 84%, transparent 100%);
 }
