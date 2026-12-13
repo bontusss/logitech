@@ -31,7 +31,7 @@ const steps = [
         <li v-for="(step, index) in steps" :key="step.title">
           <HomeStepPreview :step="(index + 1) as 1 | 2 | 3" />
           <h3 class="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.01em] text-ink-900">
-            <component :is="step.icon" :size="16" class="shrink-0 text-ink-900/40" />
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 text-[13px] font-bold text-white">{{ index + 1 }}</span>
             {{ step.title }}
           </h3>
           <p class="mt-2 max-w-[36ch] text-[15px] leading-[1.65] text-ink-900/70 text-pretty">

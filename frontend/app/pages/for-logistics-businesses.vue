@@ -27,18 +27,14 @@ useSeoMeta({
   ogDescription: 'Be one of the first 20 logistics businesses on BOL in Abia.',
 })
 
-const heroFlyer = {
-  tone: 'navy' as const,
-  mark: 'BOL for companies',
-  headline: 'Your next customer is not walking past your office.',
-  body: 'They find you on BOL, see your price, and book you.',
-  media: {
-    description:
-      'Photo or illustration: a company van being loaded at a depot in Abia, navy background, space above for the headline.',
-    width: 760,
-    height: 620,
-  },
-}
+const riderUpdates = [
+  { title: 'New booking request', text: 'Ada’s Closet wants a pickup at Ariaria. Confirm?', time: 'now' },
+  { title: 'Booking confirmed', text: 'Aba to Port Harcourt, 1 large parcel.', time: 'now' },
+  { title: 'Payment made', text: 'Ada’s Closet paid ₦4,500 on BOL.', time: 'now' },
+  { title: 'New booking request', text: 'Nkem Foods wants a pickup in Umuahia. Confirm?', time: 'now' },
+  { title: 'Delivered', text: 'Ada’s Closet’s customer has the parcel.', time: 'now' },
+  { title: 'Money sent', text: '₦4,500 is on its way to your bank.', time: 'now' },
+]
 
 const lifeToday = [
   { icon: Footprints, text: 'Most of your customers are people who walk in, or people someone sent to you.' },
@@ -140,7 +136,17 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
           <div>
             <h1 class="display reveal reveal-1 text-[clamp(2.4rem,5.2vw,4rem)] text-ink-900">
               Get more customers for your logistics business.
-              <span class="block">Make more money.</span>
+              <span class="relative inline-block whitespace-nowrap">
+                Make more money.
+                <svg
+                  class="absolute -bottom-[0.08em] left-0 h-[0.22em] w-full text-accent-500"
+                  viewBox="0 0 300 16"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d="M3 11C62 4 196 2 297 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+                </svg>
+              </span>
             </h1>
             <p class="mt-5 max-w-[50ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
               Businesses that need to send goods can find you on BOL, see your price and book you. It’s free to join.
@@ -166,8 +172,9 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
             </a>
           </div>
 
-          <div class="w-full lg:max-w-[400px] lg:justify-self-end">
-            <HomeLandingFlyer v-bind="heroFlyer" :swipe="false" />
+          <div class="w-full lg:max-w-[540px] lg:justify-self-end">
+            <!-- The rider getting bookings, with his notifications coming out of his phone -->
+            <LogisticsRiderHero :updates="riderUpdates" />
           </div>
         </div>
       </div>
@@ -198,24 +205,19 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
     <!-- What changes -->
     <section class="bg-surface">
       <div class="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-24">
-        <h2 class="display max-w-[24ch] text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
-          Customers who have never walked past your office can find you and book you.
-        </h2>
-
-        <div class="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <article>
-            <component :is="cards[0]!.icon" :size="22" class="text-accent-600 dark:text-accent-400" />
-            <h3 class="display mt-5 text-[clamp(1.45rem,2.3vw,1.9rem)] text-ink-900">
-              {{ cards[0]!.title }}
-            </h3>
-            <p class="mt-3 max-w-[46ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
+        <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+          <div>
+            <h2 class="display max-w-[22ch] text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
+              Customers who have never walked past your office can find you and book you.
+            </h2>
+            <p class="mt-5 max-w-[46ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
               {{ cards[0]!.body }}
             </p>
-          </article>
+          </div>
 
-          <div class="grid gap-8 sm:grid-cols-2">
+          <div class="grid content-start gap-x-8 gap-y-10 sm:grid-cols-2">
             <article v-for="card in cards.slice(1)" :key="card.title">
-              <component :is="card.icon" :size="19" class="text-ink-900/45" />
+              <component :is="card.icon" :size="19" class="text-accent-600 dark:text-accent-400" />
               <h3 class="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-ink-900">
                 {{ card.title }}
               </h3>
@@ -231,15 +233,15 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
     <!-- How it works -->
     <section id="how-it-works" class="scroll-mt-24 bg-canvas">
       <div class="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-24">
-        <h2 class="display max-w-[18ch] text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
+        <h2 class="display text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
           Get booked in three steps.
         </h2>
         <ol class="mt-12 grid gap-10 sm:grid-cols-3">
           <li v-for="(step, index) in steps" :key="step.title">
             <LogisticsStepPreview :step="(index + 1) as 1 | 2 | 3" />
-            <h3 class="flex items-start gap-2 text-[17px] leading-[1.4] font-semibold text-ink-900">
-              <component :is="step.icon" :size="16" class="mt-1 shrink-0 text-ink-900/40" />
-              {{ step.title }}
+            <h3 class="mt-5 flex items-start gap-3 text-[17px] leading-[1.4] font-semibold text-ink-900">
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent-500 text-[18px] font-extrabold text-ink-950">{{ index + 1 }}</span>
+              <span class="pt-1.5">{{ step.title }}</span>
             </h3>
           </li>
         </ol>

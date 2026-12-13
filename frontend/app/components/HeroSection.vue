@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight } from 'lucide-vue-next'
+import { ArrowDown, ArrowRight } from 'lucide-vue-next'
 import type {
   MarketplaceRouteCoverage,
   MarketplaceRoutePreview,
@@ -109,80 +109,106 @@ async function runSearch(payload: MarketplaceSearchPayload) {
     if (currentRequest === requestId) searchLoading.value = false
   }
 }
+
+// Her phone in the hero photo (895 x 1120), and where the line to the notification ends
+const shopPhone = { x: 570, y: 680, endX: 650, endY: 210, width: 895, height: 1120 }
 </script>
 
 <template>
-  <section id="top" class="marketing-hero relative">
-    <div class="mx-auto max-w-[1200px] px-5 pt-10 pb-16 sm:px-8 sm:pt-14 lg:pb-24">
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:items-end">
-        <h1 class="reveal display reveal-1 text-[clamp(2.6rem,5.6vw,4.4rem)] text-ink-900">
-          Find the right logistics company
-          <span class="relative inline-block whitespace-nowrap">
-            for your goods.
-            <svg
-              class="absolute -bottom-[0.08em] left-0 h-[0.22em] w-full text-accent-500"
-              viewBox="0 0 300 16"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M3 11C62 4 196 2 297 7"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="4"
-                stroke-linecap="round"
-              />
-            </svg>
-          </span>
-        </h1>
+  <div>
+    <!-- Hero: words on the left, photo on the right (like the logistics page). -->
+    <section id="top" class="marketing-hero relative overflow-hidden">
+      <div class="pointer-events-none absolute inset-y-0 right-0 hidden w-[48vw] max-w-[780px] lg:block">
+        <HeroPhoto :phone="shopPhone" note-class="top-[4cqw] right-[4%] lg:top-[20cqw]" />
+      </div>
 
-        <div class="reveal reveal-2 lg:pb-3">
-          <p class="max-w-[46ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
+      <div class="relative mx-auto max-w-[1200px] px-5 pt-10 sm:px-8 sm:pt-14 lg:flex lg:min-h-[620px] lg:items-center lg:pt-0">
+        <div class="max-w-[560px] lg:py-20">
+          <h1 class="reveal display reveal-1 text-[clamp(2.6rem,5.2vw,4.2rem)] text-ink-900">
+            Find the right logistics company
+            <span class="relative inline-block whitespace-nowrap">
+              for your goods.
+              <svg
+                class="absolute -bottom-[0.08em] left-0 h-[0.22em] w-full text-accent-500"
+                viewBox="0 0 300 16"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M3 11C62 4 196 2 297 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+              </svg>
+            </span>
+          </h1>
+          <p class="reveal reveal-2 mt-5 max-w-[46ch] text-[17px] leading-[1.6] text-ink-900/70 text-pretty">
             See what each company charges, pick one, and track your goods till they reach.
           </p>
-          <p class="mt-3 text-[14px] text-ink-900/60">
-            No account needed to check a price.
-          </p>
+          <p class="mt-3 text-[14px] text-ink-900/60">No account needed to check a price.</p>
+
+          <a
+            href="#check-price"
+            class="mt-8 hidden size-12 items-center justify-center rounded-full bg-accent-500 text-ink-950 shadow-lg shadow-accent-500/25 transition hover:bg-accent-400 lg:inline-flex hero-bob"
+            aria-label="Go to the price check"
+          >
+            <ArrowDown :size="20" />
+          </a>
         </div>
       </div>
 
-      <div class="mt-10 grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,520px)_minmax(0,520px)] lg:justify-between">
-        <ShippingRateSearch
-          :loading="searchLoading"
-          @route="handleRoute"
-          @weight="handleWeight"
-          @search="runSearch"
-        />
-        <div>
-          <LiveRateComparison
+      <!-- Phone: photo runs the full width, no frame. -->
+      <div class="relative mt-6 h-[440px] sm:h-[520px] lg:hidden">
+        <HeroPhoto :phone="shopPhone" note-class="top-[4cqw] right-[4%] lg:top-[20cqw]" />
+        <div class="absolute inset-x-0 bottom-5 flex justify-center">
+          <a
+            href="#check-price"
+            class="hero-bob inline-flex size-12 items-center justify-center rounded-full bg-accent-500 text-ink-950 shadow-lg shadow-accent-500/25"
+            aria-label="Go to the price check"
+          >
+            <ArrowDown :size="20" />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Price check: its own section, right under the hero. -->
+    <section id="check-price" class="scroll-mt-20 border-t border-ink-900/10 bg-canvas">
+      <div class="mx-auto max-w-[1200px] px-5 py-12 sm:px-8 sm:py-16">
+        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,520px)_minmax(0,520px)] lg:justify-between">
+          <ShippingRateSearch
             :loading="searchLoading"
-            :error="searchError"
-            :response="searchResponse"
-            :search="searchPayload"
-            :stage="searchStage"
-            :route="routePreview"
-            :coverage="coverage"
-            :coverage-loading="coverageLoading"
-            :coverage-error="coverageError"
+            @route="handleRoute"
+            @weight="handleWeight"
+            @search="runSearch"
           />
-          <div class="mt-3 flex flex-col items-start gap-2 text-[13.5px] font-semibold">
-            <NuxtLink
-              to="/#how-it-works"
-              class="inline-flex min-h-11 items-center gap-1.5 text-ink-900/70 transition hover:text-ink-900"
-            >
-              How it works
-              <ArrowRight :size="14" class="text-accent-600 dark:text-accent-400" />
-            </NuxtLink>
-            <NuxtLink
-              to="/#routes"
-              class="inline-flex min-h-11 items-center gap-1.5 text-ink-900/70 transition hover:text-ink-900"
-            >
-              Do you send to the same places every week?
-              <ArrowRight :size="14" class="text-accent-600 dark:text-accent-400" />
-            </NuxtLink>
+          <div>
+            <LiveRateComparison
+              :loading="searchLoading"
+              :error="searchError"
+              :response="searchResponse"
+              :search="searchPayload"
+              :stage="searchStage"
+              :route="routePreview"
+              :coverage="coverage"
+              :coverage-loading="coverageLoading"
+              :coverage-error="coverageError"
+            />
+            <div class="mt-3 flex flex-col items-start gap-2 text-[13.5px] font-semibold">
+              <NuxtLink to="/#how-it-works" class="inline-flex min-h-11 items-center gap-1.5 text-ink-900/70 transition hover:text-ink-900">
+                How it works
+                <ArrowRight :size="14" class="text-accent-600 dark:text-accent-400" />
+              </NuxtLink>
+              <NuxtLink to="/#routes" class="inline-flex min-h-11 items-center gap-1.5 text-ink-900/70 transition hover:text-ink-900">
+                Do you send to the same places every week?
+                <ArrowRight :size="14" class="text-accent-600 dark:text-accent-400" />
+              </NuxtLink>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 </template>
+
+<style scoped>
+.hero-bob { animation: hero-bob 2.2s ease-in-out infinite; }
+@keyframes hero-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .hero-bob { animation: none; } }
+</style>

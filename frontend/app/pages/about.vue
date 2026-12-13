@@ -30,48 +30,10 @@ const stories = [
 ]
 
 const founders = [
-  { first: 'Nnana', last: 'George' },
-  { first: 'Ukandu', last: 'Ikwechegh' },
+  { first: 'Nnana', last: 'George', photo: '/images/founder-nnana.jpg' },
+  { first: 'Ukandu', last: 'Ikwechegh', photo: '/images/founder-ukandu.jpg' },
 ]
 
-const flyers = [
-  {
-    tone: 'navy' as const,
-    mark: 'Why we started',
-    headline: 'Sending goods shouldn’t be this stressful.',
-    body: 'So we put the price, the company and the tracking in one place.',
-    media: {
-      description:
-        'Photo: a shop owner locking her shop to go and do a waybill at the park, navy background, space above her head.',
-      width: 760,
-      height: 620,
-    },
-  },
-  {
-    tone: 'orange' as const,
-    mark: 'Where we are',
-    headline: 'We started in Abia.',
-    body: 'With the first businesses and logistics companies that said yes.',
-    media: {
-      description:
-        'Photo: a busy row of shops in Aba with a delivery van in front, cut out on the orange ground.',
-      width: 760,
-      height: 620,
-    },
-  },
-  {
-    tone: 'paper' as const,
-    mark: 'Who’s behind BOL',
-    headline: 'Two people who kept hearing the same story.',
-    body: 'Nnana George and Ukandu Ikwechegh, co-founders.',
-    media: {
-      description:
-        'Photo: the two co-founders standing together in the Aba office, plain white ground.',
-      width: 620,
-      height: 900,
-    },
-  },
-]
 
 // Which story is in the middle of the screen, so the pinned picture (desktop) can match it
 const activeStory = ref(0)
@@ -208,32 +170,6 @@ onBeforeUnmount(() => storyObserver?.disconnect())
       </div>
     </section>
 
-    <!-- Flyers -->
-    <section class="bg-surface">
-      <div class="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.72fr)] lg:items-end">
-          <h2 class="display max-w-[20ch] text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
-            The posters we started with.
-          </h2>
-          <p class="text-[16px] leading-[1.6] text-ink-900/70 text-pretty lg:pb-1">
-            Three pictures that say what we are trying to do, in the order we learned it.
-          </p>
-        </div>
-
-        <div class="mt-12 grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-12">
-          <div class="lg:col-span-5">
-            <HomeLandingFlyer v-bind="flyers[0]!" />
-          </div>
-          <div class="lg:col-span-4 lg:mt-14">
-            <HomeLandingFlyer v-bind="flyers[1]!" />
-          </div>
-          <div class="lg:col-span-3 lg:mt-6">
-            <HomeLandingFlyer v-bind="flyers[2]!" :swipe="false" />
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- Founders -->
     <section class="bg-canvas">
       <div class="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
@@ -252,11 +188,14 @@ onBeforeUnmount(() => storyObserver?.disconnect())
             :key="founder.first"
             :class="index === 1 ? 'lg:mt-16' : ''"
           >
-            <HomeMediaPlaceholder
-              :description="`Portrait photo of ${founder.first} ${founder.last}, head and shoulders, plain light grey ground.`"
-              :width="640"
-              :height="800"
-            />
+            <img
+              :src="founder.photo"
+              :alt="`${founder.first} ${founder.last}, co-founder of BOL`"
+              width="895"
+              height="1120"
+              loading="lazy"
+              class="aspect-[4/5] w-full max-w-[440px] rounded-[14px] object-cover"
+            >
             <p class="display mt-5 text-[clamp(1.7rem,2.8vw,2.3rem)] text-ink-900">
               {{ founder.first }} {{ founder.last }}
             </p>

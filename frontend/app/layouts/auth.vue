@@ -25,6 +25,18 @@ const panel = computed(() =>
       },
 )
 
+// His phone in the zoomed-in rider photo (795 x 980)
+const riderPhone = { x: 342, y: 428, endX: 430, endY: 180, width: 795, height: 980 }
+const shopPhone = { x: 570, y: 680, endX: 650, endY: 210, width: 895, height: 1120 }
+const riderUpdates = [
+  { title: 'New booking request', text: 'Ada’s Closet wants a pickup at Ariaria. Confirm?', time: 'now' },
+  { title: 'Booking confirmed', text: 'Aba to Port Harcourt, 1 large parcel.', time: 'now' },
+  { title: 'Payment made', text: 'Ada’s Closet paid ₦4,500 on BOL.', time: 'now' },
+  { title: 'New booking request', text: 'Nkem Foods wants a pickup in Umuahia. Confirm?', time: 'now' },
+  { title: 'Delivered', text: 'Ada’s Closet’s customer has the parcel.', time: 'now' },
+  { title: 'Money sent', text: '₦4,500 is on its way to your bank.', time: 'now' },
+]
+
 // Back to wherever they came from (a booking, the homepage), or the homepage
 const router = useRouter()
 function goBack() {
@@ -35,14 +47,17 @@ function goBack() {
 
 <template>
   <div class="auth-page min-h-dvh bg-canvas text-ink-900 lg:grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-    <aside class="auth-aside relative hidden p-10 lg:flex lg:flex-col lg:justify-between">
+    <!-- The navy runs the full height; the content inside stays in view while the form scrolls -->
+    <div class="auth-aside hidden lg:block">
+    <aside class="relative sticky top-0 flex h-dvh flex-col p-10">
       <div class="relative">
         <NuxtLink to="/" aria-label="BOL home">
           <AppLogo :size="38" tone="light" />
         </NuxtLink>
       </div>
 
-      <div class="relative max-w-md">
+      <!-- Starts near the top, level with the form, with a photo filling the space under it -->
+      <div class="relative mt-10 max-w-md">
         <h1 class="display text-[clamp(2.1rem,3.2vw,2.7rem)] text-white">
           {{ panel.title }}
           <span class="block text-accent-400">{{ panel.accent }}</span>
@@ -55,45 +70,23 @@ function goBack() {
             {{ item }}
           </li>
         </ul>
+      </div>
 
-        <!-- A real BOL moment for each audience -->
-        <div aria-hidden="true" class="mt-11 w-[320px] rounded-[12px] bg-[#fff] px-[18px] py-4 text-[#0b1f44]">
-          <template v-if="audience === 'company'">
-            <div class="flex items-center justify-between">
-              <span class="text-[12px] font-bold text-[#b85700]">New booking</span>
-              <span class="text-[12px] text-[#526078]">Just now</span>
-            </div>
-            <div class="mt-2 text-[17px] font-bold">Ada’s Closet</div>
-            <div class="mt-1 flex justify-between text-[14px] text-[#526078]">
-              <span>Aba to Port Harcourt, 1 large</span><b class="text-[#0b1f44]">₦4,500</b>
-            </div>
-            <div class="mt-3.5 flex gap-2 text-[13.5px] font-bold">
-              <span class="flex-1 rounded-[6px] bg-[#ff7a00] py-2 text-center text-[#0b1f44]">Accept</span>
-              <span class="flex-1 rounded-[6px] border border-[#e6ebf2] py-2 text-center">View</span>
-            </div>
-          </template>
-          <template v-else>
-            <div class="flex items-center justify-between">
-              <b>Eastway Express</b>
-              <span class="rounded-[4px] bg-[#d1fae5] px-2 py-0.5 text-[12px] font-bold text-[#047857]">On the way</span>
-            </div>
-            <div class="mt-1 text-[13px] text-[#526078]">Aba to Port Harcourt</div>
-            <div class="mt-3.5 flex gap-1">
-              <span class="h-1.5 flex-1 rounded-[2px] bg-[#ff7a00]" />
-              <span class="h-1.5 flex-1 rounded-[2px] bg-[#ff7a00]" />
-              <span class="h-1.5 flex-1 rounded-[2px] bg-[#e6ebf2]" />
-            </div>
-            <div class="mt-1.5 flex justify-between text-[11.5px] text-[#526078]">
-              <span>Picked up</span><span>On the way</span><span>Delivered</span>
-            </div>
-          </template>
+      <!-- The same pictures as the home and logistics pages, with their notifications coming out of the phone -->
+      <div class="relative mt-8 flex-1">
+        <div v-if="audience === 'company'" class="aspect-[795/980] w-[min(330px,100%)] overflow-hidden rounded-[14px]">
+          <HeroPhoto src="/images/logistics-rider-box.jpg" :fade="false" :phone="riderPhone" :updates="riderUpdates" note-class="top-[1cqw] right-[3%]" />
+        </div>
+        <div v-else class="aspect-[895/1120] w-[min(330px,100%)] overflow-hidden rounded-[14px]">
+          <HeroPhoto :fade="false" :phone="shopPhone" note-class="top-[3cqw] right-[4%]" />
         </div>
       </div>
 
-      <div class="relative flex items-center justify-between text-[11px] font-medium text-white/50">
+      <div class="relative mt-6 flex items-center justify-between text-[11px] font-medium text-white/50">
         <span>© {{ new Date().getFullYear() }} BOL</span>
       </div>
     </aside>
+    </div>
 
     <div class="flex min-h-dvh flex-col">
       <header class="flex items-center justify-between px-5 py-5 lg:hidden">
@@ -107,7 +100,7 @@ function goBack() {
         <ThemeToggle />
       </header>
 
-      <main class="auth-main flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
+      <main class="auth-main flex flex-1 items-start justify-center px-5 py-8 sm:px-8 lg:pt-10">
         <div class="w-full max-w-[460px]">
           <div class="mb-3 hidden items-center justify-between lg:flex">
             <button type="button" class="inline-flex min-h-11 items-center gap-1.5 py-1 text-[14px] font-semibold text-ink-900/70 hover:text-ink-900" @click="goBack">
