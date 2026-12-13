@@ -6,6 +6,9 @@ const props = withDefaults(defineProps<{
   position?: string
   fade?: boolean
   noteClass?: string
+  // Where the phone is in the photo (in the photo's own pixels), and where the line to the notification ends.
+  // When set, a ring goes round the phone and a thin line joins it to the notification.
+  phone?: { x: number, y: number, endX: number, endY: number, width: number, height: number }
   updates?: { title: string, text: string, time: string }[]
 }>(), {
   src: '/images/hero-shop-owner.jpg',
@@ -25,13 +28,27 @@ const props = withDefaults(defineProps<{
 
 <template>
   <div class="hero-photo relative h-full w-full overflow-hidden" aria-hidden="true">
-    <img v-if="props.src" :src="props.src" alt="" class="hero-photo-img absolute inset-0 h-full w-full object-cover" :class="{ faded: props.fade }" :style="{ objectPosition: props.position }">
+    <img v-if="props.src" :src="props.src" alt="" class="hero-photo-img absolute inset-0 h-full w-full object-cover" :class="{ faded: props.fade }" :style="{ objectPosition: props.phone ? '50% 0%' : props.position }">
+
+    <!-- Ring round the phone and the line up to the notification. Same cropping as the photo, so they stay on the phone at any size. -->
+    <svg
+      v-if="props.phone"
+      class="absolute inset-0 h-full w-full"
+      :viewBox="`0 0 ${props.phone.width} ${props.phone.height}`"
+      preserveAspectRatio="xMidYMin slice"
+    >
+      <path
+        :d="`M${props.phone.x} ${props.phone.y - 40} C${props.phone.x + 10} ${(props.phone.y + props.phone.endY) / 2} ${props.phone.endX - 30} ${props.phone.endY + 80} ${props.phone.endX} ${props.phone.endY}`"
+        fill="none" stroke="#ff7a00" stroke-width="3" stroke-linecap="round" stroke-dasharray="9 8"
+      />
+      <circle :cx="props.phone.x" :cy="props.phone.y" r="40" fill="none" stroke="#ff7a00" stroke-width="4" />
+    </svg>
 
     <!-- One update at a time, like phone notifications: it drops in, stays, then gets swiped off. One is swiped right, the next left, and so on. -->
     <div class="absolute h-[76px] w-[min(290px,78%)]" :class="props.noteClass">
       <div
         v-for="(update, index) in props.updates"
-        :key="update.title"
+        :key="index"
         :style="{ '--d': `${index * 3}s` }"
         :class="index % 2 ? 'swipe-left' : 'swipe-right'"
         class="hero-note absolute inset-0 flex items-center gap-3 rounded-[20px] bg-[rgba(255,255,255,0.94)] p-3 pr-4 shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)] backdrop-blur-md"
@@ -52,6 +69,7 @@ const props = withDefaults(defineProps<{
 </template>
 
 <style scoped>
+.hero-photo { container-type: inline-size; }
 .hero-photo-img.faded {
   -webkit-mask-image: linear-gradient(to bottom, black 84%, transparent 100%);
   mask-image: linear-gradient(to bottom, black 84%, transparent 100%);

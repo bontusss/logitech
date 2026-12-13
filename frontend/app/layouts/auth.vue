@@ -25,6 +25,16 @@ const panel = computed(() =>
       },
 )
 
+const shopPhone = { x: 570, y: 680, endX: 650, endY: 210, width: 895, height: 1120 }
+const riderUpdates = [
+  { title: 'New booking request', text: 'Ada’s Closet wants a pickup at Ariaria. Confirm?', time: 'now' },
+  { title: 'Booking confirmed', text: 'Aba to Port Harcourt, 1 large parcel.', time: 'now' },
+  { title: 'Payment made', text: 'Ada’s Closet paid ₦4,500 on BOL.', time: 'now' },
+  { title: 'New booking request', text: 'Nkem Foods wants a pickup in Umuahia. Confirm?', time: 'now' },
+  { title: 'Delivered', text: 'Ada’s Closet’s customer has the parcel.', time: 'now' },
+  { title: 'Money sent', text: '₦4,500 is on its way to your bank.', time: 'now' },
+]
+
 // Back to wherever they came from (a booking, the homepage), or the homepage
 const router = useRouter()
 function goBack() {
@@ -45,7 +55,7 @@ function goBack() {
       </div>
 
       <!-- Starts near the top, level with the form, with a photo filling the space under it -->
-      <div class="relative mt-12 max-w-md">
+      <div class="relative mt-10 max-w-md">
         <h1 class="display text-[clamp(2.1rem,3.2vw,2.7rem)] text-white">
           {{ panel.title }}
           <span class="block text-accent-400">{{ panel.accent }}</span>
@@ -60,47 +70,13 @@ function goBack() {
         </ul>
       </div>
 
-      <!-- A photo, with a real BOL moment on top of it -->
-      <div aria-hidden="true" class="relative mt-9 min-h-[220px] max-w-[520px] flex-1 overflow-hidden rounded-[14px]">
-        <img
-          :src="audience === 'company' ? '/images/logistics-rider-hero.jpg' : '/images/hero-shop-owner.jpg'"
-          alt=""
-          class="absolute inset-0 h-full w-full object-cover"
-          :style="{ objectPosition: audience === 'company' ? '50% 30%' : '35% 15%' }"
-        >
-        <div
-          class="absolute rounded-[12px] bg-[#fff] px-[16px] py-3.5 text-[#0b1f44] shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)]"
-          :class="audience === 'company' ? 'top-4 right-4 w-[min(210px,calc(100%-2rem))]' : 'bottom-4 left-4 w-[min(300px,calc(100%-2rem))]'"
-        >
-          <template v-if="audience === 'company'">
-            <div class="flex items-center justify-between">
-              <span class="text-[12px] font-bold text-[#b85700]">New booking</span>
-              <span class="text-[12px] text-[#526078]">Just now</span>
-            </div>
-            <div class="mt-1.5 text-[16px] font-bold">Ada’s Closet</div>
-            <div class="mt-1 flex justify-between gap-2 text-[13px] text-[#526078]">
-              <span>Aba to Port Harcourt</span><b class="text-[#0b1f44]">₦4,500</b>
-            </div>
-            <div class="mt-3 flex gap-2 text-[13px] font-bold">
-              <span class="flex-1 rounded-[6px] bg-[#ff7a00] py-1.5 text-center text-[#0b1f44]">Accept</span>
-              <span class="flex-1 rounded-[6px] border border-[#e6ebf2] py-1.5 text-center">View</span>
-            </div>
-          </template>
-          <template v-else>
-            <div class="flex items-center justify-between">
-              <b>Eastway Express</b>
-              <span class="rounded-[4px] bg-[#d1fae5] px-2 py-0.5 text-[12px] font-bold text-[#047857]">On the way</span>
-            </div>
-            <div class="mt-1 text-[13px] text-[#526078]">Aba to Port Harcourt</div>
-            <div class="mt-3 flex gap-1">
-              <span class="h-1.5 flex-1 rounded-[2px] bg-[#ff7a00]" />
-              <span class="h-1.5 flex-1 rounded-[2px] bg-[#ff7a00]" />
-              <span class="h-1.5 flex-1 rounded-[2px] bg-[#e6ebf2]" />
-            </div>
-            <div class="mt-1.5 flex justify-between text-[11.5px] text-[#526078]">
-              <span>Picked up</span><span>On the way</span><span>Delivered</span>
-            </div>
-          </template>
+      <!-- The same pictures as the home and logistics pages, with their notifications coming out of the phone -->
+      <div class="relative mt-8 flex-1">
+        <div v-if="audience === 'company'" class="w-[min(420px,100%)]">
+          <LogisticsRiderHero :updates="riderUpdates" image-width="64%" top-space="100px" />
+        </div>
+        <div v-else class="aspect-[895/1120] w-[min(330px,100%)] overflow-hidden rounded-[14px]">
+          <HeroPhoto :fade="false" :phone="shopPhone" note-class="top-[3cqw] right-[4%]" />
         </div>
       </div>
 

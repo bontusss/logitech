@@ -109,6 +109,9 @@ async function runSearch(payload: MarketplaceSearchPayload) {
     if (currentRequest === requestId) searchLoading.value = false
   }
 }
+
+// Her phone in the hero photo (895 x 1120), and where the line to the notification ends
+const shopPhone = { x: 570, y: 680, endX: 650, endY: 210, width: 895, height: 1120 }
 </script>
 
 <template>
@@ -116,7 +119,7 @@ async function runSearch(payload: MarketplaceSearchPayload) {
     <!-- Hero: words on the left, photo on the right (like the logistics page). -->
     <section id="top" class="marketing-hero relative overflow-hidden">
       <div class="pointer-events-none absolute inset-y-0 right-0 hidden w-[48vw] max-w-[780px] lg:block">
-        <HeroPhoto />
+        <HeroPhoto :phone="shopPhone" note-class="top-[4cqw] right-[4%] lg:top-[20cqw]" />
       </div>
 
       <div class="relative mx-auto max-w-[1200px] px-5 pt-10 sm:px-8 sm:pt-14 lg:flex lg:min-h-[620px] lg:items-center lg:pt-0">
@@ -152,7 +155,7 @@ async function runSearch(payload: MarketplaceSearchPayload) {
 
       <!-- Phone: photo runs the full width, no frame. -->
       <div class="relative mt-6 h-[440px] sm:h-[520px] lg:hidden">
-        <HeroPhoto />
+        <HeroPhoto :phone="shopPhone" note-class="top-[4cqw] right-[4%] lg:top-[20cqw]" />
         <div class="absolute inset-x-0 bottom-5 flex justify-center">
           <a
             href="#check-price"

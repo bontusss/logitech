@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // The rider, cut out from his background, standing on a soft fade.
 // His notifications come out of his phone: a thin line joins the phone to each one.
-defineProps<{ updates: { title: string, text: string, time: string }[] }>()
+withDefaults(defineProps<{ updates: { title: string, text: string, time: string }[], imageWidth?: string, topSpace?: string }>(), { imageWidth: '80%', topSpace: '' })
 </script>
 
 <template>
-  <div class="relative w-full pt-[96px] sm:pt-[64px]" aria-hidden="true">
+  <div class="relative w-full pt-[96px] sm:pt-[64px]" :style="topSpace ? { paddingTop: topSpace } : undefined" aria-hidden="true">
     <!-- Soft glow behind him, so he sits in the page instead of on a box -->
     <div class="rider-glow absolute inset-x-0 top-[12%] bottom-[2%]" />
 
-    <div class="relative w-[80%]">
+    <div class="relative" :style="{ width: imageWidth }">
       <img src="/images/logistics-rider-cutout.webp" alt="" class="relative z-[1] block w-full">
       <!-- Ground shadow under the bike and parcels -->
       <div class="rider-shadow absolute inset-x-[2%] -bottom-[1.5%] h-[7%]" />
@@ -22,7 +22,7 @@ defineProps<{ updates: { title: string, text: string, time: string }[] }>()
 
     <!-- Notifications beside his head, clear of his face -->
     <!-- Room around it so its shadow isn't cut off -->
-    <div class="absolute top-0 right-0 z-[3] h-[140px] w-[86%] sm:w-[62%]">
+    <div class="absolute top-0 right-0 z-[3] h-[140px] w-[86%] min-w-[min(300px,100%)] sm:w-[62%]">
       <HeroPhoto src="" :updates="updates" note-class="top-0 left-0 right-3 !w-auto" />
     </div>
   </div>
