@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BadgeCheck,
   Building2,
-  Camera,
   Check,
   CheckCircle2,
   CircleAlert,
@@ -12,26 +11,30 @@ import {
   Copy,
   ExternalLink,
   Facebook,
+  FileText,
+  Gem,
   Globe,
+  Headphones,
   Instagram,
   Linkedin,
   Loader2,
   Mail,
   MapPin,
-  MessageSquare,
   Package,
   Phone,
   Send,
   ShieldCheck,
-  Sparkles,
+  Shirt,
   Star,
   Twitter,
   Upload,
   UserPlus,
   UserRound,
+  UtensilsCrossed,
   Weight,
   X,
 } from 'lucide-vue-next'
+import type { Component } from 'vue'
 import type { BookingLocation } from '~/components/BookingLocationField.vue'
 import type { OperatingHours } from '~/types/auth'
 
@@ -151,7 +154,6 @@ interface PublicRoute {
   estimated_pickup_hours: number | null
   estimated_delivery_hours: number | null
   service_options: RawServiceOption[]
-  currency: string
 }
 
 type BookingStep = 0 | 1 | 2 | 3 | 4
@@ -254,7 +256,6 @@ const routes = computed<PublicRoute[]>(() =>
     estimated_pickup_hours: route.estimated_pickup_hours ?? null,
     estimated_delivery_hours: route.estimated_delivery_hours ?? null,
     service_options: route.service_options ?? [],
-    currency: 'NGN',
   })),
 )
 const branches = computed(() => data.value?.branches ?? [])
@@ -437,13 +438,13 @@ onMounted(async () => {
   }
 })
 
-const categoryOptions: { value: PackageCategory; label: string; emoji: string; hint: string }[] = [
-  { value: 'cloth', label: 'Clothing', emoji: '👕', hint: 'Fashion & fabric' },
-  { value: 'electronics', label: 'Electronics', emoji: '🎧', hint: 'Devices & accessories' },
-  { value: 'document', label: 'Documents', emoji: '📄', hint: 'Paperwork & files' },
-  { value: 'food', label: 'Food', emoji: '🍱', hint: 'Meals & groceries' },
-  { value: 'jewelry', label: 'Jewelry', emoji: '✨', hint: 'Watches & valuables' },
-  { value: 'other', label: 'Other', emoji: '📦', hint: 'Something else' },
+const categoryOptions: { value: PackageCategory; label: string; icon: Component; hint: string }[] = [
+  { value: 'cloth', label: 'Clothing', icon: Shirt, hint: 'Fashion and fabric' },
+  { value: 'electronics', label: 'Electronics', icon: Headphones, hint: 'Devices and accessories' },
+  { value: 'document', label: 'Documents', icon: FileText, hint: 'Paperwork and files' },
+  { value: 'food', label: 'Food', icon: UtensilsCrossed, hint: 'Meals and groceries' },
+  { value: 'jewelry', label: 'Jewelry', icon: Gem, hint: 'Watches and valuables' },
+  { value: 'other', label: 'Other', icon: Package, hint: 'Something else' },
 ]
 
 const availableCategoryOptions = computed(() => {
@@ -594,7 +595,7 @@ const destinationZones = computed(() => {
 })
 
 function destinationZoneLabel(zone: { name: string; lga: string; state: string }) {
-  const place = zone.name && zone.name !== zone.lga ? `${zone.name} · ${zone.lga}` : zone.lga
+  const place = zone.name && zone.name !== zone.lga ? `${zone.name} (${zone.lga})` : zone.lga
   return `${place}, ${zone.state}`
 }
 
@@ -681,10 +682,10 @@ watch(
 
 function hoursLabel(hours: number | null) {
   if (!hours) return ''
-  if (hours < 1) return 'under 1h'
-  if (hours < 24) return `~${Math.round(hours)}h`
+  if (hours < 1) return 'under 1 hour'
+  if (hours < 24) return `about ${Math.round(hours)} hour${Math.round(hours) === 1 ? '' : 's'}`
   const days = Math.ceil(hours / 24)
-  return `~${days} day${days === 1 ? '' : 's'}`
+  return `about ${days} day${days === 1 ? '' : 's'}`
 }
 
 watch(
@@ -718,13 +719,9 @@ useSeoMeta({
 })
 
 function formatMoney(minor: number) {
-  return formatCurrency(minor, currency.value)
-}
-
-function formatCurrency(minor: number, currencyCode: string) {
   return new Intl.NumberFormat('en-NG', {
     style: 'currency',
-    currency: currencyCode,
+    currency: currency.value,
     maximumFractionDigits: 2,
   }).format(minor / 100)
 }
@@ -1013,136 +1010,132 @@ const bookingCode = computed(() => bookingReference.value
     class="public-booking booking-shell min-h-dvh text-slate-900"
     :style="{ '--booking-primary': primary, '--booking-primary-soft': `${primary}18` }"
   >
-    <header class="relative isolate overflow-hidden" :style="{ backgroundColor: secondary }">
+    <header class="relative isolate overflow-hidden border-b border-white/10" :style="{ backgroundColor: secondary }">
       <img
         v-if="bannerImage"
         :src="bannerImage"
         alt=""
-        class="absolute inset-0 -z-20 h-full w-full object-cover opacity-70"
+        width="1600"
+        height="420"
+        class="absolute inset-0 -z-10 h-full w-full object-cover opacity-20"
       />
-      <div
-        class="absolute inset-0 -z-10"
-        :style="{ background: `linear-gradient(115deg, ${secondary}e6 0%, ${secondary}b8 38%, ${primary}a8 100%)` }"
-      />
-      <div class="pointer-events-none absolute -top-24 right-16 -z-10 size-56 rounded-full bg-white/15 blur-3xl" />
-      <div class="pointer-events-none absolute -bottom-28 -left-10 -z-10 size-60 rounded-full bg-brand-300/20 blur-3xl" />
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 sm:px-8 sm:py-6">
         <div class="flex min-w-0 items-center gap-3">
           <div
-            class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white text-lg font-extrabold shadow-lg shadow-black/20 ring-1 ring-white/30"
+            class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[6px] bg-white text-lg font-bold"
             :style="{ color: primary }"
           >
-            <img v-if="branding?.logo_url" :src="branding.logo_url" :alt="displayName" class="h-full w-full object-cover" />
+            <img
+              v-if="branding?.logo_url"
+              :src="branding.logo_url"
+              :alt="displayName"
+              width="44"
+              height="44"
+              class="h-full w-full object-cover"
+            >
             <span v-else>{{ firstLetter }}</span>
           </div>
           <div class="min-w-0 text-white">
-            <p class="flex items-center gap-1 truncate text-[14px] font-bold tracking-tight">
+            <p class="flex items-center gap-1.5 truncate text-[16px] font-semibold">
               {{ displayName }}
-              <BadgeCheck v-if="data?.company.verified_at" :size="13" class="shrink-0 text-success-200" />
+              <BadgeCheck
+                v-if="data?.company.verified_at"
+                :size="15"
+                class="shrink-0"
+                aria-label="Verified provider"
+              />
             </p>
-            <p class="mt-0.5 flex items-center gap-1 truncate text-[11px] text-white/65">
-              <MapPin :size="11" class="shrink-0" /> {{ location || 'Local delivery, made simple' }}
+            <p class="mt-0.5 flex items-center gap-1 truncate text-[14px] text-white/75">
+              <MapPin :size="13" class="shrink-0" /> {{ location || 'Local delivery' }}
             </p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <div class="hidden items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-semibold text-white/90 backdrop-blur-sm sm:flex">
-            <ShieldCheck :size="13" /> Secure booking
-          </div>
-          <ThemeToggle class="!size-9 !rounded-xl !border-white/30 !text-white hover:!bg-white/15" />
-        </div>
+        <ThemeToggle class="!size-11 !rounded-[6px] !border-white/30 !text-white hover:!bg-white/15" />
       </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 pb-14 sm:px-7">
+    <main class="mx-auto max-w-6xl px-4 pb-16 sm:px-7">
       <div
         v-if="status === 'pending'"
-        class="booking-panel mx-auto mt-8 flex max-w-3xl items-center gap-2 rounded-2xl border p-8 text-sm text-slate-500"
+        class="booking-panel mx-auto mt-8 flex max-w-3xl items-center gap-2.5 rounded-xl border p-8 text-[16px] text-slate-600"
       >
-        <Loader2 :size="17" class="animate-spin" :style="{ color: primary }" /> Loading {{ displayName || 'booking page' }}…
+        <Loader2 :size="18" class="animate-spin motion-reduce:animate-none" :style="{ color: primary }" />
+        Loading {{ displayName || 'the booking page' }}…
       </div>
       <section
         v-else-if="pageLoadError || !data || !company"
-        class="booking-panel mx-auto mt-8 max-w-2xl rounded-3xl border p-8 text-center sm:p-12"
+        class="booking-panel mx-auto mt-8 max-w-2xl rounded-xl border p-6 text-center sm:p-10"
       >
-        <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-100 to-accent-50 text-red-600 shadow-sm"><CircleAlert :size="24" /></span>
-        <h1 class="mt-4 text-xl font-bold tracking-tight">This booking page isn’t available</h1>
-        <p class="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">The link may have changed. Please check with the business that shared it.</p>
-        <NuxtLink to="/" class="mt-6 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-white" :style="{ backgroundColor: primary }">
-          <ArrowLeft :size="14" /> Back to BOL
+        <CircleAlert :size="28" class="mx-auto text-red-600" />
+        <h1 class="mt-4 text-[26px] font-bold tracking-tight">This booking page isn’t available</h1>
+        <p class="mx-auto mt-2 max-w-sm text-[16px] leading-6 text-slate-600">The link may have changed. Please check with the business that shared it.</p>
+        <NuxtLink to="/" class="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-[6px] px-4 text-[15px] font-semibold text-white" :style="{ backgroundColor: primary }">
+          <ArrowLeft :size="15" /> Back to BOL
         </NuxtLink>
       </section>
       <template v-else>
-        <div class="grid items-start gap-6 py-7 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:py-10">
+        <div class="grid items-start gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10 lg:py-12">
           <section class="min-w-0">
             <div class="mb-6">
-              <p
-                class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-[0.12em] uppercase"
-                :style="{ backgroundColor: `${primary}12`, borderColor: `${primary}33`, color: primary }"
-              >
-                <Sparkles :size="12" /> Book a delivery
-              </p>
-              <h1 class="mt-3 max-w-2xl text-[clamp(1.7rem,4vw,2.55rem)] leading-[1.07] font-extrabold tracking-[-0.045em]">
+              <h1 class="display max-w-2xl text-[clamp(1.9rem,4vw,2.75rem)] text-ink-900">
                 {{ headline }}
               </h1>
-              <p class="mt-2 max-w-xl text-[13px] leading-6 text-slate-500">{{ description }}</p>
+              <p class="mt-3 max-w-[62ch] text-[16px] leading-[1.6] text-slate-600">{{ description }}</p>
             </div>
 
-            <section class="booking-panel mb-4 overflow-hidden rounded-3xl border" aria-label="About the provider">
-              <div class="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <section class="booking-panel mb-5 overflow-hidden rounded-xl border" aria-label="About the provider">
+              <div class="grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="inline-flex items-center gap-1 rounded-full border border-success-200 bg-success-50 px-2 py-0.5 text-[9.5px] font-semibold text-success-700">
-                      <BadgeCheck :size="12" /> Verified provider
+                  <p class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-slate-600">
+                    <span v-if="company.verified_at" class="inline-flex items-center gap-1.5 font-semibold text-success-700">
+                      <BadgeCheck :size="15" /> Verified provider
                     </span>
-                    <span class="inline-flex items-center gap-1 rounded-full border border-accent-200 bg-accent-50 px-2 py-0.5 text-[9.5px] font-semibold text-accent-700">
-                      <Star :size="11" class="fill-accent-500 text-accent-500" />
-                      {{ averageRating }}
-                      <span class="font-normal text-accent-700/80">
+                    <span class="inline-flex items-center gap-1.5">
+                      <Star :size="14" class="fill-accent-500 text-accent-500" aria-hidden="true" />
+                      <span class="font-semibold text-ink-900">{{ averageRating }}</span>
+                      <span>
                         {{ reviewSummary.review_count
-                          ? `(${reviewSummary.review_count} review${reviewSummary.review_count === 1 ? '' : 's'})`
+                          ? `from ${reviewSummary.review_count} review${reviewSummary.review_count === 1 ? '' : 's'}`
                           : 'no reviews yet' }}
                       </span>
                     </span>
-                    <span
-                      v-if="company.year_established"
-                      class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[9.5px] font-semibold text-slate-600"
-                    >
-                      <Building2 :size="11" /> Since {{ company.year_established }}
+                    <span v-if="company.year_established" class="inline-flex items-center gap-1.5">
+                      <Building2 :size="14" /> In business since {{ company.year_established }}
                     </span>
-                  </div>
+                  </p>
 
-                  <p v-if="providerDescription" class="mt-2.5 max-w-2xl text-[11.5px] leading-5 text-slate-600">
+                  <p v-if="providerDescription" class="mt-4 max-w-[62ch] text-[15px] leading-[1.6] text-slate-700">
                     {{ providerDescription }}
                   </p>
 
-                  <div class="mt-3 flex flex-wrap items-center gap-1.5">
+                  <div class="mt-4 flex flex-wrap items-center gap-2">
                     <a
                       :href="`mailto:${company.business_email}`"
-                      class="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10.5px] font-medium text-slate-600 transition hover:border-slate-300"
+                      class="inline-flex min-h-11 max-w-full items-center gap-2 rounded-[6px] border border-slate-300 px-3 text-[14px] font-medium text-slate-700 transition hover:border-slate-400"
                     >
-                      <Mail :size="12" :style="{ color: primary }" />
+                      <Mail :size="15" class="shrink-0" :style="{ color: primary }" />
                       <span class="truncate">{{ company.business_email }}</span>
                     </a>
                     <a
                       :href="phoneHref"
-                      class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10.5px] font-medium text-slate-600 transition hover:border-slate-300"
+                      class="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-slate-300 px-3 text-[14px] font-medium text-slate-700 transition hover:border-slate-400"
                     >
-                      <Phone :size="12" :style="{ color: primary }" /> {{ company.phone }}
+                      <Phone :size="15" :style="{ color: primary }" /> {{ company.phone }}
                     </a>
                     <a
                       v-if="websiteHref"
                       :href="websiteHref"
                       target="_blank"
                       rel="noopener"
-                      class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[10.5px] font-medium text-slate-600 transition hover:border-slate-300"
+                      class="inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-slate-300 px-3 text-[14px] font-medium text-slate-700 transition hover:border-slate-400"
                     >
-                      <Globe :size="12" :style="{ color: primary }" /> Website <ExternalLink :size="10" />
+                      <Globe :size="15" :style="{ color: primary }" /> Website
+                      <ExternalLink :size="12" aria-hidden="true" />
                     </a>
                   </div>
 
-                  <div v-if="socialLinks.length" class="mt-2.5 flex items-center gap-1.5">
-                    <span class="text-[9px] font-semibold tracking-wide text-slate-400 uppercase">Follow</span>
+                  <div v-if="socialLinks.length" class="mt-4 flex flex-wrap items-center gap-2">
+                    <span class="text-[14px] text-slate-600">Follow</span>
                     <a
                       v-for="link in socialLinks"
                       :key="link.label"
@@ -1150,175 +1143,179 @@ const bookingCode = computed(() => bookingReference.value
                       target="_blank"
                       rel="noopener"
                       :aria-label="link.label"
-                      class="flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:text-slate-900"
+                      class="flex size-11 items-center justify-center rounded-[6px] border border-slate-300 text-slate-600 transition hover:text-ink-900"
                     >
-                      <component :is="link.icon" :size="13" />
+                      <component :is="link.icon" :size="16" />
                     </a>
                   </div>
                 </div>
 
-                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                  <div v-if="hasOperatingHours" class="booking-soft rounded-2xl border p-3">
-                    <p class="flex items-center gap-1.5 text-[9.5px] font-bold tracking-wide text-slate-500 uppercase">
-                      <Clock3 :size="12" :style="{ color: primary }" /> Operating hours
-                    </p>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                  <div v-if="hasOperatingHours" class="booking-soft rounded-[6px] border p-3.5">
+                    <h3 class="flex items-center gap-1.5 text-[14px] font-semibold text-ink-900">
+                      <Clock3 :size="14" :style="{ color: primary }" /> Operating hours
+                    </h3>
                     <dl class="mt-2 space-y-1">
-                      <div v-for="row in operatingHoursRows" :key="row.key" class="flex items-center justify-between gap-2 text-[10px]">
-                        <dt class="text-slate-500">{{ row.label }}</dt>
-                        <dd class="font-medium text-slate-700">
-                          <span v-if="row.closed" class="text-slate-400">Closed</span>
+                      <div v-for="row in operatingHoursRows" :key="row.key" class="flex items-center justify-between gap-2 text-[14px]">
+                        <dt class="text-slate-600">{{ row.label }}</dt>
+                        <dd class="font-medium text-slate-800 tabular-nums">
+                          <span v-if="row.closed">Closed</span>
                           <span v-else>{{ formatHour(row.open) }} – {{ formatHour(row.close) }}</span>
                         </dd>
                       </div>
                     </dl>
                   </div>
-                  <div v-if="serviceCoverage.length" class="booking-soft rounded-2xl border p-3">
-                    <p class="flex items-center gap-1.5 text-[9.5px] font-bold tracking-wide text-slate-500 uppercase">
-                      <MapPin :size="12" :style="{ color: primary }" /> Service coverage
+                  <div v-if="serviceCoverage.length" class="booking-soft rounded-[6px] border p-3.5">
+                    <h3 class="flex items-center gap-1.5 text-[14px] font-semibold text-ink-900">
+                      <MapPin :size="14" :style="{ color: primary }" /> Service coverage
+                    </h3>
+                    <p class="mt-2 text-[14px] leading-[1.6] text-slate-700">
+                      {{ serviceCoverage.join(', ') }}
                     </p>
-                    <div class="mt-2 flex flex-wrap gap-1">
-                      <span
-                        v-for="place in serviceCoverage"
-                        :key="place"
-                        class="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[9.5px] font-medium text-slate-600"
-                      >
-                        {{ place }}
-                      </span>
-                    </div>
                   </div>
                 </div>
               </div>
 
-              <div v-if="branches.length || companyPhotos.length" class="grid gap-4 border-t border-slate-200/70 p-4 sm:p-5 md:grid-cols-2">
+              <div v-if="branches.length || companyPhotos.length" class="grid gap-6 p-4 sm:p-6 md:grid-cols-2">
                 <div v-if="branches.length">
-                  <p class="flex items-center gap-1.5 text-[9.5px] font-bold tracking-wide text-slate-500 uppercase">
-                    <Building2 :size="12" :style="{ color: primary }" /> Branches
-                  </p>
-                  <ul class="mt-2 space-y-1.5">
+                  <h3 class="flex items-center gap-1.5 text-[16px] font-semibold text-ink-900">
+                    <Building2 :size="15" :style="{ color: primary }" /> Branches
+                  </h3>
+                  <ul class="mt-3 space-y-3">
                     <li
                       v-for="branch in branches.slice(0, 4)"
                       :key="branch.id"
-                      class="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[10.5px]"
+                      class="text-[14px]"
                     >
-                      <p class="font-semibold text-slate-700">{{ branch.name }}</p>
-                      <p class="mt-0.5 text-slate-500">{{ branch.address }}, {{ branch.city }}, {{ branch.state }}</p>
+                      <p class="font-semibold text-slate-800">{{ branch.name }}</p>
+                      <p class="mt-0.5 leading-[1.5] text-slate-600">{{ branch.address }}, {{ branch.city }}, {{ branch.state }}</p>
                       <a
                         v-if="branch.phone"
                         :href="phoneHrefFor(branch.phone)"
-                        class="mt-0.5 inline-flex items-center gap-1 font-medium"
-                        :style="{ color: primary }"
+                        class="mt-1 inline-flex min-h-11 items-center gap-1.5 font-medium text-slate-700 underline underline-offset-2"
                       >
-                        <Phone :size="10" /> {{ branch.phone }}
+                        <Phone :size="14" /> {{ branch.phone }}
                       </a>
                     </li>
                   </ul>
-                  <p v-if="branches.length > 4" class="mt-1.5 text-[9.5px] text-slate-400">
-                    +{{ branches.length - 4 }} more branch{{ branches.length - 4 === 1 ? '' : 'es' }}
+                  <p v-if="branches.length > 4" class="mt-2 text-[14px] text-slate-600">
+                    {{ branches.length - 4 }} more branch{{ branches.length - 4 === 1 ? '' : 'es' }}
                   </p>
                 </div>
                 <div v-if="companyPhotos.length">
-                  <p class="flex items-center gap-1.5 text-[9.5px] font-bold tracking-wide text-slate-500 uppercase">
-                    <Camera :size="12" :style="{ color: primary }" /> Company photos
-                  </p>
-                  <div class="mt-2 grid grid-cols-3 gap-1.5">
+                  <h3 class="text-[16px] font-semibold text-ink-900">Company photos</h3>
+                  <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <a
                       v-for="photo in companyPhotos.slice(0, 6)"
                       :key="photo"
                       :href="photo"
                       target="_blank"
                       rel="noopener"
-                      class="group relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+                      class="relative aspect-[4/3] overflow-hidden rounded-[6px] border border-slate-300 bg-slate-100"
                     >
-                      <img :src="photo" alt="Company photo" loading="lazy" class="size-full object-cover transition group-hover:scale-105" />
+                      <img
+                        :src="photo"
+                        alt="Company photo"
+                        width="400"
+                        height="300"
+                        loading="lazy"
+                        class="size-full object-cover"
+                      >
                     </a>
                   </div>
                 </div>
               </div>
 
-              <div class="border-t border-slate-200/70 p-4 sm:p-5">
+              <div class="border-t border-slate-200 p-4 sm:p-6 dark:border-white/10">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                   <div class="min-w-0">
-                    <h2 class="flex items-center gap-1.5 text-[13px] font-bold tracking-tight">
-                      <MessageSquare :size="14" :style="{ color: primary }" /> Customer reviews
-                    </h2>
-                    <p class="mt-1 flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-500">
+                    <h2 class="text-[18px] font-semibold tracking-tight">Reviews</h2>
+                    <p class="mt-1 flex flex-wrap items-center gap-1.5 text-[14px] text-slate-600">
                       <template v-if="reviewSummary.review_count">
-                        <span class="inline-flex items-center gap-0.5">
+                        <span class="inline-flex items-center gap-0.5" aria-hidden="true">
                           <Star
                             v-for="index in 5"
                             :key="index"
-                            :size="11"
+                            :size="14"
                             :class="index <= Math.round(reviewSummary.average_rating) ? 'fill-accent-500 text-accent-500' : 'text-slate-300'"
                           />
                         </span>
-                        <span class="font-semibold text-slate-700">{{ averageRating }}</span>
+                        <span class="font-semibold text-ink-900">{{ averageRating }}</span>
                         from {{ reviewSummary.review_count }} review{{ reviewSummary.review_count === 1 ? '' : 's' }}
                       </template>
-                      <template v-else>No reviews yet — be the first to share your experience.</template>
+                      <template v-else>No reviews yet. Be the first to share your experience.</template>
                     </p>
                   </div>
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-xl border bg-white px-3 py-2 text-[10.5px] font-semibold transition hover:bg-slate-50"
-                    :style="{ borderColor: `${primary}55`, color: primary }"
+                    class="inline-flex min-h-11 items-center gap-1.5 rounded-[6px] border border-slate-300 px-3.5 text-[14px] font-semibold text-ink-900 transition hover:border-slate-400"
+                    :aria-expanded="reviewOpen"
                     @click="reviewOpen = !reviewOpen"
                   >
-                    <Star :size="12" /> {{ reviewOpen ? 'Close review form' : 'Leave a review' }}
+                    <Star :size="14" /> {{ reviewOpen ? 'Close review form' : 'Leave a review' }}
                   </button>
                 </div>
 
-                <p v-if="reviewError" role="alert" class="mt-2.5 flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[10.5px] text-red-700">
-                  <CircleAlert :size="12" class="mt-0.5 shrink-0" />{{ reviewError }}
+                <p v-if="reviewError" role="alert" class="mt-3 flex items-start gap-1.5 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-[14px] text-red-700">
+                  <CircleAlert :size="14" class="mt-0.5 shrink-0" />{{ reviewError }}
                 </p>
-                <p v-if="reviewSuccess" role="status" class="mt-2.5 flex items-center gap-1.5 rounded-lg border border-success-200 bg-success-50 px-2.5 py-2 text-[10.5px] text-success-700">
-                  <CheckCircle2 :size="12" /> Thanks! Your review is now live.
+                <p v-if="reviewSuccess" role="status" class="mt-3 flex items-center gap-1.5 rounded-[6px] border border-success-200 bg-success-50 px-3 py-2 text-[14px] text-success-700">
+                  <CheckCircle2 :size="14" /> Thanks. Your review is now live.
                 </p>
 
                 <form
                   v-if="reviewOpen"
-                  class="booking-soft mt-3 grid gap-2 rounded-2xl border p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
+                  class="booking-soft mt-4 grid gap-3 rounded-[6px] border p-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"
                   @submit.prevent="submitReview"
                 >
-                  <label class="block">
-                    <span class="mb-1 block text-[10px] font-semibold text-slate-600">Your name</span>
+                  <label for="review-name" class="block">
+                    <span class="mb-1.5 block text-[14px] font-semibold text-slate-700">Your name</span>
                     <input
+                      id="review-name"
                       v-model="reviewForm.reviewerName"
                       required
                       minlength="2"
                       maxlength="120"
+                      autocomplete="name"
                       placeholder="e.g. Ada O."
-                      class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] outline-none focus:border-[var(--booking-primary)]"
-                    />
+                      class="min-h-11 w-full rounded-[6px] border border-slate-300 bg-white px-3 text-[15px] focus:border-[var(--booking-primary)]"
+                    >
                   </label>
                   <div class="block">
-                    <span class="mb-1 block text-[10px] font-semibold text-slate-600">Rating</span>
-                    <div class="flex items-center gap-0.5" @mouseleave="hoverRating = 0">
+                    <span id="review-rating-label" class="mb-1.5 block text-[14px] font-semibold text-slate-700">Rating</span>
+                    <div
+                      class="flex items-center gap-1"
+                      role="radiogroup"
+                      aria-labelledby="review-rating-label"
+                      @mouseleave="hoverRating = 0"
+                    >
                       <button
                         v-for="value in 5"
                         :key="value"
                         type="button"
+                        role="radio"
+                        :aria-checked="reviewForm.rating === value"
                         :aria-label="`${value} star${value === 1 ? '' : 's'}`"
-                        class="p-0.5"
+                        class="flex size-11 items-center justify-center rounded-[6px] text-slate-300 hover:text-accent-500"
                         @click="reviewForm.rating = value"
                         @mouseenter="hoverRating = value"
                       >
                         <Star
-                          :size="20"
-                          :class="value <= (hoverRating || reviewForm.rating) ? 'fill-accent-500 text-accent-500' : 'text-slate-300'"
+                          :size="22"
+                          :class="value <= (hoverRating || reviewForm.rating) ? 'fill-accent-500 text-accent-500' : ''"
                         />
                       </button>
                     </div>
                   </div>
-                  <label class="block sm:col-span-2">
-                    <span class="mb-1 block text-[10px] font-semibold text-slate-600">
-                      Comment <span class="font-normal text-slate-400">· optional</span>
-                    </span>
+                  <label for="review-comment" class="block sm:col-span-2">
+                    <span class="mb-1.5 block text-[14px] font-semibold text-slate-700">Comment (optional)</span>
                     <textarea
+                      id="review-comment"
                       v-model="reviewForm.comment"
                       rows="2"
                       maxlength="1000"
                       placeholder="How was the pickup, communication and delivery?"
-                      class="w-full resize-y rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] outline-none focus:border-[var(--booking-primary)]"
+                      class="w-full resize-y rounded-[6px] border border-slate-300 bg-white px-3 py-2.5 text-[15px] leading-6 focus:border-[var(--booking-primary)]"
                     />
                   </label>
                   <div class="sm:col-span-2">
@@ -1332,165 +1329,166 @@ const bookingCode = computed(() => bookingReference.value
                     <button
                       type="submit"
                       :disabled="reviewSaving"
-                      class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[10.5px] font-bold text-white disabled:opacity-60"
+                      class="inline-flex min-h-11 items-center gap-1.5 rounded-[6px] px-4 text-[15px] font-semibold text-white disabled:opacity-60"
                       :style="{ backgroundColor: primary }"
                     >
-                      <Loader2 v-if="reviewSaving" :size="12" class="animate-spin" />
-                      <Star v-else :size="12" />
+                      <Loader2 v-if="reviewSaving" :size="14" class="animate-spin motion-reduce:animate-none" />
+                      <Star v-else :size="14" />
                       {{ reviewSaving ? 'Posting…' : 'Post review' }}
                     </button>
                   </div>
                 </form>
 
-                <ul v-if="reviews.length" class="mt-3 grid gap-2 sm:grid-cols-2">
-                  <li v-for="review in reviews.slice(0, 4)" :key="review.id" class="rounded-xl border border-slate-200 bg-white p-2.5">
+                <ul v-if="reviews.length" class="mt-4 grid gap-3 sm:grid-cols-2">
+                  <li v-for="review in reviews.slice(0, 4)" :key="review.id" class="rounded-[6px] border border-slate-200 bg-white p-3.5">
                     <div class="flex items-center justify-between gap-2">
-                      <p class="truncate text-[10.5px] font-semibold text-slate-700">{{ review.reviewer_name }}</p>
-                      <span class="inline-flex shrink-0 items-center gap-0.5">
+                      <p class="truncate text-[14px] font-semibold text-slate-800">{{ review.reviewer_name }}</p>
+                      <span class="inline-flex shrink-0 items-center gap-0.5" aria-hidden="true">
                         <Star
                           v-for="index in 5"
                           :key="index"
-                          :size="9"
+                          :size="12"
                           :class="index <= review.rating ? 'fill-accent-500 text-accent-500' : 'text-slate-200'"
                         />
                       </span>
                     </div>
-                    <p v-if="review.comment" class="mt-1 text-[10px] leading-4 text-slate-500">{{ review.comment }}</p>
-                    <p class="mt-1 text-[9px] text-slate-400">{{ formatReviewDate(review.created_at) }}</p>
+                    <p v-if="review.comment" class="mt-1.5 text-[14px] leading-[1.55] text-slate-600">{{ review.comment }}</p>
+                    <p class="mt-1.5 text-[13px] text-slate-500">{{ formatReviewDate(review.created_at) }}</p>
                   </li>
                 </ul>
               </div>
             </section>
 
-            <div class="mb-4 grid grid-cols-5 gap-1 sm:gap-2" aria-label="Booking steps">
-              <div
+            <ol class="mb-5 grid grid-cols-5 gap-1.5 sm:gap-2" aria-label="Booking steps">
+              <li
                 v-for="(label, index) in ['Route', 'Package', 'People', 'Review', 'Track']"
                 :key="label"
-                class="booking-step min-w-0 rounded-xl border px-2 py-2 sm:px-2.5"
-                :class="index > currentStep ? 'border-slate-200 bg-white/70 dark:border-white/10 dark:bg-white/5' : ''"
-                :style="index <= currentStep ? { borderColor: `${primary}45`, backgroundColor: `${primary}0d` } : undefined"
+                class="booking-step min-w-0 rounded-[6px] border px-2 py-2.5 sm:px-2.5"
+                :class="index === currentStep
+                  ? 'border-ink-900/30 bg-white dark:border-white/25 dark:bg-white/10'
+                  : index < currentStep
+                    ? 'border-slate-300 bg-white/70 dark:border-white/15 dark:bg-white/5'
+                    : 'border-slate-200 dark:border-white/10'"
+                :aria-current="index === currentStep ? 'step' : undefined"
               >
                 <div class="flex items-center gap-1.5">
                   <span
-                    class="flex size-5 shrink-0 items-center justify-center rounded-lg text-[9px] font-bold"
-                    :style="index < currentStep
-                      ? { backgroundColor: primary, color: '#fff' }
-                      : index === currentStep
-                        ? { backgroundColor: `${primary}1f`, color: primary }
-                        : { backgroundColor: '#f1f5f9', color: '#64748b' }"
+                    class="flex size-5 shrink-0 items-center justify-center rounded-[6px] text-[12px] font-semibold tabular-nums"
+                    :class="index <= currentStep
+                      ? 'bg-ink-900 text-white dark:bg-white dark:text-ink-900'
+                      : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'"
                   >
-                    <Check v-if="index < currentStep" :size="11" />
+                    <Check v-if="index < currentStep" :size="12" />
                     <template v-else>{{ index + 1 }}</template>
                   </span>
-                  <span class="truncate text-[10px] font-semibold" :class="index <= currentStep ? 'text-slate-800 dark:text-slate-100' : 'text-slate-500'">
+                  <span
+                    class="truncate text-[13px]"
+                    :class="index <= currentStep ? 'font-semibold text-ink-900 dark:text-white' : 'text-slate-500'"
+                  >
                     {{ label }}
                   </span>
                 </div>
-              </div>
+              </li>
+            </ol>
+
+            <div v-if="error" role="alert" class="mb-5 flex items-start gap-2 rounded-[6px] border border-red-200 bg-red-50 px-3.5 py-3 text-[14px] leading-5 text-red-700">
+              <CircleAlert :size="16" class="mt-0.5 shrink-0" /> {{ error }}
             </div>
 
-            <div v-if="error" role="alert" class="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-[12px] leading-5 text-red-700">
-              <CircleAlert :size="15" class="mt-0.5 shrink-0" /> {{ error }}
-            </div>
+            <div v-if="currentStep === 0" class="booking-panel rounded-xl border p-4 sm:p-6">
+              <h2 class="text-[20px] font-semibold tracking-tight">Where is it going?</h2>
+              <p class="mt-1.5 max-w-[60ch] text-[15px] leading-[1.55] text-slate-600">
+                Pick a destination zone this provider serves. You can add exact addresses in step 3.
+              </p>
 
-            <div v-if="currentStep === 0" class="booking-panel rounded-3xl border p-4 sm:p-6">
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex items-start gap-3">
-                  <span class="booking-icon-tile flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200"><MapPin :size="18" /></span>
-                  <div>
-                    <h2 class="text-[16px] font-bold tracking-tight">Where is it going?</h2>
-                    <p class="mt-1 text-[11.5px] leading-5 text-slate-500">Pick a destination zone this provider serves. Exact addresses come later and map pins are optional.</p>
-                  </div>
-                </div>
-                <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold tracking-wide text-slate-500 uppercase sm:inline dark:bg-white/10 dark:text-slate-300">Step 1 of 5</span>
-              </div>
-
-              <div v-if="routeLoadError" role="status" class="mt-4 rounded-xl bg-accent-50 px-3 py-2.5 text-[11px] text-accent-800">
+              <div v-if="routeLoadError" role="status" class="mt-4 rounded-[6px] bg-accent-50 px-3 py-2.5 text-[14px] leading-5 text-accent-800">
                 We couldn’t load the provider’s routes. You can still enter the locations manually.
               </div>
 
               <template v-if="routes.length">
-                <label class="mt-5 block">
-                  <span class="mb-1.5 block text-[11px] font-semibold text-slate-600">Destination zone</span>
+                <label for="destination-zone" class="mt-5 block">
+                  <span class="mb-1.5 block text-[15px] font-semibold text-slate-700">Destination zone</span>
                   <select
+                    id="destination-zone"
                     v-model="form.destinationZoneId"
-                    class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-[12.5px] font-medium text-slate-800 outline-none focus:border-[var(--booking-primary)]"
+                    class="min-h-12 w-full rounded-[6px] border border-slate-300 bg-white px-3 text-[15px] font-medium text-slate-800 focus:border-[var(--booking-primary)]"
                   >
                     <option v-for="zone in destinationZones" :key="zone.id" :value="zone.id">
                       {{ destinationZoneLabel(zone) }}
                     </option>
                   </select>
-                  <span class="mt-1 block text-[9.5px] text-slate-400">Only destination zones this provider actively serves are shown.</span>
+                  <span class="mt-1.5 block text-[14px] text-slate-600">Only destination zones this provider serves are shown.</span>
                 </label>
 
-                <div v-if="zoneRoutes.length > 1" class="mt-3 space-y-2">
-                  <p class="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">Choose the hub route</p>
+                <div v-if="zoneRoutes.length > 1" class="mt-5 space-y-2">
+                  <p class="text-[14px] font-semibold text-slate-700">Hub route</p>
                   <button
                     v-for="providerRoute in zoneRoutes"
                     :key="providerRoute.id"
                     type="button"
-                    class="flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md"
-                    :style="form.selectedRouteId === providerRoute.id ? { borderColor: primary, backgroundColor: `${primary}08`, boxShadow: `0 0 0 1px ${primary}` } : {}"
+                    class="flex w-full items-center gap-3 rounded-[6px] border border-slate-300 bg-white p-3.5 text-left transition hover:border-slate-400"
+                    :style="form.selectedRouteId === providerRoute.id ? { borderColor: primary, backgroundColor: `${primary}0a` } : {}"
+                    :aria-pressed="form.selectedRouteId === providerRoute.id"
                     @click="selectRoute(providerRoute)"
                   >
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200"><MapPin :size="14" /></span>
                     <span class="min-w-0 flex-1">
-                      <span class="block text-[11.5px] font-bold">
+                      <span class="block text-[15px] font-semibold text-slate-900">
                         {{ prefill.serviceMode === 'dropoff' ? 'Hub at' : 'Pickup from' }} {{ hubLabel(providerRoute) }}
                       </span>
-                      <span v-if="providerRoute.dropoff_branch_name" class="mt-0.5 block text-[10px] font-medium text-slate-700">
-                        {{ providerRoute.dropoff_branch_name }}<template v-if="providerRoute.dropoff_branch_address"> — {{ providerRoute.dropoff_branch_address }}</template>
+                      <span v-if="providerRoute.dropoff_branch_name" class="mt-1 block text-[14px] font-medium text-slate-700">
+                        {{ providerRoute.dropoff_branch_name }}<template v-if="providerRoute.dropoff_branch_address">, {{ providerRoute.dropoff_branch_address }}</template>
                       </span>
-                      <span class="mt-0.5 block text-[10px] text-slate-600">
-                        {{ formatCurrency(providerRoute.price_minor, providerRoute.currency) }} base · {{ providerRoute.included_weight_kg }} kg included
-                        <template v-if="providerRoute.estimated_pickup_hours"> · pickup {{ hoursLabel(providerRoute.estimated_pickup_hours) }}</template>
-                        <template v-if="providerRoute.estimated_delivery_hours"> · delivery {{ hoursLabel(providerRoute.estimated_delivery_hours) }}</template>
+                      <span class="mt-1 block text-[14px] leading-[1.5] text-slate-600">
+                        {{ formatMoney(providerRoute.price_minor) }} base. {{ providerRoute.included_weight_kg }} kg included.
+                        <template v-if="providerRoute.estimated_pickup_hours">Pickup in {{ hoursLabel(providerRoute.estimated_pickup_hours) }}.</template>
+                        <template v-if="providerRoute.estimated_delivery_hours">Delivery in {{ hoursLabel(providerRoute.estimated_delivery_hours) }}.</template>
                       </span>
                     </span>
                     <span v-if="form.selectedRouteId === providerRoute.id" class="flex size-5 shrink-0 items-center justify-center rounded-full text-white" :style="{ backgroundColor: primary }"><Check :size="12" /></span>
-                    <span v-else class="size-5 shrink-0 rounded-full border border-slate-300" />
+                    <span v-else class="size-5 shrink-0 rounded-full border border-slate-400" />
                   </button>
                 </div>
-                <div v-else-if="routeSelected" class="booking-soft mt-3 rounded-2xl border p-3.5">
-                  <p class="text-[11.5px] font-bold">
+                <div v-else-if="routeSelected" class="booking-soft mt-4 rounded-[6px] border p-3.5">
+                  <p class="text-[15px] font-semibold text-slate-900">
                     {{ prefill.serviceMode === 'dropoff' ? 'Hub at' : 'Pickup from' }} {{ hubLabel(routeSelected) }}
                   </p>
-                  <p v-if="routeSelected.dropoff_branch_name" class="mt-0.5 text-[10px] font-medium text-slate-700">
-                    {{ routeSelected.dropoff_branch_name }}<template v-if="routeSelected.dropoff_branch_address"> — {{ routeSelected.dropoff_branch_address }}</template>
+                  <p v-if="routeSelected.dropoff_branch_name" class="mt-1 text-[14px] font-medium text-slate-700">
+                    {{ routeSelected.dropoff_branch_name }}<template v-if="routeSelected.dropoff_branch_address">, {{ routeSelected.dropoff_branch_address }}</template>
                   </p>
-                  <p class="mt-1 text-[10px] leading-5 text-slate-500">
-                    {{ formatCurrency(routeSelected.price_minor, routeSelected.currency) }} base · {{ routeSelected.included_weight_kg }} kg included
-                    <template v-if="routeSelected.estimated_pickup_hours"> · pickup {{ hoursLabel(routeSelected.estimated_pickup_hours) }}</template>
-                    <template v-if="routeSelected.estimated_delivery_hours"> · delivery {{ hoursLabel(routeSelected.estimated_delivery_hours) }}</template>
+                  <p class="mt-1 text-[14px] leading-[1.5] text-slate-600">
+                    {{ formatMoney(routeSelected.price_minor) }} base. {{ routeSelected.included_weight_kg }} kg included.
+                    <template v-if="routeSelected.estimated_pickup_hours">Pickup in {{ hoursLabel(routeSelected.estimated_pickup_hours) }}.</template>
+                    <template v-if="routeSelected.estimated_delivery_hours">Delivery in {{ hoursLabel(routeSelected.estimated_delivery_hours) }}.</template>
                   </p>
                 </div>
 
-                <div v-if="routeSelected" class="booking-soft mt-4 rounded-2xl border p-3.5 sm:p-4">
-                  <p class="text-[11px] font-semibold text-slate-800 dark:text-slate-100">Choose a service option</p>
-                  <div v-if="routeSelected.service_options.length" class="mt-2 grid gap-1.5 sm:grid-cols-3">
+                <div v-if="routeSelected" class="booking-soft mt-4 rounded-[6px] border p-3.5 sm:p-4">
+                  <p class="text-[15px] font-semibold text-slate-800 dark:text-slate-100">Service option</p>
+                  <div v-if="routeSelected.service_options.length" class="mt-2.5 grid gap-2 sm:grid-cols-3">
                     <button
                       v-for="option in routeSelected.service_options"
                       :key="option.id"
                       type="button"
-                      class="rounded-xl border p-2 text-left transition"
+                      class="rounded-[6px] border p-3 text-left transition"
                       :class="form.deliverySpeed === option.speed
-                        ? 'border-accent-500 bg-accent-50'
-                        : 'border-slate-200 bg-white hover:border-accent-300 dark:border-white/10 dark:bg-white/5'"
+                        ? 'border-[var(--booking-primary)] bg-white'
+                        : 'border-slate-300 bg-white hover:border-slate-400'"
+                      :aria-pressed="form.deliverySpeed === option.speed"
                       @click="chooseSpeed(option.speed)"
                     >
-                      <span class="block text-[11px] font-bold">{{ serviceLabels[option.speed] }}</span>
-                      <span class="block text-[10.5px] font-semibold text-slate-700 dark:text-slate-200">{{ formatCurrency(option.price_minor, routeSelected.currency) }}</span>
-                      <span class="block text-[9.5px] text-slate-500">
-                        <template v-if="option.delivery_hours">{{ hoursLabel(option.delivery_hours) }}</template>
-                        <template v-if="option.cutoff_time"> · book by {{ option.cutoff_time }}</template>
+                      <span class="block text-[15px] font-semibold text-slate-900">{{ serviceLabels[option.speed] }}</span>
+                      <span class="block text-[15px] text-slate-700">{{ formatMoney(option.price_minor) }}</span>
+                      <span class="block text-[14px] leading-[1.5] text-slate-600">
+                        <template v-if="option.delivery_hours">Delivery in {{ hoursLabel(option.delivery_hours) }}.</template>
+                        <template v-if="option.cutoff_time">Book by {{ option.cutoff_time }}.</template>
                       </span>
                     </button>
                   </div>
-                  <p class="mt-2 text-[10px] leading-5 text-slate-500">
-                    {{ selectedServiceOption?.price_minor ? formatCurrency(selectedServiceOption.price_minor, routeSelected.currency) : formatCurrency(routeSelected.price_minor, routeSelected.currency) }} covers up to {{ routeSelected.included_weight_kg }} kg.
-                    Each extra kilogram is {{ formatCurrency(routeSelected.additional_weight_fee_minor, routeSelected.currency) }}.
+                  <p class="mt-3 text-[14px] leading-[1.55] text-slate-600">
+                    {{ formatMoney(selectedServiceOption?.price_minor ?? routeSelected.price_minor) }} covers up to {{ routeSelected.included_weight_kg }} kg.
+                    Each extra kilogram is {{ formatMoney(routeSelected.additional_weight_fee_minor) }}.
                   </p>
-                  <p class="mt-1 text-[10px] leading-5 text-slate-500">
+                  <p class="mt-1.5 text-[14px] leading-[1.55] text-slate-600">
                     <template v-if="prefill.serviceMode === 'dropoff'">
                       Take the parcel to {{ routeSelected.dropoff_branch_name || hubLabel(routeSelected) }}<template v-if="routeSelected.dropoff_branch_address">, {{ routeSelected.dropoff_branch_address }}</template>.
                     </template>
@@ -1498,33 +1496,28 @@ const bookingCode = computed(() => bookingReference.value
                       A rider will collect the parcel from {{ pickupText }}.
                     </template>
                   </p>
-                  <p v-if="estimatedDeliveryPrice !== null" class="mt-1 text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                  <p v-if="estimatedDeliveryPrice !== null" class="mt-2 text-[15px] font-semibold text-slate-900 dark:text-white">
                     Estimated for this package: {{ formatMoney(estimatedDeliveryPrice) }}
                   </p>
                 </div>
               </template>
 
               <template v-else>
-                <div v-if="!routeLoadError" class="mt-4 flex items-start gap-2 rounded-xl bg-brand-50 px-3 py-2.5 text-[10.5px] leading-5 text-brand-700">
-                  <BadgeCheck :size="14" class="mt-0.5 shrink-0" /> This provider has not published zone routes yet. You can continue with the city or add an exact address in the next steps.
+                <div v-if="!routeLoadError" class="mt-4 flex items-start gap-2 rounded-[6px] bg-brand-50 px-3 py-2.5 text-[14px] leading-5 text-brand-700">
+                  <BadgeCheck :size="16" class="mt-0.5 shrink-0" /> This provider has not published zone routes yet. You can continue with the city or add an exact address in the next steps.
                 </div>
               </template>
             </div>
 
-            <div v-else-if="currentStep === 1" class="booking-panel rounded-3xl border p-4 sm:p-6">
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex items-start gap-3">
-                  <span class="booking-icon-tile flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent-100 to-accent-50 text-accent-700 dark:from-accent-400/15 dark:to-accent-400/10 dark:text-accent-200"><Package :size="18" /></span>
-                  <div><h2 class="text-[16px] font-bold tracking-tight">Tell us about the package</h2><p class="mt-1 text-[11.5px] text-slate-500">A little detail helps the team handle it with care.</p></div>
-                </div>
-                <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold tracking-wide text-slate-500 uppercase sm:inline dark:bg-white/10 dark:text-slate-300">Step 2 of 5</span>
-              </div>
+            <div v-else-if="currentStep === 1" class="booking-panel rounded-xl border p-4 sm:p-6">
+              <h2 class="text-[20px] font-semibold tracking-tight">Tell us about the package</h2>
+              <p class="mt-1.5 text-[15px] leading-[1.55] text-slate-600">A little detail helps the team handle it with care.</p>
               <fieldset class="mt-5">
-                <legend class="mb-2.5 text-[11px] font-semibold text-slate-700">What are you sending?</legend>
-                <p v-if="prohibitedCategoryLabels.length" class="mb-2.5 rounded-lg bg-red-50 px-2.5 py-2 text-[10px] leading-4 text-red-700">
+                <legend class="mb-2.5 text-[15px] font-semibold text-slate-700">What are you sending?</legend>
+                <p v-if="prohibitedCategoryLabels.length" class="mb-2.5 rounded-[6px] bg-red-50 px-3 py-2 text-[14px] leading-5 text-red-700">
                   This provider cannot move: {{ prohibitedCategoryLabels.join(', ') }}.
                 </p>
-                <p v-if="!availableCategoryOptions.length" class="mb-2.5 rounded-lg bg-accent-50 px-2.5 py-2 text-[10px] leading-4 text-accent-800">
+                <p v-if="!availableCategoryOptions.length" class="mb-2.5 rounded-[6px] bg-accent-50 px-3 py-2 text-[14px] leading-5 text-accent-800">
                   This provider has not published an acceptable item category. Contact them before booking.
                 </p>
                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1532,93 +1525,168 @@ const bookingCode = computed(() => bookingReference.value
                     v-for="item in availableCategoryOptions"
                     :key="item.value"
                     type="button"
-                    class="rounded-2xl border border-slate-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-white/5"
-                    :style="form.category === item.value ? { borderColor: primary, backgroundColor: `${primary}10`, boxShadow: `0 0 0 1px ${primary}40` } : {}"
+                    class="rounded-[6px] border border-slate-300 bg-white p-3 text-left transition hover:border-slate-400"
+                    :style="form.category === item.value ? { borderColor: primary, backgroundColor: `${primary}0a` } : {}"
+                    :aria-pressed="form.category === item.value"
                     @click="form.category = item.value"
                   >
-                    <span class="text-lg">{{ item.emoji }}</span>
-                    <span class="mt-1.5 block text-[11px] font-bold">{{ item.label }}</span>
-                    <span class="mt-0.5 block text-[9.5px] text-slate-400">{{ item.hint }}</span>
+                    <component :is="item.icon" :size="18" class="text-slate-600" aria-hidden="true" />
+                    <span class="mt-2 block text-[15px] font-semibold text-slate-900">{{ item.label }}</span>
+                    <span class="mt-0.5 block text-[14px] text-slate-600">{{ item.hint }}</span>
                   </button>
                 </div>
               </fieldset>
-              <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                <label class="block">
-                  <span class="mb-1.5 block text-[11px] font-semibold text-slate-700">Approximate item value</span>
+              <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="declared-value" class="mb-1.5 block text-[15px] font-semibold text-slate-700">Approximate item value</label>
                   <div class="relative">
-                    <span class="absolute top-3 left-3 text-[11px] font-semibold text-slate-400">{{ currency }}</span>
-                    <input v-model="form.declaredValue" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" class="w-full rounded-xl border border-slate-200 bg-white py-3 pr-3 pl-14 text-[13px] outline-none focus:border-[var(--booking-primary)] focus:ring-4 focus:ring-[var(--booking-primary-soft)]" />
+                    <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[15px] font-medium text-slate-600">{{ currency }}</span>
+                    <input
+                      id="declared-value"
+                      v-model="form.declaredValue"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      inputmode="decimal"
+                      placeholder="0.00"
+                      class="min-h-12 w-full rounded-[6px] border border-slate-300 bg-white pr-3 pl-16 text-[15px] focus:border-[var(--booking-primary)]"
+                    >
                   </div>
-                  <span class="mt-1 block text-[9.5px] text-slate-400">For handling and protection, not the delivery fee.</span>
-                </label>
-                <label class="block">
-                  <span class="mb-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700"><Weight :size="12" /> Package weight</span>
-                  <div class="relative">
-                    <input v-model="form.weightKg" type="number" min="0.1" max="500" step="0.1" inputmode="decimal" placeholder="e.g. 2.5" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 pr-10 text-[13px] outline-none focus:border-[var(--booking-primary)] focus:ring-4 focus:ring-[var(--booking-primary-soft)]" />
-                    <span class="absolute top-3 right-3 text-[11px] text-slate-400">kg</span>
-                  </div>
-                </label>
-              </div>
-              <label class="mt-4 block">
-                <span class="mb-1.5 block text-[11px] font-semibold text-slate-700">Extra delivery instructions <span class="font-normal text-slate-400">· optional</span></span>
-                <textarea v-model="form.instructions" maxlength="1000" rows="3" placeholder="Fragile, call before arrival, gate code…" class="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] leading-5 outline-none focus:border-[var(--booking-primary)] focus:ring-4 focus:ring-[var(--booking-primary-soft)]" />
-              </label>
-              <div class="mt-4">
-                <p class="mb-1.5 text-[11px] font-semibold text-slate-700">Package photo <span class="font-normal text-slate-400">· optional</span></p>
-                <div v-if="form.photoUrl" class="flex items-center gap-3 rounded-xl border border-success-200 bg-success-50 p-2.5">
-                  <img :src="form.photoUrl" alt="Package photo preview" class="size-14 rounded-lg object-cover" />
-                  <div class="min-w-0 flex-1"><p class="text-[11px] font-semibold text-success-700">Photo added</p><p class="text-[9.5px] text-success-700">Stored securely in BOL cloud storage</p></div>
-                  <button type="button" aria-label="Remove photo" class="rounded-lg p-2 text-slate-500 hover:bg-white" @click="removePhoto"><X :size="15" /></button>
+                  <span class="mt-1.5 block text-[14px] text-slate-600">For handling and protection. This is not the delivery fee.</span>
                 </div>
-                <label v-else class="booking-soft flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 px-3.5 py-3 transition hover:border-[var(--booking-primary)]">
-                  <span class="flex size-9 items-center justify-center rounded-xl bg-white text-slate-600 shadow-sm"><Loader2 v-if="uploading" :size="16" class="animate-spin" /><Upload v-else :size="16" /></span>
-                  <span class="min-w-0 flex-1"><span class="block text-[11px] font-semibold">{{ uploading ? 'Uploading photo…' : 'Add a photo of your item' }}</span><span class="mt-0.5 block text-[9.5px] text-slate-400">{{ photoUploadEnabled ? 'JPG, PNG or WebP · up to 10 MB' : 'Optional · photo upload is not configured' }}</span></span>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" :disabled="uploading || !photoUploadEnabled" @change="uploadPhoto" />
+                <div>
+                  <label for="package-weight" class="mb-1.5 flex items-center gap-1.5 text-[15px] font-semibold text-slate-700">
+                    <Weight :size="14" /> Package weight
+                  </label>
+                  <div class="relative">
+                    <input
+                      id="package-weight"
+                      v-model="form.weightKg"
+                      type="number"
+                      min="0.1"
+                      max="500"
+                      step="0.1"
+                      inputmode="decimal"
+                      placeholder="e.g. 2.5"
+                      class="min-h-12 w-full rounded-[6px] border border-slate-300 bg-white pr-10 pl-3 text-[15px] focus:border-[var(--booking-primary)]"
+                    >
+                    <span class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[15px] text-slate-600">kg</span>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-5">
+                <label for="delivery-instructions" class="mb-1.5 block text-[15px] font-semibold text-slate-700">Extra delivery instructions (optional)</label>
+                <textarea
+                  id="delivery-instructions"
+                  v-model="form.instructions"
+                  maxlength="1000"
+                  rows="3"
+                  placeholder="Fragile, call before arrival, gate code…"
+                  class="w-full resize-y rounded-[6px] border border-slate-300 bg-white px-3 py-2.5 text-[15px] leading-6 focus:border-[var(--booking-primary)]"
+                />
+              </div>
+              <div class="mt-5">
+                <p class="mb-1.5 text-[15px] font-semibold text-slate-700">Package photo (optional)</p>
+                <div v-if="form.photoUrl" class="flex items-center gap-3 rounded-[6px] border border-success-200 bg-success-50 p-3">
+                  <img :src="form.photoUrl" alt="Package photo preview" width="56" height="56" class="size-14 rounded-[6px] object-cover">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[15px] font-semibold text-success-700">Photo added</p>
+                    <p class="text-[14px] text-success-700">Stored in BOL cloud storage</p>
+                  </div>
+                  <button type="button" aria-label="Remove photo" class="flex size-11 items-center justify-center rounded-[6px] text-slate-600 hover:bg-white" @click="removePhoto"><X :size="16" /></button>
+                </div>
+                <label v-else class="booking-soft flex min-h-14 cursor-pointer items-center gap-3 rounded-[6px] border border-dashed border-slate-400 px-3.5 py-3 transition hover:border-[var(--booking-primary)]">
+                  <span class="flex size-10 items-center justify-center rounded-[6px] bg-white text-slate-600">
+                    <Loader2 v-if="uploading" :size="18" class="animate-spin motion-reduce:animate-none" />
+                    <Upload v-else :size="18" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[15px] font-semibold text-slate-800">{{ uploading ? 'Uploading photo…' : 'Add a photo of your item' }}</span>
+                    <span class="mt-0.5 block text-[14px] text-slate-600">{{ photoUploadEnabled ? 'JPG, PNG or WebP up to 10 MB' : 'Photo upload is not configured' }}</span>
+                  </span>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" :disabled="uploading || !photoUploadEnabled" @change="uploadPhoto">
                 </label>
               </div>
             </div>
 
-            <div v-else-if="currentStep === 2" class="booking-panel rounded-3xl border p-4 sm:p-6">
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex items-start gap-3">
-                  <span class="booking-icon-tile flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-accent-50 text-brand-700 dark:from-brand-400/15 dark:to-accent-400/10 dark:text-brand-200"><UserRound :size="18" /></span>
-                  <div><h2 class="text-[16px] font-bold tracking-tight">Who’s sending and receiving?</h2><p class="mt-1 text-[11.5px] text-slate-500">We’ll use these details to coordinate your delivery.</p></div>
-                </div>
-                <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold tracking-wide text-slate-500 uppercase sm:inline dark:bg-white/10 dark:text-slate-300">Step 3 of 5</span>
-              </div>
-              <div class="booking-soft mt-5 space-y-4 rounded-2xl border p-3.5 sm:p-4">
-                <div class="flex items-start justify-between gap-3">
-                  <div>
-                    <p class="text-[11px] font-semibold text-slate-800 dark:text-slate-100">Exact pickup and delivery addresses <span class="font-normal text-slate-400">· optional</span></p>
-                    <p class="mt-1 text-[10px] leading-4 text-slate-500">Add a map pin if you have one. You can continue with the route city if not.</p>
-                  </div>
-                  <MapPin :size="14" class="mt-0.5 shrink-0 text-slate-400" />
+            <div v-else-if="currentStep === 2" class="booking-panel rounded-xl border p-4 sm:p-6">
+              <h2 class="text-[20px] font-semibold tracking-tight">Who’s sending and receiving?</h2>
+              <p class="mt-1.5 text-[15px] leading-[1.55] text-slate-600">We use these details to coordinate the delivery.</p>
+              <div class="booking-soft mt-5 space-y-4 rounded-[6px] border p-4">
+                <div>
+                  <h3 class="flex items-center gap-1.5 text-[15px] font-semibold text-slate-800 dark:text-slate-100">
+                    <MapPin :size="15" /> Exact addresses (optional)
+                  </h3>
+                  <p class="mt-1 text-[14px] leading-[1.5] text-slate-600">Add a map pin if you have one. You can continue with the route city if not.</p>
                 </div>
                 <BookingLocationField v-model="form.pickup" label="Pickup address" allow-free-text />
-                <div class="h-px bg-slate-200 dark:bg-white/10" />
                 <BookingLocationField v-model="form.dropoff" label="Delivery address" allow-free-text />
               </div>
 
-              <div class="mt-5 grid gap-5 md:grid-cols-2">
-                <section class="rounded-2xl border p-3.5 sm:p-4" :style="{ background: `${primary}0d`, borderColor: `${primary}26` }">
-                  <p class="mb-3 inline-flex items-center gap-1.5 text-[11px] font-bold" :style="{ color: primary }"><Send :size="13" /> Sender</p>
-                  <label class="mb-3 block"><span class="mb-1 block text-[10px] font-semibold text-slate-600">Full name</span><input v-model="form.senderName" maxlength="120" autocomplete="name" placeholder="Your name" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] outline-none focus:border-[var(--booking-primary)]" /></label>
-                  <label class="block"><span class="mb-1 block text-[10px] font-semibold text-slate-600">Phone number</span><input v-model="form.senderPhone" maxlength="30" type="tel" autocomplete="tel" placeholder="+234 800 000 0000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] outline-none focus:border-[var(--booking-primary)]" /></label>
+              <div class="mt-5 grid gap-4 md:grid-cols-2">
+                <section class="rounded-[6px] border border-slate-300 p-4">
+                  <h3 class="mb-3 flex items-center gap-1.5 text-[15px] font-semibold text-slate-900">
+                    <Send :size="15" /> Sender
+                  </h3>
+                  <label for="sender-name" class="mb-3 block">
+                    <span class="mb-1.5 block text-[14px] font-semibold text-slate-700">Full name</span>
+                    <input
+                      id="sender-name"
+                      v-model="form.senderName"
+                      maxlength="120"
+                      autocomplete="name"
+                      placeholder="Your name"
+                      class="min-h-12 w-full rounded-[6px] border border-slate-300 bg-white px-3 text-[15px] focus:border-[var(--booking-primary)]"
+                    >
+                  </label>
+                  <label for="sender-phone" class="block">
+                    <span class="mb-1.5 block text-[14px] font-semibold text-slate-700">Phone number</span>
+                    <input
+                      id="sender-phone"
+                      v-model="form.senderPhone"
+                      maxlength="30"
+                      type="tel"
+                      inputmode="tel"
+                      autocomplete="tel"
+                      placeholder="+234 800 000 0000"
+                      class="min-h-12 w-full rounded-[6px] border border-slate-300 bg-white px-3 text-[15px] focus:border-[var(--booking-primary)]"
+                    >
+                  </label>
                 </section>
-                <section class="rounded-2xl border border-red-200/70 bg-gradient-to-br from-red-50 to-accent-50/50 p-3.5 sm:p-4 dark:border-red-400/20 dark:from-red-400/10 dark:to-accent-400/5">
-                  <p class="mb-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-red-700 dark:text-red-200"><MapPin :size="13" /> Receiver</p>
-                  <label class="mb-3 block"><span class="mb-1 block text-[10px] font-semibold text-slate-600">Full name</span><input v-model="form.receiverName" maxlength="120" autocomplete="name" placeholder="Who should receive it?" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] outline-none focus:border-[var(--booking-primary)]" /></label>
-                  <label class="block"><span class="mb-1 block text-[10px] font-semibold text-slate-600">Phone number</span><input v-model="form.receiverPhone" maxlength="30" type="tel" placeholder="+234 800 000 0000" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12px] outline-none focus:border-[var(--booking-primary)]" /></label>
+                <section class="booking-soft rounded-[6px] border p-4">
+                  <h3 class="mb-3 flex items-center gap-1.5 text-[15px] font-semibold text-slate-900">
+                    <MapPin :size="15" /> Receiver
+                  </h3>
+                  <label for="receiver-name" class="mb-3 block">
+                    <span class="mb-1.5 block text-[14px] font-semibold text-slate-700">Full name</span>
+                    <input
+                      id="receiver-name"
+                      v-model="form.receiverName"
+                      maxlength="120"
+                      autocomplete="name"
+                      placeholder="Who should receive it?"
+                      class="min-h-12 w-full rounded-[6px] border border-slate-300 bg-white px-3 text-[15px] focus:border-[var(--booking-primary)]"
+                    >
+                  </label>
+                  <label for="receiver-phone" class="block">
+                    <span class="mb-1.5 block text-[14px] font-semibold text-slate-700">Phone number</span>
+                    <input
+                      id="receiver-phone"
+                      v-model="form.receiverPhone"
+                      maxlength="30"
+                      type="tel"
+                      inputmode="tel"
+                      placeholder="+234 800 000 0000"
+                      class="min-h-12 w-full rounded-[6px] border border-slate-300 bg-white px-3 text-[15px] focus:border-[var(--booking-primary)]"
+                    >
+                  </label>
                 </section>
               </div>
 
-              <div v-if="authRequired && !signedIn" class="mt-5 rounded-2xl border border-brand-200 bg-brand-50/50 p-3.5 sm:p-4 dark:border-brand-400/20 dark:bg-brand-400/5">
-                <p class="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-brand-700 uppercase dark:text-brand-200">
-                  <UserRound :size="13" /> Account required
-                </p>
-                <h3 class="mt-1.5 text-[14px] font-bold">Continue with Google</h3>
-                <p class="mt-1 text-[10.5px] leading-5 text-slate-500">
-                  Sign in or create your BOL account with Google to finish this booking. Your route and package details are kept.
+              <div v-if="authRequired && !signedIn" class="mt-5 rounded-[6px] border border-slate-300 p-4">
+                <h3 class="text-[16px] font-semibold text-slate-900">Sign in to finish this booking</h3>
+                <p class="mt-1 text-[14px] leading-[1.55] text-slate-600">
+                  Sign in or create your BOL account with Google to send this request. Your route and package details are kept.
                 </p>
                 <div class="mt-3" @click.capture="saveBookingDraft">
                   <GoogleAuthButton
@@ -1627,8 +1695,8 @@ const bookingCode = computed(() => bookingReference.value
                     label="Continue with Google"
                   />
                 </div>
-                <p class="mt-2 text-center text-[9.5px] leading-4 text-slate-400">
-                  New to BOL? Your account is created automatically.
+                <p class="mt-2 text-[13px] leading-[1.5] text-slate-600">
+                  New to BOL? This creates your account.
                 </p>
               </div>
             </div>

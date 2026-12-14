@@ -751,82 +751,33 @@ html.dark .app-main {
 }
 
 /* Public booking page ---------------------------------------------------- */
+/* One flat plane. Panels sit on it; nothing glows. */
 .booking-shell {
-  background:
-    radial-gradient(circle at 86% -8%, var(--booking-primary-soft, rgb(43 75 255 / 10%)), transparent 42%),
-    radial-gradient(circle at 0% 6%, rgb(56 189 248 / 10%), transparent 38%),
-    radial-gradient(circle at 100% 84%, rgb(251 146 60 / 8%), transparent 32%),
-    #f8f8fc;
-}
-
-html.dark .booking-shell {
-  background:
-    radial-gradient(circle at 86% -8%, var(--booking-primary-soft, rgb(43 75 255 / 18%)), transparent 42%),
-    radial-gradient(circle at 0% 6%, rgb(56 189 248 / 8%), transparent 38%),
-    radial-gradient(circle at 100% 84%, rgb(251 146 60 / 6%), transparent 32%),
-    #0b1120;
+  background-color: var(--color-canvas);
 }
 
 .booking-panel {
-  border-color: rgb(37 42 79 / 9%);
-  background: #ffffff;
-  box-shadow: 0 26px 60px -52px rgb(15 23 42 / 60%);
+  border-color: rgb(37 42 79 / 12%);
+  background: var(--color-surface);
 }
 
 html.dark .booking-panel {
-  border-color: rgb(203 213 225 / 12%);
-  background: #111827;
+  border-color: rgb(203 213 225 / 14%);
+  background: #0c1a31;
 }
 
 .booking-soft {
-  border-color: rgb(37 42 79 / 8%);
-  background: linear-gradient(145deg, #f7f8fc, #ffffff);
+  border-color: rgb(37 42 79 / 10%);
+  background: #f1f4f9;
 }
 
 html.dark .booking-soft {
-  border-color: rgb(203 213 225 / 10%);
-  background: linear-gradient(145deg, #171f2e, #111827);
-}
-
-.booking-price-card {
-  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
-}
-
-.booking-price-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 28px -24px rgb(24 32 64 / 55%);
-}
-
-.booking-price-card--standard {
-  background: linear-gradient(145deg, #eef5ff, #ffffff);
-}
-
-.booking-price-card--express {
-  background: linear-gradient(145deg, #fff2e4, #ffffff);
-}
-
-.booking-price-card--same-day {
-  background: linear-gradient(145deg, #f3edff, #ffffff);
-}
-
-html.dark .booking-price-card--standard {
-  background: linear-gradient(145deg, #192e43, #111827);
-}
-
-html.dark .booking-price-card--express {
-  background: linear-gradient(145deg, #3a2a1e, #111827);
-}
-
-html.dark .booking-price-card--same-day {
-  background: linear-gradient(145deg, #29223f, #111827);
+  border-color: rgb(203 213 225 / 12%);
+  background: #101f39;
 }
 
 .booking-step {
   transition: background-color 160ms ease, border-color 160ms ease;
-}
-
-.booking-icon-tile {
-  box-shadow: 0 10px 20px -18px rgb(24 32 64 / 70%);
 }
 
 /* Public marketing site, auth and administration ------------------------- */
