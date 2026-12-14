@@ -124,11 +124,15 @@ onBeforeUnmount(() => clearInterval(timer))
           v-for="(flyer, index) in flyers"
           :key="flyer.mark"
           type="button"
-          class="h-2 rounded-full transition-all"
-          :class="order[0] === index ? 'w-7 bg-accent-500' : 'w-2 bg-ink-900/20'"
+          class="flex h-11 w-11 items-center justify-center"
           :aria-label="`Show ${flyer.mark}`"
           @click="show(index)"
-        />
+        >
+          <span
+            class="h-2 rounded-full transition-[width,background-color] duration-200"
+            :class="order[0] === index ? 'w-7 bg-accent-500' : 'w-2 bg-ink-900/20'"
+          />
+        </button>
       </div>
     </div>
   </section>

@@ -103,15 +103,10 @@ async function submitVerification() {
 
 <template>
   <div class="dash-page">
-    <header class="dash-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Building2 :size="12" /> COMPANY MANAGEMENT
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
             Company profile
           </h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
@@ -152,7 +147,7 @@ async function submitVerification() {
       </button>
     </div>
 
-    <div v-if="loading && !detail" class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[13px] text-ink-900/50">
+    <div v-if="loading && !detail" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[13px] text-ink-900/50">
       <Loader2 :size="16" class="animate-spin" /> Loading company…
     </div>
 
@@ -164,7 +159,7 @@ async function submitVerification() {
       <div class="mt-4 grid gap-3 sm:grid-cols-3">
         <article class="dash-stat dash-stat--brand rounded-xl border p-4">
           <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Status</p>
+            <p class="text-[10px] font-semibold text-ink-900/50">Status</p>
             <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-brand-700 dark:bg-white/10 dark:text-brand-200">
               <ShieldCheck :size="12" />
             </span>
@@ -176,7 +171,7 @@ async function submitVerification() {
         </article>
         <article class="dash-stat dash-stat--success rounded-xl border p-4">
           <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Your role</p>
+            <p class="text-[10px] font-semibold text-ink-900/50">Your role</p>
             <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-success-700 dark:bg-white/10 dark:text-success-200">
               <Users :size="12" />
             </span>
@@ -188,17 +183,17 @@ async function submitVerification() {
         </article>
         <article class="dash-stat dash-stat--brand rounded-xl border p-4">
           <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Public address</p>
+            <p class="text-[10px] font-semibold text-ink-900/50">Public address</p>
             <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-brand-700 dark:bg-white/10 dark:text-brand-200">
               <ExternalLink :size="12" />
             </span>
           </div>
           <p class="mt-2 truncate text-[15px] font-semibold">{{ detail.subdomain || 'Not set' }}</p>
-          <p class="mt-0.5 text-[10px] text-ink-900/45">{{ detail.settings.currency }} · {{ detail.settings.timezone }}</p>
+          <p class="mt-0.5 text-[10px] text-ink-900/45">{{ detail.settings.currency }}, {{ detail.settings.timezone }}</p>
         </article>
       </div>
 
-      <div class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-ink-900/10 bg-gradient-to-r from-success-50/70 via-white to-brand-50/60 px-4 py-3 dark:border-white/10 dark:from-success-500/5 dark:via-transparent dark:to-brand-400/5">
+      <div class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-ink-900/10 bg-surface px-4 py-3 dark:border-white/10">
         <span class="rounded-full border px-2.5 py-1 text-[10.5px] font-semibold capitalize" :class="statusTone">
           {{ detail.company.status.replace('_', ' ') }}
         </span>
@@ -220,9 +215,9 @@ async function submitVerification() {
         <CompanyProfileForm :company="detail.company" :can-edit="can('company.update')" @updated="updateCompany" />
 
         <aside class="space-y-4">
-          <div class="dash-panel rounded-2xl border p-5">
+          <div class="dash-panel rounded-xl border p-5">
             <div class="flex items-center gap-2">
-              <span class="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-accent-100 to-accent-50 text-accent-700 dark:from-accent-400/15 dark:to-accent-400/10 dark:text-accent-200">
+              <span class="flex size-7 items-center justify-center rounded-lg bg-accent-50 text-accent-700 dark:bg-accent-400/10 dark:text-accent-200">
                 <ShieldCheck :size="14" />
               </span>
               <h2 class="text-[13px] font-semibold">Verification</h2>
@@ -237,7 +232,7 @@ async function submitVerification() {
               v-if="can('company.update') && !['under_review', 'verified'].includes(detail.company.status)"
               type="button"
               :disabled="submitting"
-              class="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-3 py-2.5 text-[12px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60"
+              class="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2.5 text-[12px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60"
               @click="submitVerification"
             >
               <Loader2 v-if="submitting" :size="13" class="animate-spin" />
@@ -252,7 +247,7 @@ async function submitVerification() {
             </div>
           </div>
 
-          <div class="dash-panel rounded-2xl border p-5">
+          <div class="dash-panel rounded-xl border p-5">
             <h2 class="text-[13px] font-semibold">Workspace details</h2>
             <dl class="mt-3 divide-y divide-ink-900/8 text-[11.5px]">
               <div class="flex justify-between gap-2 py-2">
@@ -281,7 +276,7 @@ async function submitVerification() {
           v-for="link in links"
           :key="link.to"
           :to="link.to"
-          class="dash-link-tile group rounded-2xl border p-4"
+          class="dash-link-tile group rounded-xl border p-4"
         >
           <span class="flex size-9 items-center justify-center rounded-xl" :class="link.iconClass">
             <component :is="link.icon" :size="16" />

@@ -349,7 +349,7 @@ async function rejectQuote(booking: CustomerBooking) {
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Shipments</p>
+        <p class="text-[10.5px] font-semibold text-brand-600">Shipments</p>
         <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">My shipments</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Every booking across every provider, with the details you need to follow up.
@@ -402,7 +402,7 @@ async function rejectQuote(booking: CustomerBooking) {
     </div>
 
     <div v-else-if="!filtered.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
         <Package :size="20" />
       </span>
       <h2 class="mt-3 text-[13.5px] font-semibold">
@@ -423,7 +423,7 @@ async function rejectQuote(booking: CustomerBooking) {
         <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex min-w-0 items-start gap-3">
             <span
-              class="mt-0.5 flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-gradient-to-br from-slate-50 to-white text-[12px] font-bold text-brand-700 dark:border-white/10 dark:from-white/10 dark:to-transparent"
+              class="mt-0.5 flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-slate-50 text-[12px] font-bold text-brand-700 dark:border-white/10"
             >
               <img
                 v-if="booking.provider_logo_url"
@@ -451,7 +451,7 @@ async function rejectQuote(booking: CustomerBooking) {
                 </a>
                 <span
                   v-if="booking.delivery_code"
-                  class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[9.5px] font-semibold tracking-[0.12em] text-emerald-800"
+                  class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[9.5px] font-semibold text-emerald-800"
                 >
                   Code {{ booking.delivery_code }}
                 </span>
@@ -462,7 +462,7 @@ async function rejectQuote(booking: CustomerBooking) {
               <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-ink-900/42">
                 <span class="inline-flex items-center gap-1"><Clock3 :size="11" /> {{ formatDateTime(booking.created_at) }}</span>
                 <span>{{ speedLabel(booking.delivery_speed) }}</span>
-                <span>{{ booking.item_description }} · {{ booking.weight_kg }} kg</span>
+                <span>{{ booking.item_description }}, {{ booking.weight_kg }} kg</span>
               </div>
             </div>
           </div>
@@ -510,7 +510,7 @@ async function rejectQuote(booking: CustomerBooking) {
         aria-label="Shipment details"
         @click.self="closeBooking"
       >
-        <div class="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-ink-900/10 bg-surface shadow-2xl">
+        <div class="my-auto w-full max-w-2xl overflow-hidden rounded-xl border border-ink-900/10 bg-surface shadow-2xl">
           <div class="flex items-start justify-between gap-3 border-b border-ink-900/8 px-5 py-4">
             <div>
               <div class="flex flex-wrap items-center gap-2">
@@ -544,8 +544,8 @@ async function rejectQuote(booking: CustomerBooking) {
               <CircleAlert :size="13" class="mt-0.5 shrink-0" />{{ payError }}
             </p>
 
-            <section v-if="selected.request_status === 'revised' && selected.revised_price_minor !== null" class="mb-3 rounded-xl border border-violet-200 bg-violet-50/70 p-3.5">
-              <p class="text-[9.5px] font-semibold tracking-[0.14em] text-violet-700 uppercase">Revised quote</p>
+            <section v-if="selected.request_status === 'revised' && selected.revised_price_minor !== null" class="mb-3 rounded-xl border border-accent-200 bg-accent-50 p-3.5">
+              <p class="text-[9.5px] font-semibold text-accent-800">Revised quote</p>
               <p class="mt-1 text-[14px] font-semibold tabular-nums">{{ formatMinor(selected.revised_price_minor, selected.currency) }}</p>
               <p v-if="selected.quote_note" class="mt-1 text-[10.5px] leading-5 text-ink-900/55">{{ selected.quote_note }}</p>
               <p v-if="selected.payment_deadline" class="mt-1 text-[10px] text-ink-900/45">Accept by {{ formatDateTime(selected.payment_deadline) }} to keep this price.</p>
@@ -553,7 +553,7 @@ async function rejectQuote(booking: CustomerBooking) {
                 <button
                   type="button"
                   :disabled="quoteBusyId === selected.id"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-violet-500 disabled:opacity-50"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
                   @click="acceptQuote(selected)"
                 >
                   <Loader2 v-if="quoteBusyId === selected.id" :size="12" class="animate-spin" />
@@ -576,8 +576,8 @@ async function rejectQuote(booking: CustomerBooking) {
             >
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p class="text-[9.5px] font-semibold tracking-[0.14em] text-emerald-800 uppercase">Delivery code</p>
-                  <p class="mt-1 font-mono text-[24px] leading-none font-bold tracking-[0.25em] text-emerald-900">{{ selected.delivery_code }}</p>
+                  <p class="text-[9.5px] font-semibold text-emerald-800">Delivery code</p>
+                  <p class="mt-1 font-mono text-[24px] leading-none font-bold text-emerald-900">{{ selected.delivery_code }}</p>
                   <p class="mt-1.5 max-w-md text-[10.5px] leading-relaxed text-emerald-900/65">
                     The receiver shows this code to the rider at handover. Do not share it before the package reaches them.
                   </p>
@@ -599,12 +599,12 @@ async function rejectQuote(booking: CustomerBooking) {
 
             <div class="grid gap-3 sm:grid-cols-2">
               <section class="rounded-xl border border-ink-900/8 bg-canvas/50 p-3.5 sm:col-span-2">
-                <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Route</p>
+                <p class="text-[9.5px] font-semibold text-ink-900/40">Route</p>
                 <div class="mt-2 space-y-2">
                   <div class="flex items-start gap-2">
                     <span class="mt-1 size-2 shrink-0 rounded-full bg-emerald-500" />
                     <div>
-                      <p class="text-[10px] font-semibold text-ink-900/40 uppercase">Pickup</p>
+                      <p class="text-[10px] font-semibold text-ink-900/40">Pickup</p>
                       <p class="text-[11.5px] font-medium">{{ selected.pickup_address }}</p>
                     </div>
                   </div>
@@ -612,7 +612,7 @@ async function rejectQuote(booking: CustomerBooking) {
                   <div class="flex items-start gap-2">
                     <span class="mt-1 size-2 shrink-0 rounded-full bg-brand-500" />
                     <div>
-                      <p class="text-[10px] font-semibold text-ink-900/40 uppercase">Destination</p>
+                      <p class="text-[10px] font-semibold text-ink-900/40">Destination</p>
                       <p class="text-[11.5px] font-medium">{{ selected.dropoff_address }}</p>
                     </div>
                   </div>
@@ -620,14 +620,14 @@ async function rejectQuote(booking: CustomerBooking) {
               </section>
 
               <section class="rounded-xl border border-ink-900/8 p-3.5">
-                <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Sender</p>
+                <p class="text-[9.5px] font-semibold text-ink-900/40">Sender</p>
                 <p class="mt-1.5 text-[11.5px] font-semibold">{{ selected.sender_name }}</p>
                 <a :href="`tel:${selected.sender_phone}`" class="mt-0.5 inline-flex items-center gap-1 text-[10.5px] text-ink-900/50 hover:text-brand-700">
                   <Phone :size="11" /> {{ selected.sender_phone }}
                 </a>
               </section>
               <section class="rounded-xl border border-ink-900/8 p-3.5">
-                <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Receiver</p>
+                <p class="text-[9.5px] font-semibold text-ink-900/40">Receiver</p>
                 <p class="mt-1.5 text-[11.5px] font-semibold">{{ selected.receiver_name }}</p>
                 <a :href="`tel:${selected.receiver_phone}`" class="mt-0.5 inline-flex items-center gap-1 text-[10.5px] text-ink-900/50 hover:text-brand-700">
                   <Phone :size="11" /> {{ selected.receiver_phone }}
@@ -635,7 +635,7 @@ async function rejectQuote(booking: CustomerBooking) {
               </section>
 
               <section class="rounded-xl border border-ink-900/8 p-3.5">
-                <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Provider</p>
+                <p class="text-[9.5px] font-semibold text-ink-900/40">Provider</p>
                 <p class="mt-1.5 text-[11.5px] font-semibold">{{ selected.provider_name }}</p>
                 <a v-if="selected.provider_phone" :href="`tel:${selected.provider_phone}`" class="mt-0.5 inline-flex items-center gap-1 text-[10.5px] text-ink-900/50 hover:text-brand-700">
                   <Phone :size="11" /> {{ selected.provider_phone }}
@@ -650,7 +650,7 @@ async function rejectQuote(booking: CustomerBooking) {
                 </NuxtLink>
               </section>
               <section class="rounded-xl border border-ink-900/8 p-3.5">
-                <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Payment</p>
+                <p class="text-[9.5px] font-semibold text-ink-900/40">Payment</p>
                 <p class="mt-1.5 text-[13px] font-semibold tabular-nums">{{ formatMoney(selected) }}</p>
                 <p class="mt-0.5 text-[10.5px]" :class="selected.is_paid ? 'text-emerald-700' : 'text-amber-700'">{{ paymentLabel(selected) }}</p>
                 <p v-if="paymentDue(selected) && selected.payment_deadline" class="mt-1 text-[10px] text-amber-700">Pay by {{ formatDateTime(selected.payment_deadline) }}</p>
@@ -671,16 +671,16 @@ async function rejectQuote(booking: CustomerBooking) {
                     @click="verifyPayment(selected)"
                   >
                     <Loader2 v-if="verifyingId === selected.id" :size="12" class="animate-spin" />
-                    I’ve paid — verify
+                    I’ve paid. Verify
                   </button>
                 </div>
               </section>
 
               <section class="rounded-xl border border-ink-900/8 p-3.5 sm:col-span-2">
-                <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Package</p>
+                <p class="text-[9.5px] font-semibold text-ink-900/40">Package</p>
                 <p class="mt-1.5 text-[11.5px] font-medium">{{ selected.item_description }}</p>
                 <p class="mt-0.5 text-[10.5px] text-ink-900/45">
-                  {{ selected.package_category }} · {{ selected.weight_kg }} kg · {{ speedLabel(selected.delivery_speed) }} · {{ selected.distance_km.toFixed(1) }} km
+                  {{ selected.package_category }}, {{ selected.weight_kg }} kg, {{ speedLabel(selected.delivery_speed) }}, {{ selected.distance_km.toFixed(1) }} km
                 </p>
                 <p v-if="selected.additional_instructions" class="mt-2 rounded-lg bg-canvas px-2.5 py-2 text-[10.5px] leading-relaxed text-ink-900/55">
                   {{ selected.additional_instructions }}
@@ -693,7 +693,7 @@ async function rejectQuote(booking: CustomerBooking) {
 
             <section class="mt-3 rounded-xl border border-ink-900/8 p-3.5">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Tracking history</p>
+                <p class="text-[9.5px] font-semibold text-ink-900/40">Tracking history</p>
                 <NuxtLink
                   v-if="selected.tracking_code"
                   :to="`/dashboard/customer/track?code=${selected.tracking_code}`"

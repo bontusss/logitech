@@ -9,6 +9,7 @@ useSeoMeta({
 })
 
 const sent = ref(false)
+const submitTried = ref(false)
 
 const form = reactive({
   name: '',
@@ -24,20 +25,21 @@ const branchOptions = ['1–2 branches', '3–5 branches', '6–10 branches', 'M
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-ink-900 transition placeholder:text-ink-900/30 hover:border-slate-400 focus:border-brand-500'
 
+const phoneInvalid = computed(() => Boolean(form.phone) && !isValidNigerianPhone(form.phone))
+
 function submit() {
-  if (form.phone && !isValidNigerianPhone(form.phone)) return
+  submitTried.value = true
+  if (phoneInvalid.value) return
   sent.value = true
 }
 </script>
 
 <template>
   <div class="marketing-hero relative overflow-hidden">
-    <div aria-hidden="true" class="pointer-events-none absolute -top-40 right-[-6rem] size-[420px] rounded-full bg-brand-500/12 blur-[110px]" />
-    <div aria-hidden="true" class="pointer-events-none absolute bottom-[-14rem] left-[-8rem] size-[420px] rounded-full bg-accent-300/20 blur-[110px]" />
     <div class="relative mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-20">
     <NuxtLink
       to="/"
-      class="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/60 px-3 py-1.5 text-[12.5px] font-medium text-ink-900/55 transition hover:-translate-x-0.5 hover:text-ink-900 dark:border-white/10 dark:bg-white/5"
+      class="inline-flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-ink-900/65 transition hover:text-ink-900"
     >
       <ArrowLeft :size="14" />
       Back to home
@@ -45,11 +47,7 @@ function submit() {
 
     <div class="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <div>
-        <p class="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-2.5 py-1 text-[10px] font-bold tracking-[0.18em] text-brand-700 uppercase shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-brand-200">
-          <span class="size-1.5 rounded-full bg-gradient-to-r from-brand-500 to-brand-500" />
-          Book a demo
-        </p>
-        <h1 class="mt-3 text-[clamp(1.9rem,4.4vw,2.9rem)] leading-[1.05] font-semibold tracking-[-0.04em]">
+        <h1 class="display text-[clamp(1.9rem,4.4vw,2.9rem)] text-ink-900">
           See the platform with your own routes in mind.
         </h1>
         <p class="mt-4 max-w-md text-[15px] leading-[1.65] text-ink-900/55">
@@ -74,29 +72,29 @@ function submit() {
           </li>
         </ul>
 
-        <div class="site-panel mt-8 rounded-2xl border p-4">
+        <div class="site-panel mt-8 rounded-[18px] border p-4">
           <p class="text-[12px] font-semibold">Prefer email?</p>
           <a
-            href="mailto:hello@basedonlogistics.com?subject=BOL%20demo%20request"
+            href="mailto:support@bolapp.ng?subject=BOL%20demo%20request"
             class="mt-2 inline-flex items-center gap-2 text-[13px] font-medium text-brand-600 hover:text-brand-700"
           >
             <Mail :size="14" />
-            hello@basedonlogistics.com
+            support@bolapp.ng
           </a>
         </div>
       </div>
 
-      <div class="site-panel rounded-3xl border p-5 sm:p-6">
+      <div class="site-panel rounded-[18px] border p-5 sm:p-6">
         <div v-if="sent" role="status" class="py-8 text-center">
-          <div class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-success-500 to-success-500 text-white shadow-lg">
+          <div class="mx-auto flex size-12 items-center justify-center rounded-[18px] bg-success-500 text-white shadow-lg">
             <CheckCircle2 :size="22" />
           </div>
           <h2 class="mt-4 text-[17px] font-semibold">Request captured</h2>
           <p class="mx-auto mt-2 max-w-xs text-[13px] leading-relaxed text-ink-900/55">
             This demo form is currently a front-end prototype. Form delivery will be connected
-            before launch — in the meantime, email
-            <a href="mailto:hello@basedonlogistics.com" class="font-medium text-brand-600">
-              hello@basedonlogistics.com
+            before launch. In the meantime, email
+            <a href="mailto:support@bolapp.ng" class="font-medium text-brand-600">
+              support@bolapp.ng
             </a>
             and the team will follow up.
           </p>
@@ -132,6 +130,9 @@ function submit() {
             <label class="block">
               <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Phone (optional)</span>
               <NigeriaPhoneInput v-model="form.phone" />
+              <span v-if="submitTried && phoneInvalid" class="mt-1 block text-[11px] text-red-600">
+                Enter a Nigerian phone number, for example 801 234 5678.
+              </span>
             </label>
             <label class="block">
               <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Branches</span>
@@ -155,9 +156,9 @@ function submit() {
 
           <button
             type="submit"
-            class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5"
+            class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
           >
-            Request Demo
+            Request a demo
             <ArrowRight :size="15" />
           </button>
 

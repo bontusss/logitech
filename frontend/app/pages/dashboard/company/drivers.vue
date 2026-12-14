@@ -184,7 +184,7 @@ async function sharePortalLink(driver: Driver) {
     }
   }
   await copyPortalLink(driver.portal_url, driver.id)
-  notify('Portal link copied — paste it into a message to share.')
+  notify('Portal link copied. Paste it into a message to share.')
 }
 
 async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
@@ -215,10 +215,10 @@ async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
 
 <template>
   <div class="driver-workspace dash-page">
-    <div class="driver-page-hero flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 sm:p-6">
+    <div class="driver-page-hero flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5 sm:p-6">
       <div>
-        <p class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-brand-700 dark:bg-slate-950/30 dark:text-brand-200">YOUR PEOPLE, ON THE MOVE</p>
-        <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Drivers</h1>
+        <p class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-brand-700 dark:bg-slate-950/30 dark:text-brand-200">YOUR PEOPLE, ON THE MOVE</p>
+        <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Drivers</h1>
         <p class="mt-1.5 max-w-2xl text-[12px] leading-relaxed text-ink-900/60">
           Keep your driver roster organized and ready for the next delivery.
         </p>
@@ -245,21 +245,21 @@ async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
 
     <section class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Driver summary">
       <article class="driver-stat driver-stat--brand rounded-xl border p-4">
-        <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Total drivers</p>
+        <p class="text-[10px] font-semibold text-ink-900/50">Total drivers</p>
         <p class="mt-2 text-[22px] font-semibold tracking-tight">{{ counts.total }}</p>
       </article>
       <article class="driver-stat driver-stat--success rounded-xl border p-4">
-        <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Available</p>
+        <p class="text-[10px] font-semibold text-ink-900/50">Available</p>
         <p class="mt-2 text-[22px] font-semibold tracking-tight">{{ counts.available }}</p>
         <p class="mt-1 text-[10px] text-ink-900/40">Active driver portals</p>
       </article>
       <article class="driver-stat driver-stat--brand rounded-xl border p-4">
-        <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Assigned</p>
+        <p class="text-[10px] font-semibold text-ink-900/50">Assigned</p>
         <p class="mt-2 text-[22px] font-semibold tracking-tight">{{ counts.assigned }}</p>
         <p class="mt-1 text-[10px] text-ink-900/40">Assignments aren’t available yet</p>
       </article>
       <article class="driver-stat driver-stat--accent rounded-xl border p-4">
-        <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Needs attention</p>
+        <p class="text-[10px] font-semibold text-ink-900/50">Needs attention</p>
         <p class="mt-2 text-[22px] font-semibold tracking-tight">{{ counts.attention }}</p>
         <p class="mt-1 text-[10px] text-ink-900/40">Suspended or deactivated portals</p>
       </article>
@@ -299,14 +299,14 @@ async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
       @click.self="closeCreateForm"
     >
       <form
-        class="driver-modal w-full max-w-xl overflow-hidden rounded-2xl border shadow-2xl"
+        class="driver-modal w-full max-w-xl overflow-hidden rounded-xl border shadow-2xl"
         @submit.prevent="saveDriver"
       >
         <div class="driver-modal-heading flex items-start justify-between gap-4 p-5 sm:p-6">
           <div class="flex items-start gap-3">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200"><UserRound :size="18" /></span>
             <div>
-              <p class="text-[9.5px] font-semibold tracking-[0.16em] text-brand-700 uppercase dark:text-brand-200">{{ editingDriverId ? 'DRIVER DETAILS' : 'NEW TEAM MEMBER' }}</p>
+              <p class="text-[9.5px] font-semibold text-brand-700 dark:text-brand-200">{{ editingDriverId ? 'DRIVER DETAILS' : 'NEW TEAM MEMBER' }}</p>
               <h2 :id="editingDriverId ? 'edit-driver-title' : 'create-driver-title'" class="mt-1 text-[15px] font-semibold">{{ editingDriverId ? 'Edit driver' : 'Add a driver' }}</h2>
               <p class="mt-1 text-[11px] text-ink-900/50">{{ editingDriverId ? 'Update their contact and vehicle details. Their portal link stays the same.' : 'Their private portal is ready as soon as you add them.' }}</p>
             </div>
@@ -335,7 +335,7 @@ async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Vehicle plate number</span>
-            <input v-model="form.vehicle_plate" required minlength="2" maxlength="20" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm uppercase focus:border-brand-500" />
+            <input v-model="form.vehicle_plate" required minlength="2" maxlength="20" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500" />
           </label>
           <label class="block">
             <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Email address</span>
@@ -362,7 +362,7 @@ async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
       </form>
     </div>
 
-    <section class="driver-list-panel mt-4 overflow-hidden rounded-2xl border">
+    <section class="driver-list-panel mt-4 overflow-hidden rounded-xl border">
       <div class="flex flex-col gap-3 border-b border-ink-900/8 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-[13px] font-semibold">Drivers</h2>
@@ -415,12 +415,12 @@ async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
           </div>
           <dl class="mt-4 space-y-2 border-t border-ink-900/8 pt-3 text-[11px]">
             <div class="flex justify-between gap-3"><dt class="text-ink-900/40">Phone</dt><dd class="font-medium">{{ driver.phone }}</dd></div>
-            <div class="flex justify-between gap-3"><dt class="text-ink-900/40">Vehicle</dt><dd class="font-medium uppercase">{{ driver.vehicle_plate }}</dd></div>
+            <div class="flex justify-between gap-3"><dt class="text-ink-900/40">Vehicle</dt><dd class="font-medium">{{ driver.vehicle_plate }}</dd></div>
           </dl>
 
           <div class="mt-3 rounded-lg border border-ink-900/8 bg-canvas/70 p-2.5">
             <div class="flex items-center justify-between gap-2">
-              <p class="text-[9px] font-bold tracking-[0.12em] text-ink-900/45 uppercase">Driver portal link</p>
+              <p class="text-[9px] font-bold text-ink-900/45">Driver portal link</p>
               <a
                 v-if="driver.portal_url && driver.status === 'active'"
                 :href="driver.portal_url"

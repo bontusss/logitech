@@ -5,7 +5,6 @@ import {
   CircleCheck,
   ClipboardList,
   CreditCard,
-  Sparkles,
   Truck,
 } from 'lucide-vue-next'
 
@@ -55,16 +54,14 @@ useSeoMeta({ title: () => section.value ? `${section.value.title} · BOL` : 'Das
 
 <template>
   <div class="dash-page mx-auto max-w-3xl">
-    <div class="dash-hero relative overflow-hidden rounded-2xl border p-6 sm:p-8">
-      <div class="pointer-events-none absolute -top-20 right-6 size-48 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-10 -bottom-24 size-56 rounded-full bg-brand-400/15 blur-3xl" />
+    <div class="dash-hero rounded-xl border p-6 sm:p-8">
       <div class="relative">
-        <span class="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/75 px-2.5 py-1 text-[9.5px] font-semibold tracking-wide text-brand-700 uppercase dark:border-white/10 dark:bg-slate-950/30 dark:text-brand-200">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/75 px-2.5 py-1 text-[9.5px] font-semibold text-brand-700 dark:border-white/10 dark:bg-slate-950/30 dark:text-brand-200">
           <CircleCheck :size="12" /> Coming soon
         </span>
         <template v-if="section">
           <div class="mt-4 flex items-start gap-3.5">
-            <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl shadow-sm" :class="section.iconClass">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-xl shadow-sm" :class="section.iconClass">
               <component :is="section.icon" :size="22" />
             </span>
             <div>
@@ -77,7 +74,6 @@ useSeoMeta({ title: () => section.value ? `${section.value.title} · BOL` : 'Das
             </div>
           </div>
           <p class="mt-6 flex items-start gap-2 rounded-xl border border-white/60 bg-white/60 p-4 text-[11.5px] leading-relaxed text-ink-900/50 dark:border-white/10 dark:bg-white/5">
-            <Sparkles :size="14" class="mt-0.5 shrink-0 text-brand-500" />
             This workspace is being prepared. Your current company profile, drivers and booking page
             remain available from the sidebar.
           </p>

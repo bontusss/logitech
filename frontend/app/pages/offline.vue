@@ -13,7 +13,7 @@ function retry() {
 
 <template>
   <section class="mx-auto flex min-h-[62vh] max-w-lg flex-col items-center justify-center px-5 py-16 text-center">
-    <IconTile tone="accent" size="lg" rounded="2xl">
+    <IconTile tone="accent" size="lg" rounded="xl">
       <WifiOff :size="20" />
     </IconTile>
     <h1 class="mt-5 text-[clamp(1.6rem,4vw,2.1rem)] leading-tight font-semibold tracking-[-0.035em]">
@@ -21,7 +21,7 @@ function retry() {
     </h1>
     <p class="mt-3 text-[14px] leading-[1.7] text-ink-900/60">
       BOL needs a connection to compare live rates, open bookings and show your dashboard.
-      Reconnect and try again — anything you already had open is safe.
+      Reconnect and try again. Anything you already had open is safe.
     </p>
     <button
       type="button"

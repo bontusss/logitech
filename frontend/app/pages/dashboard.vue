@@ -16,7 +16,6 @@ import {
   Route,
   Share2,
   ShieldCheck,
-  Sparkles,
   Users,
 } from 'lucide-vue-next'
 import * as QRCode from 'qrcode'
@@ -356,7 +355,7 @@ const checklist = computed(() => {
     },
     {
       label: 'Company verified',
-      body: 'Unlocks public rates and marketplace bookings.',
+      body: 'Turns on public rates and marketplace bookings.',
       done: company?.status === 'verified',
       to: '/onboarding',
     },
@@ -573,15 +572,10 @@ const analyticsPath = computed(() =>
   <CustomerDashboard v-else-if="isCustomer" />
 
   <div v-else-if="user" class="dashboard-overview">
-    <div class="overview-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
-      <div class="relative flex flex-wrap items-start justify-between gap-4">
+    <div class="overview-hero rounded-xl border p-5 sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="inline-flex items-center gap-1.5 rounded-full bg-surface/75 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-brand-700 dark:bg-white/5">
-          <Sparkles :size="12" /> TODAY AT A GLANCE
-        </p>
-        <div class="mt-3 flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2.5">
           <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
             Welcome, {{ user?.full_name?.split(' ')[0] || 'there' }}
           </h1>
@@ -594,8 +588,8 @@ const analyticsPath = computed(() =>
         </div>
         <p class="mt-2 max-w-xl text-[12.5px] leading-relaxed text-ink-900/65">
           {{ isVerified
-            ? 'A quick snapshot of your delivery business. Let’s make today a good one.'
-            : 'Finish setting up your company to unlock your provider workspace.' }}
+            ? 'Here is what is happening across your deliveries today.'
+            : 'Finish setting up your company to use your provider workspace.' }}
         </p>
       </div>
       <AppButton v-if="currentCompany && !isVerified" to="/onboarding" size="sm">
@@ -654,7 +648,7 @@ const analyticsPath = computed(() =>
               </h2>
               <p class="mt-1 max-w-2xl text-[11.5px] leading-relaxed opacity-75">
                 Customers only see providers with an active zone route. You have added
-                {{ marketplaceZones ?? 0 }} zone{{ (marketplaceZones ?? 0) === 1 ? '' : 's' }} — publish at least
+                {{ marketplaceZones ?? 0 }} zone{{ (marketplaceZones ?? 0) === 1 ? '' : 's' }}. Publish at least
                 one direction to appear in landing page searches.
               </p>
             </div>
@@ -700,7 +694,7 @@ const analyticsPath = computed(() =>
 
         <section
           v-if="detail.membership.permissions.includes('bookings.manage')"
-          class="overview-share overflow-hidden rounded-2xl border"
+          class="overview-share overflow-hidden rounded-xl border"
           aria-labelledby="booking-share-title"
         >
           <div class="grid gap-5 p-4 sm:p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
@@ -824,7 +818,7 @@ const analyticsPath = computed(() =>
             />
           </div>
           <p class="mt-2 text-[10px] leading-relaxed text-ink-900/35">
-            Total earnings and today’s earnings are net of BOL commission. Next payout is not a separate balance — it is the part of your available balance scheduled for the next settlement batch.
+            Total earnings and today’s earnings are net of BOL commission. The next payout is the part of your available balance that goes out in the next settlement batch.
           </p>
         </div>
 
@@ -855,7 +849,7 @@ const analyticsPath = computed(() =>
             <div v-for="(point, index) in earningsSeries" :key="`${point.label}-${index}`" class="flex min-w-0 flex-1 flex-col items-center gap-1.5">
               <span class="text-[8.5px] font-semibold text-ink-900/40 tabular-nums">{{ point.net_minor ? formatMinor(point.net_minor) : '' }}</span>
               <div class="flex h-28 w-full items-end rounded-md bg-canvas/80">
-                <div class="w-full rounded-md bg-gradient-to-t from-brand-600 to-accent-400 transition-all" :style="{ height: earningBarHeight(point.net_minor) }" :title="`${point.label}: ${formatMinor(point.net_minor)}`" />
+                <div class="w-full rounded-md bg-brand-600 transition-[height] duration-300 ease-out" :style="{ height: earningBarHeight(point.net_minor) }" :title="`${point.label}: ${formatMinor(point.net_minor)}`" />
               </div>
               <span class="truncate text-[8.5px] text-ink-900/40">{{ point.label }}</span>
             </div>
@@ -878,7 +872,7 @@ const analyticsPath = computed(() =>
           </div>
           <div v-else class="overflow-x-auto">
             <table class="w-full min-w-[680px] text-left text-[11px]">
-              <thead class="text-[9px] tracking-wide text-ink-900/40 uppercase">
+              <thead class="text-[9px] text-ink-900/40">
                 <tr>
                   <th class="px-4 py-2.5">Booking</th>
                   <th class="px-4 py-2.5 text-right">Gross</th>
@@ -918,7 +912,7 @@ const analyticsPath = computed(() =>
                   <p class="font-semibold tabular-nums">{{ formatMinor(payout.amount_minor) }}</p>
                   <span class="rounded-full bg-canvas px-2 py-0.5 text-[9px] font-semibold capitalize">{{ payout.status.replaceAll('_', ' ') }}</span>
                 </div>
-                <p class="mt-1 text-[10px] text-ink-900/45">{{ payout.bank_name }} · {{ payout.account_number_masked }} · {{ formatShortDate(payout.completed_at || payout.business_date) }}</p>
+                <p class="mt-1 text-[10px] text-ink-900/45">{{ payout.bank_name }}, {{ payout.account_number_masked }}, {{ formatShortDate(payout.completed_at || payout.business_date) }}</p>
                 <p class="mt-0.5 font-mono text-[9px] text-ink-900/35">{{ payout.reference }}</p>
                 <p v-if="payout.failure_reason" class="mt-0.5 text-[10px] text-rose-600">{{ payout.failure_reason }}</p>
               </li>
@@ -939,7 +933,7 @@ const analyticsPath = computed(() =>
                 <p class="text-[10px] font-semibold text-success-700">Verified with Paystack</p>
               </div>
               <p class="mt-1.5 text-[12px] font-semibold">{{ settlements.payout_account.account_name }}</p>
-              <p class="mt-0.5 text-[10.5px] text-ink-900/50">{{ settlements.payout_account.bank_name }} · {{ settlements.payout_account.account_number_masked }}</p>
+              <p class="mt-0.5 text-[10.5px] text-ink-900/50">{{ settlements.payout_account.bank_name }}, {{ settlements.payout_account.account_number_masked }}</p>
             </div>
             <div v-else class="mt-3 rounded-lg border border-dashed border-accent-300 bg-accent-50/50 px-3 py-3">
               <p class="text-[11.5px] font-semibold">No payout account yet</p>
@@ -1021,7 +1015,7 @@ const analyticsPath = computed(() =>
       </section>
 
       <div v-if="!isVerified" class="mt-5 max-w-3xl">
-        <div class="overview-card rounded-2xl border p-5 sm:p-6">
+        <div class="overview-card rounded-xl border p-5 sm:p-6">
             <div class="flex items-center justify-between gap-3">
               <div>
                 <h2 class="text-[14px] font-semibold">A few steps to get rolling</h2>
@@ -1032,7 +1026,7 @@ const analyticsPath = computed(() =>
               </span>
             </div>
             <div class="mt-4 h-2 overflow-hidden rounded-full bg-ink-900/8">
-              <div class="h-full rounded-full bg-gradient-to-r from-accent-500 to-accent-400 transition-all" :style="{ width: `${progress}%` }" />
+              <div class="h-full rounded-full bg-accent-500 transition-[width] duration-300 ease-out" :style="{ width: `${progress}%` }" />
             </div>
 
             <ul class="mt-3 divide-y divide-ink-900/8">
@@ -1066,7 +1060,7 @@ const analyticsPath = computed(() =>
     <template v-else>
       <div class="mt-8 grid gap-4 sm:grid-cols-2">
         <div class="rounded-xl border border-ink-900/10 bg-surface p-5">
-          <Sparkles :size="18" class="text-brand-600" />
+          <CheckCircle2 :size="18" class="text-brand-600" />
           <h2 class="mt-3 text-[14px] font-semibold">Marketplace account ready</h2>
           <p class="mt-1.5 text-[12.5px] leading-relaxed text-ink-900/50">
             Rate comparison and shipment booking for customers arrive in the marketplace stage.
@@ -1096,12 +1090,15 @@ const analyticsPath = computed(() =>
           Your customer account has no company permissions. Company staff roles are always
           attached to a specific company membership.
         </p>
-        <div class="mt-4 flex items-center gap-2 text-[11px] text-ink-900/40">
-          <MailCheck :size="13" />
-          {{ user?.email_verified ? 'Email verified' : 'Email verification pending' }}
-          <span class="text-ink-900/20">·</span>
-          <ClipboardList :size="13" />
-          {{ user?.account_type }} account
+        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-ink-900/40">
+          <span class="inline-flex items-center gap-1.5">
+            <MailCheck :size="13" />
+            {{ user?.email_verified ? 'Email verified' : 'Email verification pending' }}
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <ClipboardList :size="13" />
+            {{ user?.account_type }} account
+          </span>
         </div>
       </div>
     </template>

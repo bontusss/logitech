@@ -290,7 +290,7 @@ onMounted(async () => {
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Shipments</p>
+        <p class="text-[10.5px] font-semibold text-brand-600">Shipments</p>
         <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Find providers</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Compare live rates, pick a saved address instead of typing it again, and keep favourite providers and
@@ -365,7 +365,7 @@ onMounted(async () => {
         </div>
 
         <div v-else-if="!quotes.length" class="rounded-xl border border-dashed border-ink-900/15 bg-surface/60 px-5 py-10 text-center">
-          <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+          <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
             <PackageSearch :size="20" />
           </span>
           <h2 class="mt-3 text-[13.5px] font-semibold">Live rates appear here</h2>
@@ -378,7 +378,7 @@ onMounted(async () => {
         <template v-else>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p class="text-[10px] font-bold tracking-[0.16em] text-ink-900/45 uppercase">Live provider rates</p>
+              <p class="text-[10px] font-bold text-ink-900/45">Live provider rates</p>
               <p class="mt-0.5 text-[12px] font-semibold">
                 {{ quotes.length }} quote{{ quotes.length === 1 ? '' : 's' }} for
                 {{ searchPayload ? routeLabel(searchPayload) : 'this route' }}
@@ -393,7 +393,7 @@ onMounted(async () => {
             <li v-for="quote in quotes" :key="quote.quote_reference" class="rounded-xl border border-ink-900/10 bg-surface p-4">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex min-w-0 items-start gap-3">
-                  <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-gradient-to-br from-slate-50 to-white text-[13px] font-bold text-brand-700 dark:border-white/10 dark:from-white/10 dark:to-transparent">
+                  <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-slate-50 text-[13px] font-bold text-brand-700 dark:border-white/10">
                     <img v-if="quote.provider_logo" :src="quote.provider_logo" :alt="`${quote.provider_name} logo`" class="size-full object-cover" loading="lazy" />
                     <span v-else>{{ quote.provider_name.charAt(0).toUpperCase() }}</span>
                   </span>
@@ -501,7 +501,7 @@ onMounted(async () => {
       </div>
       <ul class="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         <li v-for="provider in favouriteProviders" :key="provider.id" class="flex items-center gap-3 rounded-xl border border-ink-900/10 bg-surface p-3.5">
-          <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-gradient-to-br from-slate-50 to-white text-[12px] font-bold text-brand-700 dark:border-white/10 dark:from-white/10 dark:to-transparent">
+          <span class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-slate-50 text-[12px] font-bold text-brand-700 dark:border-white/10">
             <img v-if="provider.logo_url" :src="provider.logo_url" :alt="`${provider.name} logo`" class="size-full object-cover" />
             <span v-else>{{ provider.name.charAt(0).toUpperCase() }}</span>
           </span>

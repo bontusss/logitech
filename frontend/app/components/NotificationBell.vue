@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
   <div ref="root" class="relative">
     <button
       type="button"
-      class="relative flex size-9 items-center justify-center rounded-lg border border-ink-900/10 bg-surface text-ink-900/60 transition hover:border-accent-500/40 hover:text-ink-900 dark:bg-white/5 dark:text-slate-300"
+      class="relative flex size-11 items-center justify-center rounded-lg border border-ink-900/10 bg-surface text-ink-900/60 transition hover:border-accent-500/40 hover:text-ink-900 dark:bg-white/5 dark:text-slate-300"
       aria-label="Notifications"
       :aria-expanded="open"
       @click="openFromToggle"

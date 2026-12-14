@@ -84,20 +84,20 @@ async function share() {
 
 <template>
   <div class="min-h-dvh bg-slate-100 px-4 py-8 text-slate-900 sm:py-12">
-    <div v-if="status === 'pending'" class="mx-auto flex max-w-2xl items-center justify-center gap-2 rounded-2xl bg-white p-12 text-[13px] text-slate-500 shadow-sm">
+    <div v-if="status === 'pending'" class="mx-auto flex max-w-2xl items-center justify-center gap-2 rounded-[18px] bg-white p-12 text-[13px] text-slate-500 shadow-sm">
       <Loader2 :size="16" class="animate-spin" /> Loading receipt…
     </div>
 
-    <div v-else-if="error || !receipt" class="mx-auto max-w-2xl rounded-2xl border border-red-200 bg-white p-10 text-center shadow-sm">
+    <div v-else-if="error || !receipt" class="mx-auto max-w-2xl rounded-[18px] border border-red-200 bg-white p-10 text-center shadow-sm">
       <h1 class="text-[18px] font-bold">Receipt not found</h1>
       <p class="mt-2 text-[12.5px] text-slate-500">This receipt link is invalid or the payment has not been confirmed yet.</p>
       <NuxtLink to="/" class="mt-5 inline-flex rounded-xl bg-slate-900 px-4 py-2.5 text-[12px] font-semibold text-white">Back to BOL</NuxtLink>
     </div>
 
-    <article v-else class="mx-auto max-w-2xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+    <article v-else class="mx-auto max-w-2xl overflow-hidden rounded-[18px] border border-slate-200 bg-white shadow-sm">
       <header class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 px-6 py-5">
         <div>
-          <p class="text-[10px] font-bold tracking-[0.18em] text-brand-700 uppercase">BOL · Based on Logistics</p>
+          <p class="text-[10px] font-bold text-brand-700">BOL, Based on Logistics</p>
           <h1 class="mt-1 text-[22px] font-extrabold tracking-tight">Payment receipt</h1>
           <p class="mt-1 text-[11.5px] text-slate-500">{{ receipt.provider_name }}</p>
         </div>
@@ -109,7 +109,7 @@ async function share() {
       <div class="px-6 py-5">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p class="text-[10px] font-semibold tracking-[0.14em] text-slate-400 uppercase">Receipt number</p>
+            <p class="text-[10px] font-semibold text-slate-500">Receipt number</p>
             <p class="mt-1 font-mono text-[12px] font-semibold">{{ receipt.receipt_number }}</p>
           </div>
           <p class="text-[26px] font-extrabold tracking-tight tabular-nums">{{ formatMoney(receipt.amount_minor, receipt.currency) }}</p>

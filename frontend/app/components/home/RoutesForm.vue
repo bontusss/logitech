@@ -40,7 +40,7 @@ function submit() {
 
   const href = whatsappUrl.value
     ? `${whatsappUrl.value}${whatsappUrl.value.includes('?') ? '&' : '?'}text=${text}`
-    : `mailto:hello@basedonlogistics.com?subject=${encodeURIComponent('My routes')}&body=${text}`
+    : `mailto:support@bolapp.ng?subject=${encodeURIComponent('My routes')}&body=${text}`
   window.open(href, '_blank', 'noopener')
 }
 

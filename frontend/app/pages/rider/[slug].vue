@@ -131,7 +131,7 @@ function startSharing() {
             : 'Could not get a GPS fix. Move somewhere with a clearer view of the sky and try again.'
         return
       }
-      shareError.value = 'Location updates paused. Check your connection or GPS signal — sharing resumes automatically.'
+      shareError.value = 'Location updates paused. Check your connection or GPS signal. Sharing resumes automatically.'
     },
     { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
   )
@@ -194,7 +194,7 @@ async function stopSharing(notifyServer = true) {
 
 <template>
   <main class="flex min-h-dvh items-center justify-center bg-canvas px-4 py-8 text-ink-900">
-    <section class="w-full max-w-lg rounded-2xl border border-ink-900/10 bg-white p-6 shadow-sm sm:p-8">
+    <section class="w-full max-w-lg rounded-[18px] border border-ink-900/10 bg-white p-6 shadow-sm sm:p-8">
       <AppLogo :size="34" />
 
       <div v-if="loading" class="mt-8 flex items-center gap-2 text-[13px] text-ink-900/50">
@@ -204,8 +204,7 @@ async function stopSharing(notifyServer = true) {
         <AlertCircle :size="16" class="mt-0.5 shrink-0" /> {{ error }}
       </div>
       <template v-else-if="portal">
-        <p class="mt-8 text-[10px] font-semibold tracking-[0.18em] text-brand-600 uppercase">Driver portal</p>
-        <h1 class="mt-2 text-[24px] font-semibold tracking-[-0.035em]">Hello, {{ portal.driver.full_name }}</h1>
+        <h1 class="mt-8 text-[24px] font-semibold tracking-[-0.035em]">Hello, {{ portal.driver.full_name }}</h1>
         <p class="mt-1 text-[13px] text-ink-900/50">{{ portal.driver.company_name }}</p>
 
         <div class="mt-6 grid gap-3 sm:grid-cols-2">
@@ -217,14 +216,14 @@ async function stopSharing(notifyServer = true) {
           <div class="rounded-xl border border-ink-900/10 bg-canvas p-4">
             <Truck :size="16" class="text-brand-600" />
             <p class="mt-2 text-[10px] text-ink-900/40">Vehicle plate</p>
-            <p class="mt-0.5 text-[12px] font-semibold uppercase">{{ portal.driver.vehicle_plate }}</p>
+            <p class="mt-0.5 text-[12px] font-semibold">{{ portal.driver.vehicle_plate }}</p>
           </div>
         </div>
 
         <div v-if="portal.active_assignment" class="mt-5 rounded-xl border border-ink-900/10 bg-surface p-4">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="text-[10px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Active delivery</p>
+              <p class="text-[10px] font-semibold text-ink-900/40">Active delivery</p>
               <p class="mt-1.5 text-[12.5px] leading-relaxed font-semibold">
                 {{ portal.active_assignment.pickup_address }}
                 <span class="text-ink-900/35">→</span>
@@ -247,7 +246,7 @@ async function stopSharing(notifyServer = true) {
               v-if="!sharing"
               type="button"
               :disabled="starting"
-              class="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-60"
+              class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-60"
               @click="startSharing"
             >
               <Navigation :size="15" />
@@ -256,7 +255,7 @@ async function stopSharing(notifyServer = true) {
             <button
               v-else
               type="button"
-              class="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-ink-900/15 bg-surface px-4 py-2.5 text-[12.5px] font-semibold transition hover:bg-brand-50"
+              class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink-900/15 bg-surface px-4 py-2.5 text-[12.5px] font-semibold transition hover:bg-brand-50"
               @click="stopSharing()"
             >
               <Square :size="13" />
@@ -264,11 +263,8 @@ async function stopSharing(notifyServer = true) {
             </button>
 
             <p v-if="sharing" class="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-success-700">
-              <span class="relative flex size-1.5">
-                <span class="absolute inline-flex size-full animate-ping rounded-full bg-success-500 opacity-70" />
-                <span class="relative inline-flex size-1.5 rounded-full bg-success-500" />
-              </span>
-              Live{{ lastSentLabel ? ` · updated ${lastSentLabel}` : '' }}
+              <span class="size-1.5 rounded-full bg-success-500" />
+              Live{{ lastSentLabel ? `, updated ${lastSentLabel}` : '' }}
             </p>
             <p v-if="shareError" role="alert" class="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[10.5px] leading-relaxed text-red-700">
               {{ shareError }}
@@ -282,8 +278,8 @@ async function stopSharing(notifyServer = true) {
             <p class="text-[11px] font-semibold text-emerald-900">Confirm handover</p>
             <p class="mt-0.5 text-[10px] leading-relaxed text-emerald-800/70">Ask the receiver for their six-digit code. Do not share this code or complete the delivery without it.</p>
             <div class="mt-2 flex gap-2">
-              <input v-model="deliveryCode" maxlength="6" inputmode="numeric" placeholder="000000" class="w-28 rounded-lg border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[13px] tracking-[0.2em]" />
-              <button type="button" :disabled="verifyBusy" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11.5px] font-semibold text-white disabled:opacity-50" @click="verifyDelivery">
+              <input v-model="deliveryCode" maxlength="6" inputmode="numeric" placeholder="000000" class="w-28 rounded-lg border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[13px]" />
+              <button type="button" :disabled="verifyBusy" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11.5px] font-semibold text-white disabled:opacity-50" @click="verifyDelivery">
                 <Loader2 v-if="verifyBusy" :size="13" class="animate-spin" />
                 Complete delivery
               </button>

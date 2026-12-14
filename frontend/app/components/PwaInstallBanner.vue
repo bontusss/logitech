@@ -16,7 +16,7 @@ async function installApp() {
 <template>
   <section
     v-if="visible"
-    class="relative overflow-hidden rounded-2xl border border-ink-900/10 bg-gradient-to-br from-[#123560] via-[#0b1f44] to-[#07162f] p-4 text-white shadow-sm lg:hidden"
+    class="relative overflow-hidden rounded-xl border border-ink-900/10 bg-ink-900 p-4 text-white shadow-sm lg:hidden"
     aria-labelledby="install-app-title"
   >
     <div aria-hidden="true" class="pointer-events-none absolute -top-16 right-[-2rem] size-40 rounded-full bg-accent-500/25 blur-2xl" />

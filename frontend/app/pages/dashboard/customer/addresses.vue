@@ -176,7 +176,7 @@ onMounted(load)
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Personal</p>
+        <p class="text-[10.5px] font-semibold text-brand-600">Personal</p>
         <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Address book</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Save the pickup and delivery places you use most so booking takes less typing next time.
@@ -201,7 +201,7 @@ onMounted(load)
           <Star :size="14" />
         </span>
         <div class="min-w-0">
-          <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Default pickup</p>
+          <p class="text-[9.5px] font-semibold text-ink-900/40">Default pickup</p>
           <p class="mt-0.5 truncate text-[11.5px] font-medium">{{ defaultPickup?.label || 'Not set yet' }}</p>
         </div>
       </div>
@@ -210,7 +210,7 @@ onMounted(load)
           <MapPin :size="14" />
         </span>
         <div class="min-w-0">
-          <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Default delivery</p>
+          <p class="text-[9.5px] font-semibold text-ink-900/40">Default delivery</p>
           <p class="mt-0.5 truncate text-[11.5px] font-medium">{{ defaultDelivery?.label || 'Not set yet' }}</p>
         </div>
       </div>
@@ -221,7 +221,7 @@ onMounted(load)
     </div>
 
     <div v-else-if="!addresses.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
         <MapPin :size="20" />
       </span>
       <h2 class="mt-3 text-[13.5px] font-semibold">No saved addresses yet</h2>
@@ -270,7 +270,7 @@ onMounted(load)
         </div>
 
         <div v-if="address.contact_name || address.phone" class="mt-2 text-[10.5px] text-ink-900/45">
-          {{ address.contact_name }}<span v-if="address.contact_name && address.phone"> · </span>{{ address.phone }}
+          {{ address.contact_name }}<span v-if="address.contact_name && address.phone">, </span>{{ address.phone }}
         </div>
         <p v-if="address.directions" class="mt-1.5 rounded-lg bg-canvas/70 px-2.5 py-2 text-[10.5px] leading-relaxed text-ink-900/50">
           {{ address.directions }}
@@ -295,7 +295,7 @@ onMounted(load)
         :aria-label="editingId ? 'Edit address' : 'Add address'"
         @click.self="closeForm"
       >
-        <form class="my-auto w-full max-w-lg overflow-hidden rounded-2xl border border-ink-900/10 bg-surface shadow-2xl" @submit.prevent="save">
+        <form class="my-auto w-full max-w-lg overflow-hidden rounded-xl border border-ink-900/10 bg-surface shadow-2xl" @submit.prevent="save">
           <div class="flex items-start justify-between gap-3 border-b border-ink-900/8 px-5 py-4">
             <div>
               <p class="text-[14px] font-semibold">{{ editingId ? 'Edit address' : 'Add address' }}</p>

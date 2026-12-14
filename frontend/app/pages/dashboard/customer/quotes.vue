@@ -84,7 +84,7 @@ onMounted(load)
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Shipments</p>
+        <p class="text-[10.5px] font-semibold text-brand-600">Shipments</p>
         <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Saved quotes</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Quotes you selected while comparing providers, with the prices and routes you were shown.
@@ -104,7 +104,7 @@ onMounted(load)
     </div>
 
     <div v-else-if="!quotes.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
         <FileText :size="20" />
       </span>
       <h2 class="mt-3 text-[13.5px] font-semibold">No saved quotes yet</h2>
@@ -118,7 +118,7 @@ onMounted(load)
       <li v-for="row in quotes" :key="row.saved_quote_id" class="rounded-xl border border-ink-900/10 bg-surface p-4">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex min-w-0 items-start gap-3">
-            <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-gradient-to-br from-slate-50 to-white text-[13px] font-bold text-brand-700 dark:border-white/10 dark:from-white/10 dark:to-transparent">
+            <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-slate-50 text-[13px] font-bold text-brand-700 dark:border-white/10">
               <img v-if="row.quote.provider_logo" :src="row.quote.provider_logo" :alt="`${row.quote.provider_name} logo`" class="size-full object-cover" />
               <span v-else>{{ row.quote.provider_name.charAt(0).toUpperCase() }}</span>
             </span>

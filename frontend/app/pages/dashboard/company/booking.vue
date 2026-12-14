@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Loader2,
   Save,
-  Sparkles,
 } from 'lucide-vue-next'
 import * as QRCode from 'qrcode'
 
@@ -181,15 +180,10 @@ function downloadQrCode() {
 
 <template>
   <div class="dash-page">
-    <header class="dash-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div class="min-w-0">
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Sparkles :size="12" /> YOUR STOREFRONT
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
             Booking page
           </h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
@@ -205,7 +199,7 @@ function downloadQrCode() {
 
     <p
       v-if="loading && !detail"
-      class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[13px] text-ink-900/50"
+      class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[13px] text-ink-900/50"
     >
       <Loader2 :size="16" class="animate-spin" /> Loading workspace…
     </p>
@@ -247,7 +241,7 @@ function downloadQrCode() {
 
       <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <form
-          class="dash-panel rounded-2xl border p-5 sm:p-6"
+          class="dash-panel rounded-xl border p-5 sm:p-6"
           @submit.prevent="save"
         >
           <div class="flex items-start gap-3">
@@ -368,7 +362,7 @@ function downloadQrCode() {
         </form>
 
         <aside class="space-y-4">
-          <div class="dash-panel rounded-2xl border p-5">
+          <div class="dash-panel rounded-xl border p-5">
             <h2 class="text-[13px] font-semibold">Your page link</h2>
             <p class="mt-2 break-all rounded-lg bg-canvas px-3 py-2.5 font-mono text-[11.5px] text-ink-900/70">
               {{ publicURL }}
@@ -422,9 +416,9 @@ function downloadQrCode() {
             </p>
           </div>
 
-          <div class="dash-soft rounded-2xl border p-5 text-[11.5px] leading-relaxed text-ink-900/50">
+          <div class="dash-soft rounded-xl border p-5 text-[11.5px] leading-relaxed text-ink-900/50">
             <p class="flex items-center gap-1.5 font-semibold text-ink-900/70">
-              <Sparkles :size="13" class="text-brand-500" /> What customers see
+              What customers see
             </p>
             <p class="mt-1.5">
               Your public name, logo, colours, business details and contact options, along with the

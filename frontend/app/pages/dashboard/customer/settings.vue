@@ -92,7 +92,7 @@ function formatDate(value: string | null | undefined) {
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Account</p>
+        <p class="text-[10.5px] font-semibold text-brand-600">Account</p>
         <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Settings</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Keep your personal details current so providers know who is sending the parcel.

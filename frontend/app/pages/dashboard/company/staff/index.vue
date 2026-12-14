@@ -7,7 +7,6 @@ import {
   Search,
   Send,
   SlidersHorizontal,
-  Sparkles,
   UserPlus,
   Users,
   UserX,
@@ -213,15 +212,10 @@ async function revoke(invitation: CompanyInvitation) {
 
 <template>
   <div class="dash-page">
-    <header class="dash-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Sparkles :size="12" /> YOUR TEAM
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Staff</h1>
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Staff</h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
             Invite team members, assign them to branches and keep roles precise. Suspended members
             lose access immediately; invitations expire after seven days.
@@ -248,14 +242,14 @@ async function revoke(invitation: CompanyInvitation) {
     <section class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Staff summary">
       <article class="dash-stat dash-stat--brand rounded-xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Team members</p>
+          <p class="text-[10px] font-semibold text-ink-900/50">Team members</p>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-brand-700 dark:bg-white/10 dark:text-brand-200"><Users :size="12" /></span>
         </div>
         <p class="mt-2 text-[22px] leading-none font-semibold tracking-tight">{{ members.length }}</p>
       </article>
       <article class="dash-stat dash-stat--success rounded-xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Active</p>
+          <p class="text-[10px] font-semibold text-ink-900/50">Active</p>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-success-700 dark:bg-white/10 dark:text-success-200"><CheckCircle2 :size="12" /></span>
         </div>
         <p class="mt-2 text-[22px] leading-none font-semibold tracking-tight">
@@ -264,7 +258,7 @@ async function revoke(invitation: CompanyInvitation) {
       </article>
       <article class="dash-stat dash-stat--accent rounded-xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Suspended</p>
+          <p class="text-[10px] font-semibold text-ink-900/50">Suspended</p>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-red-700 dark:bg-white/10 dark:text-red-200"><UserX :size="12" /></span>
         </div>
         <p class="mt-2 text-[22px] leading-none font-semibold tracking-tight">
@@ -273,7 +267,7 @@ async function revoke(invitation: CompanyInvitation) {
       </article>
       <article class="dash-stat dash-stat--accent rounded-xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Invitations</p>
+          <p class="text-[10px] font-semibold text-ink-900/50">Invitations</p>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-accent-700 dark:bg-white/10 dark:text-accent-200"><Mail :size="12" /></span>
         </div>
         <p class="mt-2 text-[22px] leading-none font-semibold tracking-tight">{{ invitations.length }}</p>
@@ -304,7 +298,7 @@ async function revoke(invitation: CompanyInvitation) {
       <span class="text-[10.5px] text-ink-900/40">{{ filtered.length }} shown</span>
     </div>
 
-    <div v-if="loading && !members.length" class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[12.5px] text-ink-900/45">
+    <div v-if="loading && !members.length" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
       <Loader2 :size="15" class="animate-spin" /> Loading staff…
     </div>
 
@@ -321,7 +315,7 @@ async function revoke(invitation: CompanyInvitation) {
       @remove="removeMember"
     />
 
-    <div v-if="devInviteToken" class="mt-4 rounded-2xl border border-accent-200 bg-gradient-to-br from-accent-50 to-accent-50/60 p-4 dark:border-accent-400/20 dark:from-accent-400/10 dark:to-accent-400/5">
+    <div v-if="devInviteToken" class="mt-4 rounded-xl border border-accent-200 bg-accent-50 p-4 dark:border-accent-400/20 dark:from-accent-400/10 dark:to-accent-400/5">
       <p class="text-[11.5px] font-semibold text-accent-800 dark:text-accent-200">Development invitation link</p>
       <p class="mt-1 text-[10.5px] leading-relaxed text-accent-800/80 dark:text-accent-200/70">
         Email delivery is logged in development. Share this one-time link with the invited staff member.
@@ -331,7 +325,7 @@ async function revoke(invitation: CompanyInvitation) {
       </NuxtLink>
     </div>
 
-    <div v-if="can('staff.invite')" class="dash-panel mt-4 overflow-hidden rounded-2xl border">
+    <div v-if="can('staff.invite')" class="dash-panel mt-4 overflow-hidden rounded-xl border">
       <div class="flex items-center justify-between gap-3 border-b border-ink-900/8 px-4 py-3.5">
         <div>
           <h2 class="text-[13.5px] font-semibold">Pending invitations</h2>
@@ -349,8 +343,8 @@ async function revoke(invitation: CompanyInvitation) {
             <p class="truncate text-[12px] font-medium">{{ invitation.email }}</p>
             <p class="mt-0.5 text-[10px] text-ink-900/40">
               {{ roleLabel(invitation.role_key) }}
-              <span v-if="invitation.branch_ids.length"> · {{ branchNames(invitation.branch_ids) }}</span>
-              · expires {{ new Date(invitation.expires_at).toLocaleDateString() }}
+              <span v-if="invitation.branch_ids.length">, {{ branchNames(invitation.branch_ids) }}</span>
+             , expires {{ new Date(invitation.expires_at).toLocaleDateString() }}
             </p>
           </div>
           <button type="button" class="rounded-md border border-slate-300 px-2 py-1 text-[10.5px] font-medium transition hover:bg-slate-50" @click="resend(invitation)">
@@ -381,16 +375,16 @@ async function revoke(invitation: CompanyInvitation) {
         aria-label="Edit staff member"
         @click.self="editing = null"
       >
-        <form class="dash-modal max-h-full w-full max-w-lg overflow-y-auto rounded-2xl border p-5 shadow-2xl" @submit.prevent="saveMember">
+        <form class="dash-modal max-h-full w-full max-w-lg overflow-y-auto rounded-xl border p-5 shadow-2xl" @submit.prevent="saveMember">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
               <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
                 <Users :size="18" />
               </span>
               <div>
-                <p class="text-[9.5px] font-semibold tracking-[0.16em] text-brand-700 uppercase dark:text-brand-200">TEAM MEMBER</p>
+                <p class="text-[9.5px] font-semibold text-brand-700 dark:text-brand-200">TEAM MEMBER</p>
                 <h2 class="mt-1 text-[16px] font-semibold">Edit staff member</h2>
-                <p class="mt-1 text-[11.5px] text-ink-900/45">{{ editing.full_name }} · {{ editing.email }}</p>
+                <p class="mt-1 text-[11.5px] text-ink-900/45">{{ editing.full_name }}, {{ editing.email }}</p>
               </div>
             </div>
             <button type="button" class="rounded-lg p-1.5 text-ink-900/35 hover:bg-ink-900/5 hover:text-ink-900" aria-label="Close" @click="editing = null">

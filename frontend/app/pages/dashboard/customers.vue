@@ -165,15 +165,10 @@ async function toggleCustomer(customer: ProviderCustomer) {
 
 <template>
   <div class="dash-page">
-    <header class="dash-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-red-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Users :size="12" /> CUSTOMER DIRECTORY
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Customers</h1>
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Customers</h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
             People who created an account when booking with you. Open a customer to see their contact
             details and shipment history with your company.
@@ -192,7 +187,7 @@ async function toggleCustomer(customer: ProviderCustomer) {
     <div class="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
       <div v-for="stat in stats" :key="stat.label" class="dash-stat dash-stat--brand rounded-xl border p-3.5 sm:p-4">
         <span class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">{{ stat.label }}</span>
+          <span class="text-[10px] font-semibold text-ink-900/50">{{ stat.label }}</span>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-ink-900/45 dark:bg-white/10">
             <component :is="stat.icon" :size="12" />
           </span>
@@ -202,7 +197,7 @@ async function toggleCustomer(customer: ProviderCustomer) {
       </div>
     </div>
 
-    <section class="dash-panel mt-4 overflow-hidden rounded-2xl border">
+    <section class="dash-panel mt-4 overflow-hidden rounded-xl border">
       <div class="flex flex-col gap-3 border-b border-ink-900/8 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-[13px] font-semibold">Customer accounts</h2>
@@ -223,7 +218,7 @@ async function toggleCustomer(customer: ProviderCustomer) {
         <Loader2 :size="15" class="animate-spin" /> Loading customers…
       </div>
       <div v-else-if="!filtered.length" class="p-10 text-center">
-        <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-red-100 to-brand-50 text-brand-700 dark:from-red-400/15 dark:to-brand-400/10 dark:text-brand-200">
+        <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-canvas text-brand-700 dark:bg-white/5 dark:text-brand-200">
           <Users :size="19" />
         </span>
         <h3 class="mt-3 text-[13px] font-semibold">
@@ -245,7 +240,7 @@ async function toggleCustomer(customer: ProviderCustomer) {
             @click="toggleCustomer(customer)"
           >
             <div class="flex min-w-0 items-start gap-3">
-              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-500 text-[12px] font-semibold text-white shadow-sm shadow-brand-600/25">
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-[12px] font-semibold text-white shadow-sm shadow-brand-600/25">
                 {{ customer.full_name.slice(0, 1).toUpperCase() }}
               </span>
               <div class="min-w-0">
@@ -255,9 +250,9 @@ async function toggleCustomer(customer: ProviderCustomer) {
                   <span v-if="customer.phone" class="inline-flex items-center gap-1"><Phone :size="11" /> {{ customer.phone }}</span>
                 </div>
                 <p class="mt-1 text-[10px] text-ink-900/40">
-                  {{ customer.total_bookings }} booking{{ Number(customer.total_bookings) === 1 ? '' : 's' }}
-                  · {{ customer.delivered_bookings }} delivered
-                  · last booking {{ formatDate(customer.last_booking_at) }}
+                  {{ customer.total_bookings }} booking{{ Number(customer.total_bookings) === 1 ? '' : 's' }},
+                  {{ customer.delivered_bookings }} delivered.
+                  Last booking {{ formatDate(customer.last_booking_at) }}.
                 </p>
               </div>
             </div>

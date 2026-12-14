@@ -88,7 +88,7 @@ function remove(url: string) {
         />
       </label>
     </div>
-    <p class="mt-1 text-[10px] text-ink-900/35">PNG, JPG or WebP up to 8 MB each · optional</p>
+    <p class="mt-1 text-[10px] text-ink-900/35">PNG, JPG or WebP up to 8 MB each, optional</p>
     <p v-if="error" role="alert" class="mt-1 text-[11px] text-red-700">{{ error }}</p>
   </div>
 </template>

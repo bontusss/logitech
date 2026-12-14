@@ -100,10 +100,7 @@ onBeforeUnmount(() => {
           v-if="broadcastingCount > 0"
           class="inline-flex items-center gap-1.5 rounded-full border border-success-200 bg-success-50 px-2 py-1 text-[10px] font-semibold text-success-700"
         >
-          <span class="relative flex size-1.5">
-            <span class="absolute inline-flex size-full animate-ping rounded-full bg-success-500 opacity-60" />
-            <span class="relative inline-flex size-1.5 rounded-full bg-success-500" />
-          </span>
+          <span class="size-1.5 rounded-full bg-success-500" />
           {{ broadcastingCount }} live
         </span>
         <span v-else class="rounded-full bg-canvas px-2 py-1 text-[10px] font-medium text-ink-900/45">
@@ -138,7 +135,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-else-if="drivers.length === 0" class="flex flex-col items-center px-4 py-8 text-center">
-        <IconTile tone="brand" size="lg" rounded="2xl">
+        <IconTile tone="brand" size="lg" rounded="xl">
           <Truck :size="19" />
         </IconTile>
         <p class="mt-3 text-[12.5px] font-semibold">No drivers are on the road</p>
@@ -167,7 +164,7 @@ onBeforeUnmount(() => {
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <p class="truncate text-[12px] font-semibold">{{ driver.full_name }}</p>
-                  <span class="rounded bg-brand-50 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-brand-700 uppercase">
+                  <span class="rounded bg-brand-50 px-1.5 py-0.5 text-[9px] font-semibold text-brand-700">
                     {{ driver.vehicle_plate }}
                   </span>
                   <span class="rounded-full px-1.5 py-0.5 text-[9px] font-semibold" :class="statusMeta(driver.delivery_status).class">
@@ -183,7 +180,7 @@ onBeforeUnmount(() => {
                   class="mt-1.5 inline-flex items-center gap-1 text-[9.5px] font-medium text-success-700"
                 >
                   <Satellite :size="10" />
-                  Live GPS · {{ freshness(driver.location.updated_at) }}
+                  Live GPS, {{ freshness(driver.location.updated_at) }}
                 </p>
                 <p v-else class="mt-1.5 inline-flex items-center gap-1 text-[9.5px] text-ink-900/35">
                   <span class="size-1.5 rounded-full bg-ink-900/20" />

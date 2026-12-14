@@ -3,7 +3,7 @@ withDefaults(
   defineProps<{
     tone?: 'brand' | 'accent' | 'accent-solid' | 'success' | 'neutral' | 'on-dark'
     size?: 'sm' | 'md' | 'lg'
-    rounded?: 'lg' | 'xl' | '2xl'
+    rounded?: 'lg' | 'xl'
   }>(),
   { tone: 'brand', size: 'md', rounded: 'xl' },
 )
@@ -26,7 +26,6 @@ const sizes: Record<string, string> = {
 const radii: Record<string, string> = {
   lg: 'rounded-lg',
   xl: 'rounded-xl',
-  '2xl': 'rounded-2xl',
 }
 </script>
 

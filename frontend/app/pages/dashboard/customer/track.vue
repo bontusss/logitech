@@ -92,16 +92,16 @@ function trackBooking(booking: CustomerBooking) {
 <template>
   <div class="dash-page">
     <div>
-      <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Shipments</p>
+      <p class="text-[10.5px] font-semibold text-brand-600">Shipments</p>
       <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Track shipment</h1>
       <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
         Use the tracking code or booking reference from your receipt to see every update.
       </p>
     </div>
 
-    <form class="mt-5 rounded-2xl border border-ink-900/10 bg-surface p-4 sm:p-5" @submit.prevent="track">
+    <form class="mt-5 rounded-xl border border-ink-900/10 bg-surface p-4 sm:p-5" @submit.prevent="track">
       <label class="block">
-        <span class="mb-1.5 block text-[10.5px] font-semibold tracking-[0.08em] text-ink-900/50 uppercase">Tracking code or booking reference</span>
+        <span class="mb-1.5 block text-[10.5px] font-semibold text-ink-900/50">Tracking code or booking reference</span>
         <div class="flex flex-col gap-2 sm:flex-row">
           <div class="relative flex-1">
             <Search :size="15" class="pointer-events-none absolute top-3.5 left-3 text-ink-900/35" />
@@ -132,10 +132,10 @@ function trackBooking(booking: CustomerBooking) {
       <CircleAlert :size="14" class="mt-0.5 shrink-0" />{{ error }}
     </p>
 
-    <section v-if="result" class="mt-4 overflow-hidden rounded-2xl border border-ink-900/10 bg-surface">
+    <section v-if="result" class="mt-4 overflow-hidden rounded-xl border border-ink-900/10 bg-surface">
       <div class="flex flex-wrap items-start justify-between gap-3 border-b border-ink-900/8 px-4 py-4 sm:px-5">
         <div>
-          <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Tracking code</p>
+          <p class="text-[9.5px] font-semibold text-ink-900/40">Tracking code</p>
           <p class="mt-1 font-mono text-[14px] font-semibold">{{ result.tracking_code }}</p>
           <p class="mt-1 text-[10.5px] text-ink-900/45">Last updated {{ formatDateTime(result.updated_at) }}</p>
         </div>
@@ -148,13 +148,13 @@ function trackBooking(booking: CustomerBooking) {
       <div class="p-4 sm:p-5">
         <div class="grid gap-3 sm:grid-cols-2">
           <div class="rounded-xl border border-ink-900/8 bg-canvas/50 p-3.5">
-            <div class="flex items-center gap-1.5 text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">
+            <div class="flex items-center gap-1.5 text-[9.5px] font-semibold text-ink-900/40">
               <MapPin :size="11" /> Pickup
             </div>
             <p class="mt-1.5 text-[11.5px] font-medium">{{ result.pickup_address }}</p>
           </div>
           <div class="rounded-xl border border-ink-900/8 bg-canvas/50 p-3.5">
-            <div class="flex items-center gap-1.5 text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">
+            <div class="flex items-center gap-1.5 text-[9.5px] font-semibold text-ink-900/40">
               <MapPin :size="11" /> Destination
             </div>
             <p class="mt-1.5 text-[11.5px] font-medium">{{ result.dropoff_address }}</p>
@@ -173,7 +173,7 @@ function trackBooking(booking: CustomerBooking) {
             <div class="min-w-0 border-b border-ink-900/8 pb-3 last:border-0 last:pb-0">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="text-[11.5px] font-semibold">{{ statusLabel(event.status) }}</p>
-                <span v-if="index === 0" class="rounded-full bg-brand-50 px-1.5 py-0.5 text-[8.5px] font-semibold tracking-wide text-brand-700 uppercase">Latest</span>
+                <span v-if="index === 0" class="rounded-full bg-brand-50 px-1.5 py-0.5 text-[8.5px] font-semibold text-brand-700">Latest</span>
               </div>
               <p v-if="event.note" class="mt-1 text-[11px] leading-relaxed text-ink-900/55">{{ event.note }}</p>
               <p class="mt-1 text-[9.5px] text-ink-900/35">{{ formatDateTime(event.created_at) }}</p>
@@ -187,7 +187,7 @@ function trackBooking(booking: CustomerBooking) {
         <div v-if="matchedBooking" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-900/8 bg-canvas/50 px-3.5 py-3">
           <div>
             <p class="text-[10.5px] font-semibold">{{ matchedBooking.provider_name }}</p>
-            <p class="mt-0.5 text-[10px] text-ink-900/45">{{ matchedBooking.item_description }} · {{ matchedBooking.weight_kg }} kg</p>
+            <p class="mt-0.5 text-[10px] text-ink-900/45">{{ matchedBooking.item_description }}, {{ matchedBooking.weight_kg }} kg</p>
           </div>
           <NuxtLink
             :to="`/dashboard/customer/shipments?booking=${matchedBooking.id}`"
@@ -200,7 +200,7 @@ function trackBooking(booking: CustomerBooking) {
     </section>
 
     <section v-else-if="searched && !loading && !error" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
         <Package :size="20" />
       </span>
       <h2 class="mt-3 text-[13.5px] font-semibold">No shipment found</h2>

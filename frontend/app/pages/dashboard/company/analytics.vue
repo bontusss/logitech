@@ -100,7 +100,7 @@ const summaryCards = computed(() => {
     {
       label: 'Net earnings',
       value: formatMoney(summary?.net_minor ?? 0),
-      detail: `${formatMoney(summary?.gross_minor ?? 0)} gross · ${formatMoney(summary?.commission_minor ?? 0)} BOL commission`,
+      detail: `${formatMoney(summary?.gross_minor ?? 0)} gross, ${formatMoney(summary?.commission_minor ?? 0)} BOL commission`,
       tone: 'success',
     },
     {
@@ -179,8 +179,8 @@ function statusTone(status: string) {
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Insights</p>
-        <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] font-semibold tracking-[-0.04em]">Analytics</h1>
+        <p class="text-[10.5px] font-semibold text-brand-600">Insights</p>
+        <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] font-semibold tracking-[-0.04em]">Analytics</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Delivery volume, net earnings and operational performance for your business.
         </p>
@@ -224,7 +224,7 @@ function statusTone(status: string) {
           <div>
             <h2 class="inline-flex items-center gap-1.5 text-[14px] font-semibold"><TrendingUp :size="15" /> Performance over time</h2>
             <p class="mt-1 text-[11px] text-ink-900/40">
-              {{ data.period.from }} → {{ data.period.to }} · {{ data.period.bucket }} buckets
+              {{ data.period.from }} → {{ data.period.to }}, {{ data.period.bucket }} buckets
             </p>
           </div>
           <div class="flex rounded-lg border border-ink-900/10 bg-canvas p-0.5">
@@ -250,7 +250,7 @@ function statusTone(status: string) {
             <span class="text-[8.5px] font-semibold text-ink-900/40 tabular-nums">{{ point.value ? point.display : '' }}</span>
             <div class="flex h-36 w-full items-end rounded-md bg-canvas/80">
               <div
-                class="w-full rounded-md bg-gradient-to-t from-brand-600 to-accent-400 transition-all"
+                class="w-full rounded-md bg-brand-600 transition-[height] duration-300 ease-out"
                 :style="{ height: barHeight(point.value) }"
                 :title="`${point.label}: ${point.display}`"
               />
@@ -260,7 +260,7 @@ function statusTone(status: string) {
         </div>
         <p class="mt-3 text-[10.5px] text-ink-900/40">
           {{ chartTotal
-            ? `${metric === 'net' ? formatMoney(chartTotal) : chartTotal} total${chartPeak?.label ? ` · peak ${chartPeak.label}` : ''}.`
+            ? `${metric === 'net' ? formatMoney(chartTotal) : chartTotal} total${chartPeak?.label ? `, peak ${chartPeak.label}` : ''}.`
             : 'No activity in this period yet.' }}
         </p>
       </section>
@@ -315,7 +315,7 @@ function statusTone(status: string) {
           <div v-if="!data.destinations.length" class="p-5 text-[11.5px] text-ink-900/45">No destinations in this period.</div>
           <div v-else class="overflow-x-auto">
             <table class="w-full min-w-[440px] text-left text-[11px]">
-              <thead class="text-[9px] tracking-wide text-ink-900/40 uppercase">
+              <thead class="text-[9px] text-ink-900/40">
                 <tr>
                   <th class="px-4 py-2.5">Destination</th>
                   <th class="px-4 py-2.5 text-right">Bookings</th>
@@ -344,17 +344,17 @@ function statusTone(status: string) {
           <ul v-else class="mt-3 space-y-2">
             <li v-for="item in data.speed_mix" :key="item.key" class="flex items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2.5 text-[11px]">
               <span class="capitalize">{{ labelize(item.key) }}</span>
-              <span class="font-semibold tabular-nums">{{ item.count }} · {{ speedTotal ? Math.round((item.count / speedTotal) * 100) : 0 }}%</span>
+              <span class="font-semibold tabular-nums">{{ item.count }}, {{ speedTotal ? Math.round((item.count / speedTotal) * 100) : 0 }}%</span>
             </li>
           </ul>
           <div class="mt-4 rounded-lg border border-ink-900/8 p-3">
-            <p class="text-[9.5px] font-semibold tracking-wide text-ink-900/40 uppercase">Cancelled / expired</p>
+            <p class="text-[9.5px] font-semibold text-ink-900/40">Cancelled / expired</p>
             <p class="mt-1 flex items-center gap-1.5 text-[15px] font-semibold tabular-nums">
               <ArrowDownRight :size="14" class="text-rose-500" /> {{ data.summary.cancelled }}
             </p>
           </div>
           <div class="mt-2 rounded-lg border border-ink-900/8 p-3">
-            <p class="text-[9.5px] font-semibold tracking-wide text-ink-900/40 uppercase">Unique customers</p>
+            <p class="text-[9.5px] font-semibold text-ink-900/40">Unique customers</p>
             <p class="mt-1 flex items-center gap-1.5 text-[15px] font-semibold tabular-nums">
               <ArrowUpRight :size="14" class="text-success-600" /> {{ data.summary.unique_customers }}
             </p>

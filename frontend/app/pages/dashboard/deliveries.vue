@@ -18,7 +18,6 @@ import {
   Clock3,
   Link,
   Share2,
-  Sparkles,
 } from 'lucide-vue-next'
 import type { CompanyDetail } from '~/types/auth'
 
@@ -386,22 +385,17 @@ function statusLabel(status: Delivery['status']) {
 
 function paymentLabel(delivery: Delivery) {
   return delivery.is_paid
-    ? `Paid · ${delivery.payment_method?.replace('_', ' ')}`
-    : `Unpaid · ${delivery.payer} pays`
+    ? `Paid with ${delivery.payment_method?.replace('_', ' ')}`
+    : `Unpaid, ${delivery.payer} pays`
 }
 </script>
 
 <template>
   <div class="delivery-workspace dash-page">
-    <header class="delivery-page-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-20 right-12 size-48 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-10 -bottom-28 size-56 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="delivery-page-hero relative overflow-hidden rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Sparkles :size="12" /> MOVE IT FORWARD
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Deliveries</h1>
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Deliveries</h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
             Every pickup, handoff and payment detail, in one place.
           </p>
@@ -461,7 +455,7 @@ function paymentLabel(delivery: Delivery) {
           @click="dispatchStage = stage.id"
         >
           <span class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">{{ stage.label }}</span>
+            <span class="text-[10px] font-semibold text-ink-900/50">{{ stage.label }}</span>
             <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-ink-900/45 dark:bg-white/10">
               <component :is="stage.icon" :size="12" />
             </span>
@@ -470,7 +464,7 @@ function paymentLabel(delivery: Delivery) {
         </button>
       </div>
 
-      <div class="dash-panel mt-4 overflow-hidden rounded-2xl border">
+      <div class="dash-panel mt-4 overflow-hidden rounded-xl border">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink-900/8 p-4">
           <div>
             <h2 class="text-[13px] font-semibold">
@@ -505,7 +499,7 @@ function paymentLabel(delivery: Delivery) {
           v-else-if="dispatchStage === 'inbox' && pendingRequests.length === 0"
           class="p-8 text-center"
         >
-          <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-accent-100 to-accent-50 text-accent-700 dark:from-accent-400/15 dark:to-accent-400/10 dark:text-accent-200">
+          <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:from-accent-400/15 dark:to-accent-400/10 dark:text-accent-200">
             <ClipboardList :size="19" />
           </span>
           <h3 class="mt-3 text-[13px] font-semibold">Inbox is clear</h3>
@@ -544,10 +538,10 @@ function paymentLabel(delivery: Delivery) {
         <div v-else-if="dispatchStage === 'active'" class="divide-y divide-ink-900/8">
           <article v-for="delivery in activeDeliveries" :key="delivery.id" class="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
             <div class="min-w-0">
-              <p class="text-[9.5px] text-ink-900/40">{{ deliveryReference(delivery.id) }} · {{ new Date(delivery.created_at).toLocaleString() }}</p>
+              <p class="text-[9.5px] text-ink-900/40">{{ deliveryReference(delivery.id) }}, {{ new Date(delivery.created_at).toLocaleString() }}</p>
               <h3 class="mt-1 truncate text-[12px] font-semibold">{{ delivery.sender_name }} → {{ delivery.receiver_name }}</h3>
               <p class="mt-1 truncate text-[10.5px] text-ink-900/45">{{ delivery.pickup_address }} → {{ delivery.dropoff_address }}</p>
-              <p class="mt-1 text-[10.5px] font-medium text-brand-700">{{ delivery.assigned_driver_name || 'Driver assigned' }} · <span class="capitalize">{{ statusLabel(delivery.status) }}</span></p>
+              <p class="mt-1 text-[10.5px] font-medium text-brand-700">{{ delivery.assigned_driver_name || 'Driver assigned' }}, <span class="capitalize">{{ statusLabel(delivery.status) }}</span></p>
             </div>
             <div class="flex shrink-0 flex-wrap items-center gap-1.5">
               <div v-if="delivery.tracking_url" class="flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50/50 p-1">
@@ -578,17 +572,17 @@ function paymentLabel(delivery: Delivery) {
         <div v-else class="divide-y divide-ink-900/8">
           <article v-for="delivery in doneTodayDeliveries" :key="delivery.id" class="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
             <div class="min-w-0">
-              <p class="text-[9.5px] text-ink-900/40">{{ new Date(delivery.updated_at || delivery.created_at).toLocaleTimeString() }} · {{ deliveryReference(delivery.id) }}</p>
+              <p class="text-[9.5px] text-ink-900/40">{{ new Date(delivery.updated_at || delivery.created_at).toLocaleTimeString() }}, {{ deliveryReference(delivery.id) }}</p>
               <h3 class="mt-1 truncate text-[12px] font-semibold">{{ delivery.sender_name }} → {{ delivery.receiver_name }}</h3>
               <p class="mt-1 truncate text-[10.5px] text-ink-900/45">{{ delivery.pickup_address }} → {{ delivery.dropoff_address }}</p>
             </div>
-            <span class="rounded-full bg-success-50 px-2.5 py-1 text-[9px] font-semibold text-success-700">Delivered · {{ formatMoney(delivery.delivery_price_minor) }}</span>
+            <span class="rounded-full bg-success-50 px-2.5 py-1 text-[9px] font-semibold text-success-700">Delivered, {{ formatMoney(delivery.delivery_price_minor) }}</span>
           </article>
         </div>
       </div>
     </section>
 
-    <section v-else class="dash-panel mt-4 overflow-hidden rounded-2xl border">
+    <section v-else class="dash-panel mt-4 overflow-hidden rounded-xl border">
       <div class="flex flex-col gap-3 border-b border-ink-900/8 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-[13px] font-semibold">All deliveries</h2>
@@ -619,10 +613,10 @@ function paymentLabel(delivery: Delivery) {
         <article v-for="delivery in filteredDeliveries" :key="delivery.id" class="p-4 transition hover:bg-brand-50/20 sm:p-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex items-center gap-2.5">
-              <span class="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200"><Truck :size="16" /></span>
+              <span class="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200"><Truck :size="16" /></span>
               <div>
                 <h3 class="text-[12px] font-semibold">{{ deliveryReference(delivery.id) }}</h3>
-                <p class="mt-0.5 text-[10px] capitalize text-ink-900/40">{{ statusLabel(delivery.status) }} · {{ new Date(delivery.created_at).toLocaleString() }}</p>
+                <p class="mt-0.5 text-[10px] capitalize text-ink-900/40">{{ statusLabel(delivery.status) }}, {{ new Date(delivery.created_at).toLocaleString() }}</p>
               </div>
             </div>
             <p v-if="delivery.price_is_estimate && !delivery.delivery_price_minor" class="rounded-full bg-accent-50 px-2.5 py-1 text-[9px] font-semibold text-accent-800">Price to confirm</p>
@@ -632,20 +626,20 @@ function paymentLabel(delivery: Delivery) {
             <div class="flex gap-2">
               <ArrowUpRight :size="14" class="mt-0.5 shrink-0 text-brand-600" />
               <div class="min-w-0">
-                <p class="font-medium">{{ delivery.sender_name }} · {{ delivery.sender_phone }}</p>
+                <p class="font-medium">{{ delivery.sender_name }}, {{ delivery.sender_phone }}</p>
                 <p class="mt-0.5 break-words text-ink-900/45">{{ delivery.pickup_address }}</p>
               </div>
             </div>
             <div class="flex gap-2">
               <ArrowDownLeft :size="14" class="mt-0.5 shrink-0 text-red-600" />
               <div class="min-w-0">
-                <p class="font-medium">{{ delivery.receiver_name }} · {{ delivery.receiver_phone }}</p>
+                <p class="font-medium">{{ delivery.receiver_name }}, {{ delivery.receiver_phone }}</p>
                 <p class="mt-0.5 break-words text-ink-900/45">{{ delivery.dropoff_address }}</p>
               </div>
             </div>
           </div>
           <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-ink-900/8 pt-3 text-[10.5px] text-ink-900/50">
-            <span class="capitalize">{{ delivery.package_category || delivery.item_description }}<template v-if="delivery.weight_kg"> · {{ delivery.weight_kg }} kg</template><template v-if="delivery.distance_km"> · {{ delivery.distance_km }} km</template></span>
+            <span class="capitalize">{{ delivery.package_category || delivery.item_description }}<template v-if="delivery.weight_kg">, {{ delivery.weight_kg }} kg</template><template v-if="delivery.distance_km">, {{ delivery.distance_km }} km</template></span>
             <span v-if="delivery.delivery_speed" class="rounded-full bg-brand-50 px-2 py-0.5 font-semibold capitalize text-brand-700">{{ delivery.delivery_speed.replace('_', ' ') }}</span>
             <span v-if="delivery.booking_source === 'booking_page'" class="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700">Online request</span>
             <span class="inline-flex flex-wrap items-center gap-1.5">
@@ -714,7 +708,7 @@ function paymentLabel(delivery: Delivery) {
           <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-ink-900/8 pt-3">
             <select :value="delivery.assigned_driver_id || ''" :disabled="!can('shipments.update')" class="rounded-lg border border-ink-900/10 bg-white px-2.5 py-2 text-[10.5px]" @change="reassignDriver(delivery, ($event.target as HTMLSelectElement).value)">
               <option value="">Remove driver</option>
-              <option v-for="driver in availableDrivers" :key="driver.id" :value="driver.id">{{ driver.full_name }} · {{ driver.vehicle_plate }}</option>
+              <option v-for="driver in availableDrivers" :key="driver.id" :value="driver.id">{{ driver.full_name }}, {{ driver.vehicle_plate }}</option>
             </select>
             <select :value="delivery.status" :disabled="!can('shipments.update')" class="rounded-lg border border-ink-900/10 bg-white px-2.5 py-2 text-[10.5px]" @change="updateDeliveryStatus(delivery, ($event.target as HTMLSelectElement).value as Delivery['status'])">
               <option value="created">Created</option><option value="assigned">Assigned</option><option value="picked_up">Picked up</option><option value="in_transit">In transit</option><option value="out_for_delivery">Out for delivery</option><option value="delivery_failed">Delivery failed</option><option value="returned">Returned</option><option value="cancelled">Cancelled</option>
@@ -756,7 +750,7 @@ function paymentLabel(delivery: Delivery) {
             <p class="text-[10.5px] font-semibold text-emerald-800">Verify delivery with receiver code</p>
             <p class="mt-0.5 text-[10px] text-emerald-700/70">The receiver has a six-digit code. Enter it here to complete the delivery and release your earnings.</p>
             <div class="mt-2 flex flex-wrap gap-2">
-              <input v-model="verifyCode" maxlength="6" inputmode="numeric" placeholder="000000" class="w-28 rounded-lg border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[12px] tracking-[0.2em]" />
+              <input v-model="verifyCode" maxlength="6" inputmode="numeric" placeholder="000000" class="w-28 rounded-lg border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[12px]" />
               <button type="button" :disabled="verifyBusyId === delivery.id" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" @click="verifyDelivery(delivery)">
                 <Loader2 v-if="verifyBusyId === delivery.id" :size="12" class="animate-spin" />
                 Verify & complete
@@ -765,7 +759,7 @@ function paymentLabel(delivery: Delivery) {
           </div>
           <div v-if="detailOpenId===delivery.id" class="mt-3 rounded-xl border border-ink-900/8 bg-canvas p-3">
             <p class="text-[10.5px] font-semibold">Journey timeline</p>
-            <div v-if="timeline.length" class="mt-2 space-y-2"><div v-for="event in timeline" :key="event.created_at" class="flex gap-2 text-[10.5px]"><span class="mt-1 size-1.5 shrink-0 rounded-full bg-brand-500"/><div><p class="font-medium capitalize">{{ statusLabel(event.status as Delivery['status']) }}</p><p class="text-ink-900/40">{{ event.note || 'Status updated' }} · {{ new Date(event.created_at).toLocaleString() }}</p></div></div></div>
+            <div v-if="timeline.length" class="mt-2 space-y-2"><div v-for="event in timeline" :key="event.created_at" class="flex gap-2 text-[10.5px]"><span class="mt-1 size-1.5 shrink-0 rounded-full bg-brand-500"/><div><p class="font-medium capitalize">{{ statusLabel(event.status as Delivery['status']) }}</p><p class="text-ink-900/40">{{ event.note || 'Status updated' }}, {{ new Date(event.created_at).toLocaleString() }}</p></div></div></div>
             <p v-else class="mt-2 text-[10.5px] text-ink-900/40">No timeline events yet.</p>
           </div>
         </article>
@@ -781,14 +775,14 @@ function paymentLabel(delivery: Delivery) {
       @click.self="closeForm"
     >
       <form
-        class="delivery-modal max-h-full w-full max-w-6xl overflow-y-auto rounded-2xl border shadow-2xl"
+        class="delivery-modal max-h-full w-full max-w-6xl overflow-y-auto rounded-xl border shadow-2xl"
         @submit.prevent="createDelivery"
       >
         <header class="delivery-modal-heading sticky top-0 z-10 flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div class="flex items-start gap-3">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200"><Truck :size="18" /></span>
             <div>
-              <p class="text-[9.5px] font-semibold tracking-[0.16em] text-brand-700 uppercase dark:text-brand-200">NEW DELIVERY</p>
+              <p class="text-[9.5px] font-semibold text-brand-700 dark:text-brand-200">NEW DELIVERY</p>
               <h2 id="create-delivery-title" class="mt-1 text-[15px] font-semibold">Let’s set up this delivery</h2>
               <p class="mt-1 text-[11px] text-ink-900/50">Add the route, people and payment. Your receipt updates as you go.</p>
             </div>
@@ -893,7 +887,7 @@ function paymentLabel(delivery: Delivery) {
                 <select v-model="form.assigned_driver_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-[12px] focus:border-brand-500">
                   <option value="">Leave unassigned</option>
                   <option v-for="driver in availableDrivers" :key="driver.id" :value="driver.id">
-                    {{ driver.full_name }} · {{ driver.vehicle_plate }}
+                    {{ driver.full_name }}, {{ driver.vehicle_plate }}
                   </option>
                 </select>
                 <span v-if="availableDrivers.length === 0" class="mt-1.5 block text-[10px] text-ink-900/40">Add an active driver to assign this delivery.</span>
@@ -909,30 +903,30 @@ function paymentLabel(delivery: Delivery) {
               <div class="flex items-center justify-between border-b border-dashed border-ink-900/15 pb-3">
                 <div>
                   <h3 class="text-[12px] font-semibold">Delivery receipt</h3>
-                  <p class="mt-0.5 text-[9.5px] text-ink-900/40">Live preview · {{ currency }}</p>
+                  <p class="mt-0.5 text-[9.5px] text-ink-900/40">Live preview in {{ currency }}</p>
                 </div>
                 <MapPin :size="16" class="text-brand-600" />
               </div>
               <div class="space-y-3 py-3 text-[10.5px]">
                 <div>
-                  <p class="text-[9px] font-semibold tracking-wide text-ink-900/35 uppercase">From</p>
+                  <p class="text-[9px] font-semibold text-ink-900/35">From</p>
                   <p class="mt-0.5 font-medium">{{ form.sender_name || 'Sender name' }} <span class="font-normal text-ink-900/45">{{ form.sender_phone }}</span></p>
                   <p class="mt-0.5 break-words text-ink-900/50">{{ form.pickup_address || 'Pickup address' }}</p>
                 </div>
                 <div>
-                  <p class="text-[9px] font-semibold tracking-wide text-ink-900/35 uppercase">To</p>
+                  <p class="text-[9px] font-semibold text-ink-900/35">To</p>
                   <p class="mt-0.5 font-medium">{{ form.receiver_name || 'Receiver name' }} <span class="font-normal text-ink-900/45">{{ form.receiver_phone }}</span></p>
                   <p class="mt-0.5 break-words text-ink-900/50">{{ form.dropoff_address || 'Drop-off address' }}</p>
                 </div>
                 <div class="border-t border-dashed border-ink-900/15 pt-3">
                   <p class="text-ink-900/45">{{ form.item_description || 'Item description' }}</p>
                   <div class="mt-2 flex justify-between gap-3"><span class="text-ink-900/45">Declared value</span><span class="font-medium">{{ formatMoney(formDeclaredValueMinor) }}</span></div>
-                  <div class="mt-1 flex justify-between gap-3"><span class="text-ink-900/45">Delivery fee · {{ form.payer }}</span><span class="font-semibold">{{ formatMoney(formPriceMinor) }}</span></div>
-                  <div class="mt-1 flex justify-between gap-3"><span class="text-ink-900/45">Payment</span><span class="font-medium">{{ form.is_paid ? `Paid · ${form.payment_method || 'method needed'}` : 'Unpaid' }}</span></div>
+                  <div class="mt-1 flex justify-between gap-3"><span class="text-ink-900/45">Delivery fee, paid by {{ form.payer }}</span><span class="font-semibold">{{ formatMoney(formPriceMinor) }}</span></div>
+                  <div class="mt-1 flex justify-between gap-3"><span class="text-ink-900/45">Payment</span><span class="font-medium">{{ form.is_paid ? `Paid with ${form.payment_method || 'method needed'}` : 'Unpaid' }}</span></div>
                   <div class="mt-1 flex justify-between gap-3"><span class="text-ink-900/45">Driver</span><span class="font-medium">{{ availableDrivers.find((driver) => driver.id === form.assigned_driver_id)?.full_name || 'Unassigned' }}</span></div>
                 </div>
               </div>
-              <p class="border-t border-dashed border-ink-900/15 pt-3 text-center text-[9px] text-ink-900/35">Delivery record · {{ currency }}</p>
+              <p class="border-t border-dashed border-ink-900/15 pt-3 text-center text-[9px] text-ink-900/35">Delivery record in {{ currency }}</p>
             </section>
           </aside>
         </div>

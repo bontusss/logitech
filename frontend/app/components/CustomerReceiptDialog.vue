@@ -47,9 +47,9 @@ function receiptHtml(booking: CustomerBooking) {
     ['Booked', formatDate(booking.created_at)],
     ['Pickup', booking.pickup_address],
     ['Delivery', booking.dropoff_address],
-    ['Sender', `${booking.sender_name} · ${booking.sender_phone}`],
-    ['Receiver', `${booking.receiver_name} · ${booking.receiver_phone}`],
-    ['Package', `${booking.item_description} · ${booking.weight_kg} kg`],
+    ['Sender', `${booking.sender_name}, ${booking.sender_phone}`],
+    ['Receiver', `${booking.receiver_name}, ${booking.receiver_phone}`],
+    ['Package', `${booking.item_description}, ${booking.weight_kg} kg`],
     ['Payment', paymentLabel(booking)],
     ...(booking.is_paid && booking.paid_at
       ? [['Paid on', formatDate(booking.paid_at)] as [string, string]]
@@ -58,22 +58,22 @@ function receiptHtml(booking: CustomerBooking) {
   return `<!doctype html>
 <html><head><meta charset="utf-8"><title>Receipt ${escapeHtml(booking.tracking_code || booking.id)}</title>
 <style>
-  body{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#0f172a;margin:0;padding:40px;background:#f8fafc}
-  .sheet{max-width:680px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px}
-  .brand{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#0e7490;font-weight:700}
+  body{font-family:ui-sans-serif,system-ui,sans-serif;color:#0b1f44;margin:0;padding:40px;background:#f5f7fa}
+  .sheet{max-width:680px;margin:0 auto;background:#fff;border:1px solid #dbe4f1;border-radius:18px;padding:32px}
+  .brand{font-size:13px;color:#0b1f44;font-weight:700}
   h1{font-size:24px;margin:8px 0 4px;letter-spacing:-.03em}
-  .muted{color:#64748b;font-size:12px}
+  .muted{color:#526078;font-size:12px}
   table{width:100%;border-collapse:collapse;margin-top:24px}
-  td{padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:12px;vertical-align:top}
-  td:first-child{color:#64748b;width:160px}
-  .total{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:16px;border-top:2px solid #0f172a}
+  td{padding:10px 0;border-bottom:1px solid #dbe4f1;font-size:12px;vertical-align:top}
+  td:first-child{color:#526078;width:160px}
+  .total{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:16px;border-top:2px solid #0b1f44}
   .total strong{font-size:22px}
   @media print{body{background:#fff;padding:0}.sheet{border:0}}
 </style></head>
 <body><div class="sheet">
-  <p class="brand">BOL · Based on Logistics</p>
+  <p class="brand">BOL, Based on Logistics</p>
   <h1>Booking receipt</h1>
-  <p class="muted">${escapeHtml(booking.provider_name)} · ${escapeHtml(paymentLabel(booking))}</p>
+  <p class="muted">${escapeHtml(booking.provider_name)}, ${escapeHtml(paymentLabel(booking))}</p>
   <table>${rows.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join('')}</table>
   <div class="total"><span>Delivery fee</span><strong>${escapeHtml(amount.value)}</strong></div>
   <p class="muted" style="margin-top:24px">This receipt was generated from your BOL customer dashboard. Final provider pricing may be confirmed on dispatch.</p>
@@ -112,7 +112,7 @@ function downloadReceipt() {
       aria-label="Booking receipt"
       @click.self="emit('close')"
     >
-      <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-ink-900/10 bg-surface shadow-2xl">
+      <div class="w-full max-w-lg overflow-hidden rounded-xl border border-ink-900/10 bg-surface shadow-2xl">
         <div class="flex items-center justify-between gap-3 border-b border-ink-900/8 px-5 py-4">
           <div class="flex items-center gap-2.5">
             <span class="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
@@ -132,7 +132,7 @@ function downloadReceipt() {
           <div class="rounded-xl border border-ink-900/8 bg-canvas/60 p-4">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">Amount</p>
+                <p class="text-[9.5px] font-semibold text-ink-900/40">Amount</p>
                 <p class="mt-1 text-[24px] font-semibold tracking-[-0.04em] tabular-nums">{{ amount }}</p>
               </div>
               <span
@@ -163,11 +163,11 @@ function downloadReceipt() {
               </div>
               <div>
                 <dt class="text-ink-900/40">Sender</dt>
-                <dd class="mt-0.5 font-medium">{{ booking.sender_name }} · {{ booking.sender_phone }}</dd>
+                <dd class="mt-0.5 font-medium">{{ booking.sender_name }}, {{ booking.sender_phone }}</dd>
               </div>
               <div>
                 <dt class="text-ink-900/40">Receiver</dt>
-                <dd class="mt-0.5 font-medium">{{ booking.receiver_name }} · {{ booking.receiver_phone }}</dd>
+                <dd class="mt-0.5 font-medium">{{ booking.receiver_name }}, {{ booking.receiver_phone }}</dd>
               </div>
             </dl>
           </div>

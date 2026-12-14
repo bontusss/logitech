@@ -264,24 +264,23 @@ const prohibitedItems = [
         money is held with our payment partner, not by the provider.
       </p>
       <p>
-        If you pay a provider directly (cash, POS or bank transfer), that payment is between you and
-        the provider. The provider can record it against the shipment so both of you have the record.
-        Always pay on BOL or as the booking shows. Never pay a rider or any person who asks for money
-        outside BOL.
+        Pay for a booking on BOL. Cash on delivery is not accepted, and a booking is confirmed only
+        once it is paid on BOL. Never pay a rider, a driver or any person who asks for money outside
+        BOL. If a provider asks for a payment outside BOL, report it to BOL support.
       </p>
 
       <h3>9.2 Refunds</h3>
       <p>
         Refund requests are reviewed case by case and are not automatic. If you believe you were
         charged in error, contact
-        <a href="mailto:hello@basedonlogistics.com">hello@basedonlogistics.com</a> with your account
+        <a href="mailto:support@bolapp.ng">support@bolapp.ng</a> with your account
         and payment details. Nothing in these terms limits a refund or remedy you are entitled to
         under Nigerian law.
       </p>
     </section>
 
     <section id="founding-partners" class="scroll-mt-24">
-      <h2>9A. Founding partners</h2>
+      <h2>10. Founding partners</h2>
       <p>
         The first 20 logistics businesses approved on BOL in Abia State become founding partners.
         Other states may get their own founding partner offer later; it will be listed here.
@@ -308,7 +307,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>10. Delivery, risk and claims</h2>
+      <h2>11. Delivery, risk and claims</h2>
       <p>
         The provider is responsible for the parcel from collection until delivery, subject to its own
         service terms and applicable law. Risk in the parcel passes as agreed between the shipper and
@@ -327,7 +326,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>11. Reviews and user content</h2>
+      <h2>12. Reviews and user content</h2>
       <p>
         Reviews must reflect a genuine experience with the provider. Do not post content that is
         false, defamatory, discriminatory, obscene or unlawful, or that contains another person’s
@@ -338,7 +337,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>12. Intellectual property</h2>
+      <h2>13. Intellectual property</h2>
       <p>
         BOL owns the platform, its software, design and brand. Providers retain ownership of their
         own company name, logo, images and content, and grant BOL a licence to host and display them
@@ -348,7 +347,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>13. Third-party services</h2>
+      <h2>14. Third-party services</h2>
       <p>
         BOL uses third-party services for hosting, storage, email, messaging, mapping, bot
         protection, sign-in and payments. These services may have their own terms and privacy
@@ -359,7 +358,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>14. Availability and disclaimers</h2>
+      <h2>15. Availability and disclaimers</h2>
       <p>
         We work to keep BOL available and accurate, but the platform is provided on an “as available”
         basis. Coverage, prices, estimates and provider availability change. We do not warrant that
@@ -370,7 +369,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>15. Limitation of liability</h2>
+      <h2>16. Limitation of liability</h2>
       <p>
         To the maximum extent permitted by law, BOL is not liable for indirect or consequential loss,
         loss of profit, loss of business or loss arising from a provider’s carriage, pricing, delay,
@@ -386,7 +385,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>16. Indemnity</h2>
+      <h2>17. Indemnity</h2>
       <p>
         You agree to indemnify BOL against claims, losses and reasonable costs arising from your
         breach of these terms, your unlawful use of the platform, content you upload, or a shipment
@@ -396,7 +395,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>17. Suspension and termination</h2>
+      <h2>18. Suspension and termination</h2>
       <p>
         You may stop using BOL at any time. We may suspend or terminate access if you breach these
         terms, if required by law, or to protect users, providers or the platform. Where reasonable,
@@ -407,7 +406,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>18. Changes to these terms</h2>
+      <h2>19. Changes to these terms</h2>
       <p>
         We may update these terms to reflect changes to the product, the law or our operations. The
         “last updated” date will change, and material changes will be communicated through the
@@ -417,7 +416,7 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>19. Governing law and disputes</h2>
+      <h2>20. Governing law and disputes</h2>
       <p>
         These terms are governed by the laws of the Federal Republic of Nigeria. Before starting
         formal proceedings, you agree to contact us and attempt to resolve the dispute in good faith.
@@ -427,10 +426,10 @@ const prohibitedItems = [
     </section>
 
     <section>
-      <h2>20. Contact</h2>
+      <h2>21. Contact</h2>
       <p>
         Questions about these terms can be sent to
-        <a href="mailto:hello@basedonlogistics.com">hello@basedonlogistics.com</a> . Include your account email and, where relevant, the
+        <a href="mailto:support@bolapp.ng">support@bolapp.ng</a>. Include your account email and, where relevant, the
         tracking code so we can find the right record.
       </p>
     </section>

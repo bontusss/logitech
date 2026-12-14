@@ -69,7 +69,7 @@ onMounted(load)
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Personal</p>
+        <p class="text-[10.5px] font-semibold text-brand-600">Personal</p>
         <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Favourite providers</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Keep the providers you trust close so your next shipment is quicker to arrange.
@@ -89,7 +89,7 @@ onMounted(load)
     </div>
 
     <div v-else-if="!providers.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
         <Star :size="20" />
       </span>
       <h2 class="mt-3 text-[13.5px] font-semibold">No favourite providers yet</h2>
@@ -102,7 +102,7 @@ onMounted(load)
     <ul v-else class="mt-4 grid gap-2.5 sm:grid-cols-2">
       <li v-for="provider in providers" :key="provider.id" class="flex flex-col rounded-xl border border-ink-900/10 bg-surface p-4">
         <div class="flex items-start gap-3">
-          <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-gradient-to-br from-slate-50 to-white text-[13px] font-bold text-brand-700 dark:border-white/10 dark:from-white/10 dark:to-transparent">
+          <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/8 bg-slate-50 text-[13px] font-bold text-brand-700 dark:border-white/10">
             <img v-if="provider.logo_url" :src="provider.logo_url" :alt="`${provider.name} logo`" class="size-full object-cover" />
             <span v-else>{{ provider.name.charAt(0).toUpperCase() }}</span>
           </span>

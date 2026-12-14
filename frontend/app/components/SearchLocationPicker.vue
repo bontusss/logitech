@@ -147,7 +147,7 @@ function setPlace(value: BookingLocation | null) {
 </script>
 
 <template>
-  <div class="rounded-2xl border border-ink-900/10 bg-canvas/50 p-3" style="--booking-primary: #ff7a00; --booking-primary-soft: rgba(255, 122, 0, 0.12)">
+  <div class="rounded-xl border border-ink-900/10 bg-canvas/50 p-3" style="--booking-primary: #ff7a00; --booking-primary-soft: rgba(255, 122, 0, 0.12)">
     <p class="mb-2.5 text-[11.5px] font-semibold text-ink-900">{{ label }}</p>
 
     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -201,7 +201,7 @@ function setPlace(value: BookingLocation | null) {
 
     <div v-if="showPin" class="mt-2.5">
       <BookingLocationField
-        :label="`${label} — exact map pin`"
+        :label="`${label}: exact map pin`"
         :model-value="place"
         @update:model-value="setPlace"
       />

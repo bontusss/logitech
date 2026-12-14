@@ -8,7 +8,6 @@ import {
   Power,
   Search,
   SlidersHorizontal,
-  Sparkles,
 } from 'lucide-vue-next'
 import type { Branch, BranchInput, StaffMember } from '~/types/auth'
 
@@ -103,15 +102,10 @@ async function toggleBranch(branch: Branch) {
 
 <template>
   <div class="dash-page">
-    <header class="dash-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Sparkles :size="12" /> YOUR FOOTPRINT
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Branches</h1>
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Branches</h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
             Manage locations, assign managers and control which branches each staff member can
             access. Branches are deactivated, never deleted, so records stay intact.
@@ -138,14 +132,14 @@ async function toggleBranch(branch: Branch) {
     <section class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Branch summary">
       <article class="dash-stat dash-stat--brand rounded-xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Total branches</p>
+          <p class="text-[10px] font-semibold text-ink-900/50">Total branches</p>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-brand-700 dark:bg-white/10 dark:text-brand-200"><Building2 :size="12" /></span>
         </div>
         <p class="mt-2 text-[22px] leading-none font-semibold tracking-tight">{{ branches.length }}</p>
       </article>
       <article class="dash-stat dash-stat--success rounded-xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Active</p>
+          <p class="text-[10px] font-semibold text-ink-900/50">Active</p>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-success-700 dark:bg-white/10 dark:text-success-200"><CheckCircle2 :size="12" /></span>
         </div>
         <p class="mt-2 text-[22px] leading-none font-semibold tracking-tight">
@@ -155,7 +149,7 @@ async function toggleBranch(branch: Branch) {
       </article>
       <article class="dash-stat dash-stat--accent rounded-xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Inactive</p>
+          <p class="text-[10px] font-semibold text-ink-900/50">Inactive</p>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-accent-700 dark:bg-white/10 dark:text-accent-200"><Power :size="12" /></span>
         </div>
         <p class="mt-2 text-[22px] leading-none font-semibold tracking-tight">
@@ -195,7 +189,7 @@ async function toggleBranch(branch: Branch) {
       <span class="text-[10.5px] text-ink-900/40">{{ filtered.length }} shown</span>
     </div>
 
-    <div v-if="loading && !branches.length" class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[12.5px] text-ink-900/45">
+    <div v-if="loading && !branches.length" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
       <Loader2 :size="15" class="animate-spin" /> Loading branches…
     </div>
 

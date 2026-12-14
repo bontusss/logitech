@@ -107,7 +107,7 @@ function clear() {
             <X :size="12" /> Remove
           </button>
         </div>
-        <span class="text-[10px] text-ink-900/35">{{ hint || `${limit.label} · optional` }}</span>
+        <span class="text-[10px] text-ink-900/35">{{ hint || `${limit.label}, optional` }}</span>
       </div>
     </div>
     <p v-if="error" role="alert" class="mt-1.5 text-[11px] text-red-700">{{ error }}</p>

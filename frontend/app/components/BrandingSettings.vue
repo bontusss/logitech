@@ -95,7 +95,7 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
 
 <template>
   <div class="space-y-5">
-    <form class="dash-panel rounded-2xl border p-5 sm:p-6" @submit.prevent="save">
+    <form class="dash-panel rounded-xl border p-5 sm:p-6" @submit.prevent="save">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex items-start gap-3">
           <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700 dark:bg-red-400/15 dark:text-red-200">
@@ -132,14 +132,14 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
               <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Primary colour</span>
               <div class="flex items-center gap-2">
                 <input v-model="form.primary_color" type="color" :disabled="!canManage" class="size-9 cursor-pointer rounded border border-slate-300 bg-white p-1 disabled:opacity-50" />
-                <input v-model="form.primary_color" :disabled="!canManage" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-[11.5px] uppercase focus:border-brand-500 disabled:bg-slate-50" />
+                <input v-model="form.primary_color" :disabled="!canManage" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-[11.5px] focus:border-brand-500 disabled:bg-slate-50" />
               </div>
             </label>
             <label class="block">
               <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Secondary colour</span>
               <div class="flex items-center gap-2">
                 <input v-model="form.secondary_color" type="color" :disabled="!canManage" class="size-9 cursor-pointer rounded border border-slate-300 bg-white p-1 disabled:opacity-50" />
-                <input v-model="form.secondary_color" :disabled="!canManage" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-[11.5px] uppercase focus:border-brand-500 disabled:bg-slate-50" />
+                <input v-model="form.secondary_color" :disabled="!canManage" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-[11.5px] focus:border-brand-500 disabled:bg-slate-50" />
               </div>
             </label>
           </div>
@@ -173,7 +173,7 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
               v-model="form.logo_url"
               kind="logo"
               label="Logo"
-              hint="PNG, JPG or WebP up to 5 MB · optional"
+              hint="PNG, JPG or WebP up to 5 MB, optional"
               preview-class="size-12 rounded-lg object-cover"
               @uploaded="onUpload"
             />
@@ -181,7 +181,7 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
               v-model="form.cover_image_url"
               kind="banner"
               label="Banner"
-              hint="Wide image for the public page header · up to 8 MB · optional"
+              hint="Wide image for the public page header, up to 8 MB, optional"
               preview-class="h-12 w-24 rounded-lg object-cover"
               @uploaded="onUpload"
             />
@@ -189,7 +189,7 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
               v-model="form.favicon_url"
               kind="favicon"
               label="Favicon"
-              hint="Square icon for the browser tab · up to 1 MB · optional"
+              hint="Square icon for the browser tab, up to 1 MB, optional"
               preview-class="size-10 rounded-lg object-cover"
               @uploaded="onUpload"
             />
@@ -202,7 +202,7 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
       </p>
 
       <div v-if="canManage" class="mt-5 flex justify-end">
-        <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
+        <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
           <Loader2 v-if="saving" :size="14" class="animate-spin" />
           <Save v-else :size="14" />
           Save branding

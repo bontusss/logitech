@@ -396,13 +396,10 @@ onMounted(loadBusinesses)
 
 <template>
   <div class="dash-page">
-    <section class="dash-hero relative isolate overflow-hidden rounded-3xl border p-5 sm:p-6">
+    <section class="dash-hero relative isolate overflow-hidden rounded-xl border p-5 sm:p-6">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.18em] uppercase">
-            <ShieldCheck :size="13" /> Platform administration
-          </p>
-          <h1 class="mt-3 text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-semibold tracking-[-0.035em]">
+          <h1 class="text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-semibold tracking-[-0.035em]">
             Business management
           </h1>
           <p class="mt-1.5 max-w-[560px] text-[13px] leading-relaxed text-ink-900/55">
@@ -420,11 +417,10 @@ onMounted(loadBusinesses)
           Refresh
         </button>
       </div>
-      <div aria-hidden="true" class="pointer-events-none absolute -top-20 right-[-3rem] -z-10 size-48 rounded-full bg-white/40 blur-3xl dark:bg-white/5" />
     </section>
 
     <form
-      class="dash-panel mt-4 flex flex-wrap items-center gap-2 rounded-2xl border p-2.5"
+      class="dash-panel mt-4 flex flex-wrap items-center gap-2 rounded-xl border p-2.5"
       @submit.prevent="applyFilters"
     >
       <div class="relative min-w-[220px] flex-1">
@@ -477,7 +473,7 @@ onMounted(loadBusinesses)
     </p>
 
     <div class="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)]">
-      <section class="dash-panel overflow-hidden rounded-2xl border">
+      <section class="dash-panel overflow-hidden rounded-xl border">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-900/8 px-4 py-3.5 dark:border-white/10">
           <div class="flex items-center gap-2.5">
             <span class="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
@@ -507,7 +503,7 @@ onMounted(loadBusinesses)
 
         <div v-else class="overflow-x-auto">
           <table class="w-full min-w-[680px] text-left">
-            <thead class="bg-canvas/70 text-[10px] tracking-[0.06em] text-ink-900/40 uppercase dark:bg-white/5">
+            <thead class="bg-canvas/70 text-[10px] text-ink-900/40 dark:bg-white/5">
               <tr>
                 <th class="px-4 py-2.5 font-medium">Business</th>
                 <th class="px-3 py-2.5 font-medium">Owner</th>
@@ -567,11 +563,11 @@ onMounted(loadBusinesses)
       </section>
 
       <aside class="lg:sticky lg:top-20">
-        <section v-if="loadingDetail" class="dash-panel flex items-center gap-2 rounded-2xl border px-4 py-12 text-[12.5px] text-ink-900/40">
+        <section v-if="loadingDetail" class="dash-panel flex items-center gap-2 rounded-xl border px-4 py-12 text-[12.5px] text-ink-900/40">
           <Loader2 :size="16" class="animate-spin" /> Loading business record…
         </section>
 
-        <section v-else-if="detailError" class="dash-panel rounded-2xl border p-5">
+        <section v-else-if="detailError" class="dash-panel rounded-xl border p-5">
           <p role="alert" class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] text-red-700">
             <CircleAlert :size="14" class="mt-0.5 shrink-0" /> {{ detailError }}
           </p>
@@ -580,7 +576,7 @@ onMounted(loadBusinesses)
           </button>
         </section>
 
-        <section v-else-if="detail && company" class="dash-panel overflow-hidden rounded-2xl border">
+        <section v-else-if="detail && company" class="dash-panel overflow-hidden rounded-xl border">
           <div class="border-b border-ink-900/8 px-4 py-4 dark:border-white/10">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
@@ -591,11 +587,11 @@ onMounted(loadBusinesses)
                   </span>
                 </div>
                 <p class="mt-1 text-[11.5px] text-ink-900/45">
-                  {{ company.business_email }} · {{ locationLabel(company) }}
+                  {{ company.business_email }}, {{ locationLabel(company) }}
                 </p>
                 <p class="mt-0.5 text-[10.5px] text-ink-900/35">
                   Joined {{ formatDate(company.created_at) }}
-                  <span v-if="company.verified_at"> · Verified {{ formatDate(company.verified_at) }}</span>
+                  <span v-if="company.verified_at">, Verified {{ formatDate(company.verified_at) }}</span>
                 </p>
               </div>
               <button
@@ -839,7 +835,7 @@ onMounted(loadBusinesses)
                 <h3 class="text-[12px] font-semibold">Team &amp; owner</h3>
               </div>
               <div class="mt-3 rounded-xl border border-ink-900/10 px-3 py-2.5 dark:border-white/10">
-                <p class="text-[10px] font-semibold tracking-[0.06em] text-ink-900/35 uppercase">Owner account</p>
+                <p class="text-[10px] font-semibold text-ink-900/35">Owner account</p>
                 <p class="mt-1 text-[11.5px] font-semibold">{{ detail.owner.full_name }}</p>
                 <p class="flex items-center gap-1 text-[10.5px] text-ink-900/45">
                   <Mail :size="10" /> {{ detail.owner.email }}
@@ -848,7 +844,7 @@ onMounted(loadBusinesses)
                   <Phone :size="10" /> {{ detail.owner.phone }}
                 </p>
                 <p class="mt-1 text-[10px] text-ink-900/35">
-                  Joined {{ formatDate(detail.owner.created_at) }} · Last login {{ formatDateTime(detail.owner.last_login_at) }}
+                  Joined {{ formatDate(detail.owner.created_at) }}, Last login {{ formatDateTime(detail.owner.last_login_at) }}
                 </p>
               </div>
               <div v-if="detail.members.length" class="mt-2 space-y-1.5">
@@ -863,7 +859,7 @@ onMounted(loadBusinesses)
                       {{ member.title || member.roles.join(', ') || 'Team member' }}
                     </p>
                   </div>
-                  <span class="shrink-0 text-[9px] font-semibold text-ink-900/35 uppercase">{{ member.status }}</span>
+                  <span class="shrink-0 text-[9px] font-semibold text-ink-900/35">{{ member.status }}</span>
                 </div>
               </div>
               <p v-else class="mt-2 text-[10.5px] text-ink-900/40">No additional team members.</p>
@@ -871,8 +867,8 @@ onMounted(loadBusinesses)
           </div>
         </section>
 
-        <section v-else class="dash-panel rounded-2xl border p-6 text-center">
-          <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
+        <section v-else class="dash-panel rounded-xl border p-6 text-center">
+          <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
             <Building2 :size="20" />
           </span>
           <p class="mt-3 text-[13px] font-semibold">Select a business</p>

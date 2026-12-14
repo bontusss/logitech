@@ -41,7 +41,7 @@ const routes = ['Aba to Port Harcourt', 'Aba to Owerri', 'Aba to Lagos']
     </div>
 
     <div v-else class="m-rise rounded-[18px] border border-ink-900/8 bg-surface p-[18px] dark:border-white/10">
-      <div class="text-[13px] font-bold tracking-[0.1em] text-ink-900/55">MOVING GOODS EVERY DAY</div>
+      <div class="text-[13px] font-bold text-ink-900/55">MOVING GOODS EVERY DAY</div>
       <div v-for="(route, index) in routes" :key="route" :style="{ '--d': `${0.05 + index * 0.25}s` }" class="m-slide-in mt-3 flex items-center gap-2.5 text-[15px] font-semibold">
         <ArrowRight :size="16" class="text-accent-500" />
         {{ route }}

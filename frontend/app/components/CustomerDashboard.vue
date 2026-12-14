@@ -246,10 +246,7 @@ function transactionStatus(transaction: CustomerTransaction) {
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">
-          Shipper dashboard
-        </p>
-        <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
+        <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
           Welcome back, {{ firstName }}
         </h1>
         <p class="mt-2 max-w-xl text-[12.5px] leading-relaxed text-ink-900/50">
@@ -321,7 +318,7 @@ function transactionStatus(transaction: CustomerTransaction) {
             </span>
             <div class="flex h-28 w-full items-end rounded-md bg-canvas/80">
               <div
-                class="w-full rounded-md bg-gradient-to-t from-brand-600 to-accent-400 transition-all"
+                class="w-full rounded-md bg-brand-600 transition-[height] duration-300 ease-out"
                 :style="{ height: spendingBarHeight(point.spent_minor) }"
                 :title="`${point.label}: ${formatAmount(point.spent_minor, currency)}`"
               />
@@ -353,7 +350,7 @@ function transactionStatus(transaction: CustomerTransaction) {
           <Loader2 :size="15" class="animate-spin" /> Loading your shipments…
         </div>
         <div v-else-if="!recentShipments.length" class="p-8 text-center">
-          <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+          <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
             <PackageCheck :size="20" />
           </span>
           <h3 class="mt-3 text-[13px] font-semibold">No shipments yet</h3>
@@ -364,7 +361,7 @@ function transactionStatus(transaction: CustomerTransaction) {
         </div>
         <div v-else class="overflow-x-auto">
           <table class="w-full min-w-[560px] text-left text-[11px]">
-            <thead class="text-[9px] tracking-wide text-ink-900/40 uppercase">
+            <thead class="text-[9px] text-ink-900/40">
               <tr>
                 <th class="px-4 py-2.5">Reference</th>
                 <th class="px-4 py-2.5">Provider</th>
@@ -422,8 +419,7 @@ function transactionStatus(transaction: CustomerTransaction) {
         </section>
 
         <section class="rounded-xl border border-accent-200/70 bg-accent-50/60 p-4 dark:border-accent-400/20 dark:bg-accent-400/5">
-          <p class="text-[9.5px] font-semibold tracking-[0.14em] text-accent-700 uppercase dark:text-accent-300">Need a hand?</p>
-          <h2 class="mt-1.5 text-[13px] font-semibold">We can help with a parcel</h2>
+          <h2 class="text-[13px] font-semibold">We can help with a parcel</h2>
           <p class="mt-1 text-[11px] leading-relaxed text-ink-900/55">
             Report a delayed, missing or damaged shipment, or talk to the provider from the shipment details.
           </p>
@@ -473,7 +469,7 @@ function transactionStatus(transaction: CustomerTransaction) {
                   </span>
                 </span>
                 <span class="mt-0.5 block truncate text-[10px] text-ink-900/40">
-                  {{ transaction.booking_reference || transaction.delivery_id.slice(0, 8) }} · {{ formatDate(transaction.occurred_at) }}
+                  {{ transaction.booking_reference || transaction.delivery_id.slice(0, 8) }}, {{ formatDate(transaction.occurred_at) }}
                 </span>
                 <span class="mt-0.5 block truncate font-mono text-[9px] text-ink-900/35">
                   Ref {{ transaction.reference }}

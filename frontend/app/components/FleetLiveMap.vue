@@ -143,7 +143,7 @@ function buildPopup(driver: LiveDriver) {
   name.style.cssText = 'margin:0;font-size:12px;font-weight:600;color:#0B1F44'
 
   const meta = document.createElement('p')
-  meta.textContent = `${driver.vehicle_plate} · ${driver.dropoff_address}`
+  meta.textContent = `${driver.vehicle_plate}, ${driver.dropoff_address}`
   meta.style.cssText = 'margin:3px 0 0;font-size:10.5px;line-height:1.45;color:rgba(11,31,68,0.6);max-width:190px'
 
   wrapper.append(name, meta)
@@ -182,15 +182,12 @@ function fitToDrivers() {
       class="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-center gap-2 rounded-lg border border-ink-900/8 bg-surface/95 px-3 py-2 text-center shadow-sm backdrop-blur"
     >
       <span class="size-1.5 rounded-full bg-ink-900/20" />
-      <p class="text-[10.5px] font-medium text-ink-900/55">No live GPS yet — drivers appear here when they start sharing.</p>
+      <p class="text-[10.5px] font-medium text-ink-900/55">No live GPS yet. Drivers appear here when they start sharing.</p>
     </div>
 
-    <span class="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-2 py-1 text-[9px] font-semibold tracking-wide text-ink-900/55 shadow-sm backdrop-blur">
-      <span class="relative flex size-1.5">
-        <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-500 opacity-60" />
-        <span class="relative inline-flex size-1.5 rounded-full bg-accent-500" />
-      </span>
-      LIVE FLEET
+    <span class="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-surface/95 px-2 py-1 text-[9px] font-semibold text-ink-900/55 shadow-sm backdrop-blur">
+      <span class="size-1.5 rounded-full bg-accent-500" />
+      Live fleet
     </span>
   </div>
 </template>

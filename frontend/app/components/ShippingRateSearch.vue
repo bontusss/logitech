@@ -493,7 +493,7 @@ function submitSearch() {
         <select :class="fieldClass" @change="useSavedAddress($event, 'origin')">
           <option value="">Choose a saved address…</option>
           <option v-for="address in savedPickupAddresses" :key="address.id" :value="address.id">
-            {{ address.label }} — {{ address.street_address }}, {{ address.city }}
+            {{ address.label }}: {{ address.street_address }}, {{ address.city }}
           </option>
         </select>
       </label>
@@ -527,7 +527,7 @@ function submitSearch() {
         >
           <option value="">Choose a saved address…</option>
           <option v-for="address in savedDeliveryAddresses" :key="address.id" :value="address.id">
-            {{ address.label }} — {{ address.street_address }}, {{ address.city }}
+            {{ address.label }}: {{ address.street_address }}, {{ address.city }}
           </option>
         </select>
       </label>

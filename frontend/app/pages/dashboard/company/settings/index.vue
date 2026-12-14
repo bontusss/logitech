@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import * as QRCode from 'qrcode'
-import { CircleAlert, Clock3, Coins, KeyRound, Loader2, Save, Scale, Settings as SettingsIcon, ShieldCheck, Sparkles } from 'lucide-vue-next'
+import { CircleAlert, Clock3, Coins, KeyRound, Loader2, Save, Scale, Settings as SettingsIcon, ShieldCheck } from 'lucide-vue-next'
 import type { CompanySettings, TwoFactorStatus } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
@@ -184,15 +184,10 @@ async function save() {
 
 <template>
   <div class="dash-page">
-    <header class="dash-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Sparkles :size="12" /> WORKSPACE DEFAULTS
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Settings</h1>
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Settings</h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
             Workspace defaults used by rates, bookings and operations. These settings apply across
             all branches.
@@ -202,7 +197,7 @@ async function save() {
       </div>
     </header>
 
-    <div v-if="loading && !detail" class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[13px] text-ink-900/50">
+    <div v-if="loading && !detail" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[13px] text-ink-900/50">
       <Loader2 :size="16" class="animate-spin" /> Loading settings…
     </div>
 
@@ -214,7 +209,7 @@ async function save() {
       <section class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Current defaults">
         <article class="dash-stat dash-stat--brand rounded-xl border p-4">
           <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Currency</p>
+            <p class="text-[10px] font-semibold text-ink-900/50">Currency</p>
             <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-brand-700 dark:bg-white/10 dark:text-brand-200"><Coins :size="12" /></span>
           </div>
           <p class="mt-2 text-[18px] leading-none font-semibold tracking-tight">{{ detail.settings.currency }}</p>
@@ -222,7 +217,7 @@ async function save() {
         </article>
         <article class="dash-stat dash-stat--brand rounded-xl border p-4">
           <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Timezone</p>
+            <p class="text-[10px] font-semibold text-ink-900/50">Timezone</p>
             <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-brand-700 dark:bg-white/10 dark:text-brand-200"><Clock3 :size="12" /></span>
           </div>
           <p class="mt-2 truncate text-[18px] leading-none font-semibold tracking-tight">{{ detail.settings.timezone }}</p>
@@ -230,15 +225,15 @@ async function save() {
         </article>
         <article class="dash-stat dash-stat--success rounded-xl border p-4">
           <div class="flex items-center justify-between gap-2">
-            <p class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">Weight unit</p>
+            <p class="text-[10px] font-semibold text-ink-900/50">Weight unit</p>
             <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-success-700 dark:bg-white/10 dark:text-success-200"><Scale :size="12" /></span>
           </div>
-          <p class="mt-2 text-[18px] leading-none font-semibold tracking-tight uppercase">{{ detail.settings.weight_unit }}</p>
+          <p class="mt-2 text-[18px] leading-none font-semibold tracking-tight">{{ detail.settings.weight_unit }}</p>
           <p class="mt-1 text-[10px] text-ink-900/45">Parcel measurements</p>
         </article>
       </section>
 
-      <form class="dash-panel mt-4 max-w-2xl rounded-2xl border p-5 sm:p-6" @submit.prevent="save">
+      <form class="dash-panel mt-4 max-w-2xl rounded-xl border p-5 sm:p-6" @submit.prevent="save">
       <div class="flex items-start gap-3">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
           <SettingsIcon :size="16" />
@@ -260,7 +255,7 @@ async function save() {
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Currency</span>
-          <input v-model="form.currency" maxlength="3" :disabled="!can('company.settings.manage')" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm uppercase focus:border-brand-500 disabled:bg-slate-50" />
+          <input v-model="form.currency" maxlength="3" :disabled="!can('company.settings.manage')" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500 disabled:bg-slate-50" />
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Weight unit</span>
@@ -293,7 +288,7 @@ async function save() {
       </p>
 
       <div v-if="can('company.settings.manage')" class="mt-5 flex justify-end">
-        <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
+        <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
           <Loader2 v-if="saving" :size="14" class="animate-spin" />
           <Save v-else :size="14" />
           Save settings
@@ -301,7 +296,7 @@ async function save() {
       </div>
       </form>
 
-      <section class="dash-panel mt-4 max-w-2xl rounded-2xl border p-5 sm:p-6">
+      <section class="dash-panel mt-4 max-w-2xl rounded-xl border p-5 sm:p-6">
         <div class="flex items-start gap-3">
           <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200">
             <ShieldCheck :size="16" />
@@ -339,7 +334,7 @@ async function save() {
             <p class="text-[11.5px] font-semibold text-accent-800 dark:text-accent-200">
               Save these recovery codes somewhere safe. Each one works once and will not be shown again.
             </p>
-            <div class="mt-2 grid grid-cols-2 gap-1 font-mono text-[11.5px] tracking-wider text-ink-900/75 sm:grid-cols-4">
+            <div class="mt-2 grid grid-cols-2 gap-1 font-mono text-[11.5px]r text-ink-900/75 sm:grid-cols-4">
               <span v-for="code in recoveryCodes" :key="code" class="rounded bg-white/70 px-2 py-1 text-center dark:bg-white/10">{{ code }}</span>
             </div>
             <div class="mt-2.5 flex items-center gap-2">
@@ -386,7 +381,7 @@ async function save() {
             <button
               type="button"
               :disabled="setupBusy || !twoFactor"
-              class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60"
               @click="startTotpSetup"
             >
               <Loader2 v-if="setupBusy" :size="14" class="animate-spin" />
@@ -404,7 +399,7 @@ async function save() {
                 Scan the code with Google Authenticator, 1Password or any TOTP app, then enter the
                 6-digit code it shows.
               </p>
-              <p class="mt-2 break-all rounded-lg bg-canvas px-2.5 py-2 font-mono text-[10.5px] tracking-wider text-ink-900/70">
+              <p class="mt-2 break-all rounded-lg bg-canvas px-2.5 py-2 font-mono text-[10.5px]r text-ink-900/70">
                 {{ setup.secret }}
               </p>
               <div class="mt-3 flex flex-wrap items-end gap-2">
@@ -416,7 +411,7 @@ async function save() {
                     autocomplete="one-time-code"
                     maxlength="6"
                     pattern="[0-9]{6}"
-                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-center text-[16px] tracking-[0.2em] focus:border-brand-500 dark:border-white/15 dark:bg-white/5"
+                    class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-center text-[16px] focus:border-brand-500 dark:border-white/15 dark:bg-white/5"
                     placeholder="000000"
                   >
                 </label>

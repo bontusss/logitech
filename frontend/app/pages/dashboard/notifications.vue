@@ -124,8 +124,8 @@ function formatTime(value: string) {
   <div class="dash-page mx-auto max-w-3xl">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Account</p>
-        <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Notifications</h1>
+        <p class="text-[10.5px] font-semibold text-brand-600">Account</p>
+        <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Notifications</h1>
         <p class="mt-1.5 max-w-xl text-[12.5px] leading-relaxed text-ink-900/50">
           Booking, delivery and account updates for you, newest first.
         </p>
@@ -174,7 +174,7 @@ function formatTime(value: string) {
       </button>
     </section>
 
-    <section class="mt-4 overflow-hidden rounded-2xl border border-ink-900/10 bg-surface">
+    <section class="mt-4 overflow-hidden rounded-xl border border-ink-900/10 bg-surface">
       <div class="border-b border-ink-900/8 px-4 py-3 dark:border-white/10">
         <h2 class="text-[12.5px] font-semibold">Delivery channels</h2>
         <p class="mt-0.5 text-[10.5px] text-ink-900/45">Choose how BOL reaches you. Security and account-access emails are always sent.</p>
@@ -197,7 +197,7 @@ function formatTime(value: string) {
       </ul>
     </section>
 
-    <section class="mt-4 overflow-hidden rounded-2xl border border-ink-900/10 bg-surface">
+    <section class="mt-4 overflow-hidden rounded-xl border border-ink-900/10 bg-surface">
       <div class="border-b border-ink-900/8 px-4 py-3 dark:border-white/10">
         <h2 class="text-[12.5px] font-semibold">What you get notified about</h2>
         <p class="mt-0.5 text-[10.5px] text-ink-900/45">Turn a category off to stop its notifications on every channel.</p>
@@ -238,7 +238,7 @@ function formatTime(value: string) {
     </div>
 
     <div v-else-if="!items.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
         <BellRing :size="20" />
       </span>
       <h2 class="mt-3 text-[13.5px] font-semibold">Nothing to catch up on</h2>

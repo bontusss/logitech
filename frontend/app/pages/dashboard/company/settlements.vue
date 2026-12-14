@@ -174,8 +174,8 @@ async function downloadReport() {
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Money</p>
-        <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] font-semibold tracking-[-0.04em]">Settlements</h1>
+        <p class="text-[10.5px] font-semibold text-brand-600">Money</p>
+        <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] font-semibold tracking-[-0.04em]">Settlements</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Delivery earnings move from pending to available after the receiver confirms delivery. Payouts run automatically every business day.
         </p>
@@ -201,7 +201,7 @@ async function downloadReport() {
           { label: 'Processing payout', value: balance?.processing_minor || 0, tone: 'text-sky-700' },
           { label: 'Paid to date', value: balance?.paid_minor || 0, tone: 'text-ink-900' },
         ]" :key="card.label" class="rounded-xl border border-ink-900/10 bg-surface p-4">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/45 uppercase">{{ card.label }}</p>
+          <p class="text-[10px] font-semibold text-ink-900/45">{{ card.label }}</p>
           <p class="mt-2 text-[20px] font-semibold tracking-tight tabular-nums" :class="card.tone">{{ formatMoney(card.value) }}</p>
         </section>
       </div>
@@ -219,7 +219,7 @@ async function downloadReport() {
 
         <div v-if="payoutAccount" class="mt-3 rounded-lg bg-canvas px-3 py-2.5 text-[11.5px]">
           <p class="font-semibold">{{ payoutAccount.account_name }}</p>
-          <p class="mt-0.5 text-ink-900/50">{{ payoutAccount.bank_name }} · {{ payoutAccount.account_number_masked }}</p>
+          <p class="mt-0.5 text-ink-900/50">{{ payoutAccount.bank_name }}, {{ payoutAccount.account_number_masked }}</p>
         </div>
 
         <form v-if="canManage" class="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_160px_auto]" @submit.prevent="verifyAccount">
@@ -259,7 +259,7 @@ async function downloadReport() {
           <li v-for="entry in ledger" :key="entry.id" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11.5px]">
             <div class="min-w-0">
               <p class="font-semibold">{{ entry.booking_reference }}</p>
-              <p class="mt-0.5 text-[10px] text-ink-900/45">{{ formatDate(entry.created_at) }} · gross {{ formatMoney(entry.gross_minor) }} · fee {{ formatMoney(entry.commission_minor) }}</p>
+              <p class="mt-0.5 text-[10px] text-ink-900/45">{{ formatDate(entry.created_at) }}, gross {{ formatMoney(entry.gross_minor) }}, fee {{ formatMoney(entry.commission_minor) }}</p>
             </div>
             <div class="flex items-center gap-3">
               <span class="rounded-full bg-canvas px-2 py-0.5 text-[9.5px] font-semibold capitalize">{{ entry.status.replaceAll('_', ' ') }}</span>
@@ -278,7 +278,7 @@ async function downloadReport() {
           <li v-for="payout in payouts" :key="payout.id" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11.5px]">
             <div>
               <p class="font-semibold tabular-nums">{{ formatMoney(payout.amount_minor) }}</p>
-              <p class="mt-0.5 text-[10px] text-ink-900/45">{{ payout.bank_name }} · {{ payout.account_number_masked }} · {{ formatDate(payout.business_date) }}</p>
+              <p class="mt-0.5 text-[10px] text-ink-900/45">{{ payout.bank_name }}, {{ payout.account_number_masked }}, {{ formatDate(payout.business_date) }}</p>
               <p v-if="payout.failure_reason" class="mt-0.5 text-[10px] text-rose-600">{{ payout.failure_reason }}</p>
             </div>
             <span class="rounded-full bg-canvas px-2 py-0.5 text-[9.5px] font-semibold capitalize">{{ payout.status.replaceAll('_', ' ') }}</span>

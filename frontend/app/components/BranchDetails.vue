@@ -67,16 +67,16 @@ function toggleMember(memberID: string) {
 
 <template>
   <div class="space-y-4">
-    <div class="dash-panel rounded-2xl border p-5">
+    <div class="dash-panel rounded-xl border p-5">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="flex items-start gap-3">
-          <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:text-brand-200">
             <MapPin :size="18" />
           </span>
           <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-[19px] font-semibold tracking-[-0.03em]">{{ branch.name }}</h1>
-            <span class="rounded border border-ink-900/10 bg-canvas px-1.5 py-0.5 font-mono text-[9.5px] uppercase text-ink-900/45">
+            <span class="rounded border border-ink-900/10 bg-canvas px-1.5 py-0.5 font-mono text-[9.5px] text-ink-900/45">
               {{ branch.code }}
             </span>
             <span
@@ -150,7 +150,7 @@ function toggleMember(memberID: string) {
       </div>
     </div>
 
-    <div class="dash-panel rounded-2xl border p-5">
+    <div class="dash-panel rounded-xl border p-5">
       <div class="flex items-center justify-between gap-3">
         <div>
           <h2 class="text-[14px] font-semibold">Branch staff</h2>
@@ -180,7 +180,7 @@ function toggleMember(memberID: string) {
               <span class="block truncate font-medium">{{ member.full_name }}</span>
               <span class="block truncate text-[10px] text-ink-900/40">{{ member.email }}</span>
             </span>
-            <span v-if="member.id === branch.manager_member_id" class="text-[9px] font-semibold text-brand-600 uppercase">Manager</span>
+            <span v-if="member.id === branch.manager_member_id" class="text-[9px] font-semibold text-brand-600">Manager</span>
           </label>
         </div>
         <div class="mt-3 flex justify-end">
@@ -197,7 +197,7 @@ function toggleMember(memberID: string) {
 
       <ul v-else-if="staff.length" class="mt-4 divide-y divide-ink-900/8">
         <li v-for="member in staff" :key="member.id" class="flex items-center gap-2.5 py-2.5">
-          <span class="flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-brand-100 text-[10px] font-semibold text-brand-700 dark:from-brand-400/20 dark:to-brand-400/20 dark:text-brand-100">
+          <span class="flex size-7 items-center justify-center rounded-full bg-brand-50 text-[10px] font-semibold text-brand-700 dark:text-brand-100">
             {{ member.full_name.slice(0, 2).toUpperCase() }}
           </span>
           <div class="min-w-0 flex-1">

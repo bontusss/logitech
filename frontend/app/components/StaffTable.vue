@@ -37,9 +37,9 @@ function isOwner(member: StaffMember) {
 </script>
 
 <template>
-  <div class="dash-panel overflow-hidden rounded-2xl border">
+  <div class="dash-panel overflow-hidden rounded-xl border">
     <div v-if="members.length === 0" class="px-5 py-12 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:text-brand-200">
         <UserRound :size="19" />
       </span>
       <p class="mt-3 text-[13px] font-semibold">No staff match this view</p>
@@ -49,7 +49,7 @@ function isOwner(member: StaffMember) {
     <div v-else class="overflow-x-auto">
       <table class="w-full min-w-[760px] text-left">
         <thead>
-          <tr class="border-b border-ink-900/8 bg-gradient-to-r from-brand-50/60 via-white to-brand-50/40 text-[9px] tracking-[0.08em] text-ink-900/40 uppercase dark:from-brand-400/5 dark:via-transparent dark:to-brand-400/5">
+          <tr class="border-b border-ink-900/8 bg-brand-50 text-[9px] text-ink-900/40">
             <th class="px-4 py-2.5 font-semibold">Staff member</th>
             <th class="px-3 py-2.5 font-semibold">Role</th>
             <th class="px-3 py-2.5 font-semibold">Branches</th>
@@ -61,7 +61,7 @@ function isOwner(member: StaffMember) {
           <tr v-for="member in members" :key="member.id" class="border-b border-ink-900/6 transition last:border-0 hover:bg-brand-50/25">
             <td class="px-4 py-3">
               <div class="flex items-center gap-2.5">
-                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-brand-100 text-[10px] font-semibold text-brand-700 dark:from-brand-400/20 dark:to-brand-400/20 dark:text-brand-100">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-semibold text-brand-700 dark:text-brand-100">
                   {{ member.full_name.slice(0, 2).toUpperCase() }}
                 </span>
                 <div class="min-w-0">

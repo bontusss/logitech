@@ -44,7 +44,7 @@ const items = computed<ActivityItem[]>(() => {
   for (const booking of bookings.value) {
     const route = `${booking.pickup_address} → ${booking.dropoff_address}`
     const href = `/dashboard/customer/shipments?booking=${booking.id}`
-    const base = { href, detail: `${booking.provider_name} · ${route}` }
+    const base = { href, detail: `${booking.provider_name}, ${route}` }
 
     result.push({
       ...base,
@@ -130,7 +130,7 @@ const items = computed<ActivityItem[]>(() => {
     const href = issue.delivery_id
       ? `/dashboard/customer/shipments?booking=${issue.delivery_id}`
       : '/dashboard/customer/support'
-    const detail = `${issue.provider_name} · ${issue.pickup_address} → ${issue.dropoff_address}`
+    const detail = `${issue.provider_name}, ${issue.pickup_address} → ${issue.dropoff_address}`
     result.push({
       id: `issue-${issue.id}`,
       title: issue.status === 'resolved' ? 'Support report resolved' : `Support report: ${issue.issue_type}`,
@@ -218,7 +218,7 @@ onMounted(async () => {
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Support</p>
+        <p class="text-[10.5px] font-semibold text-brand-600">Support</p>
         <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Notifications</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Shipment and support activity from across your account, newest first.
@@ -243,7 +243,7 @@ onMounted(async () => {
     </div>
 
     <div v-else-if="!items.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
         <Clock3 :size="20" />
       </span>
       <h2 class="mt-3 text-[13.5px] font-semibold">Nothing to catch up on</h2>
@@ -254,7 +254,7 @@ onMounted(async () => {
 
     <div v-else class="mt-4 space-y-5">
       <section v-for="group in grouped" :key="group.label">
-        <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">{{ group.label }}</p>
+        <p class="text-[9.5px] font-semibold text-ink-900/40">{{ group.label }}</p>
         <ul class="mt-2 space-y-2">
           <li v-for="item in group.items" :key="item.id">
             <NuxtLink

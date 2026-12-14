@@ -85,7 +85,7 @@ function submit() {
 </script>
 
 <template>
-  <form class="dash-panel rounded-2xl border p-5" @submit.prevent="submit">
+  <form class="dash-panel rounded-xl border p-5" @submit.prevent="submit">
     <div class="flex items-start justify-between gap-3">
       <div class="flex items-start gap-3">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
@@ -110,7 +110,7 @@ function submit() {
       </label>
       <label class="block">
         <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Branch code</span>
-        <input v-model="form.code" required maxlength="24" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-mono text-sm uppercase focus:border-brand-500" placeholder="ABA" />
+        <input v-model="form.code" required maxlength="24" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-mono text-sm focus:border-brand-500" placeholder="ABA" />
       </label>
       <label class="block sm:col-span-2">
         <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Address</span>
@@ -124,7 +124,7 @@ function submit() {
       />
       <label class="block">
         <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Country code</span>
-        <input v-model="form.country" maxlength="2" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm uppercase focus:border-brand-500" />
+        <input v-model="form.country" maxlength="2" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500" />
       </label>
       <label class="block">
         <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Phone (optional)</span>
@@ -139,7 +139,7 @@ function submit() {
         <select v-model="form.manager_member_id" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500">
           <option value="">No manager</option>
           <option v-for="member in members.filter((item) => item.status === 'active')" :key="member.id" :value="member.id">
-            {{ member.full_name }} · {{ member.email }}
+            {{ member.full_name }}, {{ member.email }}
           </option>
         </select>
       </label>
@@ -158,7 +158,7 @@ function submit() {
       <button type="button" class="rounded-lg border border-slate-300 px-3.5 py-2 text-[12.5px] font-medium transition hover:bg-slate-50" @click="$emit('cancel')">
         Cancel
       </button>
-      <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
+      <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
         <Loader2 v-if="saving" :size="14" class="animate-spin" />
         <Save v-else :size="14" />
         {{ branch ? 'Save branch' : 'Create branch' }}

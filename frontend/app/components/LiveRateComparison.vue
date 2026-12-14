@@ -120,11 +120,11 @@ function suggestedPriceRange(provider: MarketplaceCoverageSuggestion) {
 
 function suggestionCoverage(provider: MarketplaceCoverageSuggestion) {
   const parts: string[] = []
-  if (provider.origin_zones.length) parts.push(`Pickup: ${provider.origin_zones.join(' · ')}`)
+  if (provider.origin_zones.length) parts.push(`Pickup: ${provider.origin_zones.join(', ')}`)
   if (provider.destination_zones.length) {
-    parts.push(`Delivery: ${provider.destination_zones.join(' · ')}`)
+    parts.push(`Delivery: ${provider.destination_zones.join(', ')}`)
   }
-  return parts.join(' — ')
+  return parts.join(', ')
 }
 const routeLabel = computed(() => {
   const route = props.route
@@ -268,7 +268,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
       </div>
 
       <div v-else-if="coverageError" class="flex flex-col items-center gap-3 py-9 text-center">
-        <span class="flex size-10 items-center justify-center rounded-2xl border border-red-200 bg-red-50 dark:border-red-400/25 dark:bg-red-400/10">
+        <span class="flex size-10 items-center justify-center rounded-xl border border-red-200 bg-red-50 dark:border-red-400/25 dark:bg-red-400/10">
           <Wifi :size="18" class="text-red-600 dark:text-red-300" />
         </span>
         <p class="text-[13px] font-semibold">We couldn’t check this right now</p>
@@ -367,7 +367,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   </p>
                   <p v-if="suggestedPriceRange(provider)" class="mt-1 text-[11.5px] font-semibold text-ink-900/80">
                     {{ suggestedPriceRange(provider) }}
-                    <span class="ml-1 text-[9px] font-medium tracking-[0.04em] text-ink-900/45 uppercase">
+                    <span class="ml-1 text-[9px] font-medium text-ink-900/45">
                       indicative
                     </span>
                   </p>
@@ -400,7 +400,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
       </div>
 
       <div v-else-if="error" class="flex flex-col items-center gap-3 py-10 text-center">
-        <span class="flex size-10 items-center justify-center rounded-2xl border border-red-200 bg-red-50 dark:border-red-400/25 dark:bg-red-400/10">
+        <span class="flex size-10 items-center justify-center rounded-xl border border-red-200 bg-red-50 dark:border-red-400/25 dark:bg-red-400/10">
           <Wifi :size="18" class="text-red-600 dark:text-red-300" />
         </span>
         <p class="text-[13px] font-semibold">Something went wrong</p>
@@ -485,7 +485,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                   </p>
                   <p v-if="suggestedPriceRange(provider)" class="mt-1 text-[11.5px] font-semibold text-ink-900/80">
                     {{ suggestedPriceRange(provider) }}
-                    <span class="ml-1 text-[9px] font-medium tracking-[0.04em] text-ink-900/45 uppercase">
+                    <span class="ml-1 text-[9px] font-medium text-ink-900/45">
                       indicative
                     </span>
                   </p>
@@ -606,7 +606,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                     <MapPin :size="11" class="shrink-0" />
                     <span class="break-words">
                       Hub:
-                      {{ quote.dropoff_branch_name || quote.origin_zone_name || quote.origin_city }}, {{ quote.origin_state }}<template v-if="quote.dropoff_branch_address"> — {{ quote.dropoff_branch_address }}</template>
+                      {{ quote.dropoff_branch_name || quote.origin_zone_name || quote.origin_city }}, {{ quote.origin_state }}<template v-if="quote.dropoff_branch_address">, {{ quote.dropoff_branch_address }}</template>
                     </span>
                   </span>
                   <span v-else class="inline-flex items-center gap-1">
@@ -637,7 +637,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
       </template>
 
       <div v-else class="flex flex-col items-center gap-2.5 py-10 text-center">
-        <IconTile tone="neutral" rounded="2xl">
+        <IconTile tone="neutral" rounded="xl">
           <Search :size="18" />
         </IconTile>
         <p class="text-[13px] font-semibold">Add the parcel details to see prices</p>

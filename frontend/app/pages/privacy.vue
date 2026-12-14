@@ -10,7 +10,7 @@ const summary = [
   'We collect what we need to run BOL: your account details, the bookings you make, and basic information about how the site is used.',
   'We share booking details only with the logistics company you book, and with services that help us run BOL.',
   'We don’t sell your personal data.',
-  'You can ask to see, correct or delete your data by emailing hello@basedonlogistics.com.',
+  'You can ask to see, correct or delete your data by emailing support@bolapp.ng.',
 ]
 
 const reviewNotes = [
@@ -244,7 +244,7 @@ const reviewNotes = [
       </ul>
       <p>
         To exercise a right, email
-        <a href="mailto:hello@basedonlogistics.com">hello@basedonlogistics.com</a> with enough
+        <a href="mailto:support@bolapp.ng">support@bolapp.ng</a> with enough
         detail for us to identify your account. We may ask you to verify your identity. We aim to
         respond within the period required by the NDPA. If we cannot fulfil a request, we will explain
         why.
@@ -295,7 +295,7 @@ const reviewNotes = [
       <h2>13. Contact and complaints</h2>
       <p>
         Questions, requests or complaints about privacy can be sent to
-        <a href="mailto:hello@basedonlogistics.com">hello@basedonlogistics.com</a>. We will try to
+        <a href="mailto:support@bolapp.ng">support@bolapp.ng</a>. We will try to
         resolve the issue directly. You also have the right to complain to the
         <strong>Nigeria Data Protection Commission</strong>.
       </p>

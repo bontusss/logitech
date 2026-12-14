@@ -488,13 +488,10 @@ onMounted(() => {
 
 <template>
   <div class="dash-page">
-    <section class="dash-hero relative isolate overflow-hidden rounded-3xl border p-5 sm:p-6">
+    <section class="dash-hero relative isolate overflow-hidden rounded-xl border p-5 sm:p-6">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-[0.18em] uppercase">
-            <ShieldCheck :size="13" /> Platform administration
-          </p>
-          <h1 class="mt-3 text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-semibold tracking-[-0.035em]">
+          <h1 class="text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-semibold tracking-[-0.035em]">
             Marketplace overview
           </h1>
           <p class="mt-1.5 max-w-[520px] text-[13px] leading-relaxed text-ink-900/55">
@@ -511,11 +508,10 @@ onMounted(() => {
           Refresh
         </button>
       </div>
-      <div aria-hidden="true" class="pointer-events-none absolute -top-20 right-[-3rem] -z-10 size-48 rounded-full bg-white/40 blur-3xl dark:bg-white/5" />
     </section>
 
-    <div class="dash-panel mt-4 flex flex-wrap items-center gap-2 rounded-2xl border p-2.5">
-      <span class="px-1 text-[10px] font-semibold tracking-[0.14em] text-ink-900/40 uppercase">
+    <div class="dash-panel mt-4 flex flex-wrap items-center gap-2 rounded-xl border p-2.5">
+      <span class="px-1 text-[10px] font-semibold text-ink-900/40">
         Analytics period
       </span>
       <div class="flex items-center gap-0.5 rounded-xl border border-ink-900/10 bg-canvas p-0.5 dark:border-white/10 dark:bg-white/5">
@@ -580,7 +576,7 @@ onMounted(() => {
         <div
           v-for="kpi in kpis"
           :key="kpi.label"
-          class="dash-stat rounded-2xl border p-4"
+          class="dash-stat rounded-xl border p-4"
           :class="`dash-stat--${kpi.tone}`"
         >
           <div class="flex items-center justify-between">
@@ -608,7 +604,7 @@ onMounted(() => {
       <button
         v-if="pendingProviders.length"
         type="button"
-        class="mt-3 flex w-full items-center gap-3 rounded-2xl border border-accent-200/80 bg-accent-50 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-accent-300 dark:border-accent-400/20 dark:bg-accent-400/10"
+        class="mt-3 flex w-full items-center gap-3 rounded-xl border border-accent-200/80 bg-accent-50 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-accent-300 dark:border-accent-400/20 dark:bg-accent-400/10"
         @click="tab = 'providers'"
       >
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-white shadow-sm shadow-accent-500/25">
@@ -629,7 +625,7 @@ onMounted(() => {
       </button>
 
       <div v-if="analytics" class="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <section class="dash-panel overflow-hidden rounded-2xl border">
+        <section class="dash-panel overflow-hidden rounded-xl border">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-900/8 px-4 py-3.5 dark:border-white/10">
             <div class="flex items-center gap-2.5">
               <span class="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
@@ -647,7 +643,7 @@ onMounted(() => {
 
           <div class="overflow-x-auto">
             <table class="w-full min-w-[560px] text-left">
-              <thead class="bg-canvas/70 text-[10px] tracking-[0.06em] text-ink-900/40 uppercase dark:bg-white/5">
+              <thead class="bg-canvas/70 text-[10px] text-ink-900/40 dark:bg-white/5">
                 <tr>
                   <th class="px-4 py-2.5 font-medium">Period</th>
                   <th class="px-3 py-2.5 font-medium">New businesses</th>
@@ -683,7 +679,7 @@ onMounted(() => {
           </div>
         </section>
 
-        <section class="dash-panel rounded-2xl border p-4">
+        <section class="dash-panel rounded-xl border p-4">
           <div class="flex items-center gap-2.5">
             <span class="flex size-8 items-center justify-center rounded-xl bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200">
               <Truck :size="15" />
@@ -710,13 +706,13 @@ onMounted(() => {
         </section>
       </div>
 
-      <div class="dash-panel mt-4 flex gap-1 overflow-x-auto rounded-2xl border p-1.5">
+      <div class="dash-panel mt-4 flex gap-1 overflow-x-auto rounded-xl border p-1.5">
         <button
           v-for="item in tabs"
           :key="item.key"
           type="button"
           class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-semibold transition"
-          :class="tab === item.key ? 'bg-gradient-to-r from-brand-600 to-brand-600 text-white shadow-sm shadow-brand-600/25' : 'text-ink-900/55 hover:bg-canvas dark:hover:bg-white/5'"
+          :class="tab === item.key ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/25' : 'text-ink-900/55 hover:bg-canvas dark:hover:bg-white/5'"
           @click="tab = item.key"
         >
           <component :is="item.icon" :size="14" />
@@ -732,7 +728,7 @@ onMounted(() => {
       </div>
 
       <!-- Providers -->
-      <section v-if="tab === 'providers'" class="dash-panel mt-3 overflow-hidden rounded-2xl border">
+      <section v-if="tab === 'providers'" class="dash-panel mt-3 overflow-hidden rounded-xl border">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-900/8 px-4 py-3.5 dark:border-white/10">
           <div class="flex items-center gap-2.5">
             <span class="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
@@ -752,7 +748,7 @@ onMounted(() => {
 
         <div v-else class="overflow-x-auto">
           <table class="w-full min-w-[820px] text-left">
-            <thead class="bg-canvas/70 text-[10.5px] tracking-[0.06em] text-ink-900/40 uppercase dark:bg-white/5">
+            <thead class="bg-canvas/70 text-[10.5px] text-ink-900/40 dark:bg-white/5">
               <tr>
                 <th class="px-4 py-2.5 font-medium">Company</th>
                 <th class="px-4 py-2.5 font-medium">CAC name</th>
@@ -792,7 +788,7 @@ onMounted(() => {
                   <button
                     v-if="provider.status !== 'verified'"
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-brand-600 to-brand-600 px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-sm shadow-brand-600/20 transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-sm shadow-brand-600/20 transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
                     :disabled="!canApprove || approvingId === provider.id"
                     @click="approve(provider)"
                   >
@@ -810,7 +806,7 @@ onMounted(() => {
       </section>
 
       <!-- Customers -->
-      <section v-else-if="tab === 'customers'" class="dash-panel mt-3 overflow-hidden rounded-2xl border">
+      <section v-else-if="tab === 'customers'" class="dash-panel mt-3 overflow-hidden rounded-xl border">
         <div class="flex items-center gap-2.5 border-b border-ink-900/8 px-4 py-3.5 dark:border-white/10">
           <span class="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
             <Users :size="15" />
@@ -827,7 +823,7 @@ onMounted(() => {
 
         <div v-else class="overflow-x-auto">
           <table class="w-full min-w-[680px] text-left">
-            <thead class="bg-canvas/70 text-[10.5px] tracking-[0.06em] text-ink-900/40 uppercase dark:bg-white/5">
+            <thead class="bg-canvas/70 text-[10.5px] text-ink-900/40 dark:bg-white/5">
               <tr>
                 <th class="px-4 py-2.5 font-medium">Customer</th>
                 <th class="px-4 py-2.5 font-medium">Phone</th>
@@ -861,7 +857,7 @@ onMounted(() => {
 
       <!-- Admins -->
       <section v-else class="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-        <div class="dash-panel overflow-hidden rounded-2xl border">
+        <div class="dash-panel overflow-hidden rounded-xl border">
           <div class="flex items-center gap-2.5 border-b border-ink-900/8 px-4 py-3.5 dark:border-white/10">
             <span class="flex size-8 items-center justify-center rounded-xl bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200">
               <ShieldCheck :size="15" />
@@ -873,7 +869,7 @@ onMounted(() => {
           </div>
           <ul class="divide-y divide-ink-900/6">
             <li v-for="admin in overview.admins" :key="admin.id" class="flex items-center gap-3 px-4 py-3">
-              <div class="grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200">
+              <div class="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:text-brand-200">
                 <ShieldCheck :size="14" />
               </div>
               <div class="min-w-0 flex-1">
@@ -887,9 +883,9 @@ onMounted(() => {
           </ul>
         </div>
 
-        <div class="dash-soft rounded-2xl border p-4">
+        <div class="dash-soft rounded-xl border p-4">
           <h2 class="flex items-center gap-2 text-[13.5px] font-semibold">
-            <span class="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-600 text-white shadow-sm shadow-brand-600/25">
+            <span class="flex size-8 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm shadow-brand-600/25">
               <UserPlus :size="15" />
             </span>
             Add an admin
@@ -909,8 +905,8 @@ onMounted(() => {
             <label class="block">
               <span class="mb-1 block text-[11px] font-medium text-ink-900/55">Role</span>
               <select v-model="adminForm.role" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5">
-                <option value="admin">Admin — approve and manage</option>
-                <option value="support">Support — read only</option>
+                <option value="admin">Admin: approve and manage</option>
+                <option value="support">Support: read only</option>
               </select>
             </label>
             <label class="block">
@@ -932,7 +928,7 @@ onMounted(() => {
             <button
               type="submit"
               :disabled="creatingAdmin"
-              class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-3 py-2.5 text-[12px] font-semibold text-white shadow-[0_10px_24px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
+              class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-2.5 text-[12px] font-semibold text-white shadow-[0_10px_24px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
             >
               <Loader2 v-if="creatingAdmin" :size="14" class="animate-spin" />
               Create admin account

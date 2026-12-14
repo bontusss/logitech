@@ -175,7 +175,7 @@ function useCurrentLocation() {
   <div class="relative">
     <label class="mb-1.5 block text-[11px] font-semibold text-slate-600">{{ label }}</label>
     <div class="relative">
-      <MapPin :size="15" class="pointer-events-none absolute top-3.5 left-3 text-slate-400" />
+      <MapPin :size="15" class="pointer-events-none absolute top-3.5 left-3 text-slate-500" />
       <input
         v-model="input"
         type="search"
@@ -183,17 +183,17 @@ function useCurrentLocation() {
         :aria-label="label"
         :disabled="!provider"
         placeholder="Search a street, area, or city"
-        class="w-full rounded-xl border border-slate-200 bg-white py-3 pl-9 pr-10 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[var(--booking-primary)] focus:ring-4 focus:ring-[var(--booking-primary-soft)]"
+        class="w-full rounded-xl border border-slate-200 bg-white py-3 pl-9 pr-10 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-[var(--booking-primary)] focus:ring-4 focus:ring-[var(--booking-primary-soft)]"
         @focus="suggestions.length && (open = true)"
         @keydown.esc="open = false"
       />
-      <Loader2 v-if="searching" :size="15" class="absolute top-3.5 right-3 animate-spin text-slate-400" />
+      <Loader2 v-if="searching" :size="15" class="absolute top-3.5 right-3 animate-spin text-slate-500" />
       <Check v-else-if="modelValue" :size="15" class="absolute top-3.5 right-3 text-success-600" />
     </div>
     <div class="mt-1.5 flex items-center justify-between gap-2">
-      <p v-if="hasPin" class="text-[10px] font-medium text-success-700">Location verified · pin selected</p>
-      <p v-else-if="modelValue?.address" class="text-[10px] font-medium text-accent-700">Address entered · exact pin is optional</p>
-      <p v-else class="text-[10px] text-slate-400">Choose a suggestion or type the address. A pin is optional.</p>
+      <p v-if="hasPin" class="text-[10px] font-medium text-success-700">Location verified, pin selected</p>
+      <p v-else-if="modelValue?.address" class="text-[10px] font-medium text-accent-700">Address entered, exact pin is optional</p>
+      <p v-else class="text-[10px] text-slate-500">Choose a suggestion or type the address. A pin is optional.</p>
       <button
         type="button"
         class="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-[var(--booking-primary)] disabled:opacity-50"
@@ -216,7 +216,7 @@ function useCurrentLocation() {
         height="140px"
         @change="adjustPin"
       />
-      <p class="text-[9.5px] leading-4 text-slate-400">
+      <p class="text-[9.5px] leading-4 text-slate-500">
         {{ adjusting ? 'Updating the address from the pin…' : 'Device location can be approximate. Drag the pin to the exact spot, or search again if you are in the wrong area.' }}
       </p>
     </div>

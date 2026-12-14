@@ -110,7 +110,7 @@ async function assignStaff(memberIDs: string[]) {
       <ArrowLeft :size="13" /> All branches
     </NuxtLink>
 
-    <div v-if="loading" class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[12.5px] text-ink-900/45">
+    <div v-if="loading" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
       <Loader2 :size="15" class="animate-spin" /> Loading branch…
     </div>
 

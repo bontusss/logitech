@@ -195,14 +195,10 @@ const statusLabel = computed(() =>
 
 <template>
   <div class="dash-page">
-    <section class="dash-hero relative isolate overflow-hidden rounded-3xl border p-5 sm:p-6">
-      <div aria-hidden="true" class="pointer-events-none absolute -top-24 right-[-3rem] -z-10 size-56 rounded-full bg-white/40 blur-3xl dark:bg-white/5" />
+    <section class="dash-hero relative isolate overflow-hidden rounded-[18px] border p-5 sm:p-6">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold tracking-[0.18em] uppercase">
-            <Building2 :size="13" /> Company onboarding
-          </p>
-          <h1 class="mt-3 text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-semibold tracking-[-0.035em]">
+          <h1 class="text-[clamp(1.5rem,2.6vw,1.9rem)] leading-tight font-semibold tracking-[-0.035em]">
             Complete {{ currentCompany?.company_name ?? 'your company' }}
           </h1>
           <p class="mt-1.5 max-w-[560px] text-[13px] leading-relaxed text-ink-900/70">
@@ -216,17 +212,17 @@ const statusLabel = computed(() =>
             </span>
           </div>
         </div>
-        <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-600 text-white shadow-lg shadow-brand-600/25">
+        <span class="flex size-12 shrink-0 items-center justify-center rounded-[18px] bg-brand-600 text-white shadow-lg shadow-brand-600/25">
           <ClipboardCheck :size="21" />
         </span>
       </div>
     </section>
 
-    <div v-if="loading" class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[13px] text-ink-900/60">
+    <div v-if="loading" class="dash-panel mt-4 flex items-center gap-2 rounded-[18px] border p-6 text-[13px] text-ink-900/60">
       <Loader2 :size="16" class="animate-spin" /> Loading company profile…
     </div>
 
-    <div v-else-if="!detail" class="dash-panel mt-4 rounded-2xl border p-6">
+    <div v-else-if="!detail" class="dash-panel mt-4 rounded-[18px] border p-6">
       <span class="flex size-10 items-center justify-center rounded-xl bg-accent-100 text-accent-700 dark:bg-accent-400/15 dark:text-accent-200">
         <CircleAlert :size="19" />
       </span>
@@ -246,14 +242,8 @@ const statusLabel = computed(() =>
         <ol class="flex gap-2 overflow-x-auto pb-1">
           <li v-for="(item, index) in steps" :key="item.label" class="min-w-0 flex-1">
             <div
-              class="flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 transition"
-              :class="
-                index === step
-                  ? 'border-brand-500/40 bg-gradient-to-br from-brand-50 to-brand-50 shadow-sm dark:border-brand-400/30 dark:from-brand-400/10 dark:to-brand-400/5'
-                  : index < step
-                    ? 'dash-panel border'
-                    : 'border-ink-900/8 bg-white/60 dark:border-white/10 dark:bg-white/5'
-              "
+              class="flex items-center gap-2.5 rounded-[18px] border px-3 py-2.5 transition"
+              :class="index === step ? 'border-brand-500/40 bg-brand-50 shadow-sm dark:border-brand-400/30' : index < step ? 'dash-panel border' : 'border-ink-900/8 bg-white/60 dark:border-white/10 dark:bg-white/5'"
             >
               <span
                 class="flex size-7 shrink-0 items-center justify-center rounded-xl text-[11px] font-semibold shadow-sm"
@@ -261,7 +251,7 @@ const statusLabel = computed(() =>
                   index < step
                     ? 'bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200'
                     : index === step
-                      ? 'bg-gradient-to-br from-brand-600 to-brand-600 text-white'
+                      ? 'bg-brand-600 text-white'
                       : 'bg-ink-900/5 text-ink-900/45 dark:bg-white/10 dark:text-slate-300'
                 "
               >
@@ -276,7 +266,7 @@ const statusLabel = computed(() =>
           </li>
         </ol>
 
-        <div class="dash-panel mt-3 rounded-2xl border p-5 sm:p-6">
+        <div class="dash-panel mt-3 rounded-[18px] border p-5 sm:p-6">
           <div class="flex items-center gap-2.5">
             <span class="flex size-9 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
               <component :is="currentStep.icon" :size="16" />
@@ -338,7 +328,7 @@ const statusLabel = computed(() =>
           <div v-else-if="step === 2" class="mt-5 grid gap-3.5 sm:grid-cols-2">
             <label class="block">
               <span class="mb-1.5 block text-[11px] font-semibold text-ink-900/65">Country</span>
-              <input v-model="form.country" type="text" maxlength="2" class="w-full rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 text-sm uppercase transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5" />
+              <input v-model="form.country" type="text" maxlength="2" class="w-full rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 text-sm transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5" />
             </label>
             <NigeriaLocationFields
               class="sm:col-span-2"
@@ -408,7 +398,7 @@ const statusLabel = computed(() =>
               v-if="step < steps.length - 1"
               type="button"
               :disabled="saving"
-              class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
               @click="next"
             >
               <Loader2 v-if="saving" :size="14" class="animate-spin" />
@@ -420,7 +410,7 @@ const statusLabel = computed(() =>
               v-else
               type="button"
               :disabled="saving || detail.company.status === 'under_review' || detail.company.status === 'verified'"
-              class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-brand-600 to-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
               @click="submitForReview"
             >
               <Loader2 v-if="saving" :size="14" class="animate-spin" />
@@ -433,12 +423,12 @@ const statusLabel = computed(() =>
 
       <!-- Sidebar status -->
       <aside class="space-y-3">
-        <div class="dash-panel rounded-2xl border p-4">
+        <div class="dash-panel rounded-[18px] border p-4">
           <div class="flex items-center gap-2.5">
-            <span class="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-600 text-white shadow-sm shadow-brand-600/25">
+            <span class="flex size-8 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm shadow-brand-600/25">
               <Building2 :size="15" />
             </span>
-            <p class="text-[10px] font-bold tracking-[0.16em] text-ink-900/60 uppercase">Company status</p>
+            <p class="text-[10px] font-bold text-ink-900/60">Company status</p>
           </div>
           <div class="mt-3 flex items-center gap-2">
             <span class="inline-flex items-center gap-1.5 rounded-full border border-accent-200/80 bg-accent-50 px-2.5 py-1 text-[12px] font-semibold capitalize text-accent-800 dark:border-accent-400/20 dark:bg-accent-400/10 dark:text-accent-200">
@@ -464,7 +454,7 @@ const statusLabel = computed(() =>
           </dl>
         </div>
 
-        <div v-if="!user?.email_verified" class="rounded-2xl border border-accent-200/80 bg-gradient-to-br from-accent-50 to-accent-50/60 p-4 shadow-sm dark:border-accent-400/20 dark:from-accent-400/10 dark:to-accent-400/5">
+        <div v-if="!user?.email_verified" class="rounded-[18px] border border-accent-200/80 bg-accent-50 p-4 shadow-sm dark:border-accent-400/20">
           <p class="flex items-center gap-1.5 text-[12px] font-semibold text-accent-800 dark:text-accent-100">
             <MailCheck :size="14" /> Verify your email
           </p>
@@ -477,7 +467,7 @@ const statusLabel = computed(() =>
           </NuxtLink>
         </div>
 
-        <div class="dash-soft rounded-2xl border p-4">
+        <div class="dash-soft rounded-[18px] border p-4">
           <p class="flex items-center gap-1.5 text-[11.5px] font-semibold">
             <CircleCheck :size="14" class="text-success-700 dark:text-success-200" />
             What happens next?

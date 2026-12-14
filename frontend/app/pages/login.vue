@@ -184,7 +184,7 @@ function backToPassword() {
             :pattern="useRecoveryCode ? '[A-Za-z0-9-]{8,9}' : '[0-9]{6}'"
             required
             :placeholder="useRecoveryCode ? 'ABCD-EFGH' : '000000'"
-            class="min-h-12 w-full rounded-xl border border-ink-900/15 bg-canvas px-3 py-2.5 text-center text-[22px] font-semibold tracking-[0.35em] focus:border-accent-600 focus:bg-surface dark:border-white/15"
+            class="min-h-12 w-full rounded-xl border border-ink-900/15 bg-canvas px-3 py-2.5 text-center text-[22px] font-semibold focus:border-accent-600 focus:bg-surface dark:border-white/15"
           />
         </label>
 

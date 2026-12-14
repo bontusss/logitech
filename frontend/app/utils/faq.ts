@@ -182,7 +182,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'Do you offer refunds?',
         answer:
-          'Refunds are reviewed case by case and are not automatic. If you believe you were charged in error, contact hello@basedonlogistics.com with your account and payment details. Nothing in this answer limits a refund or remedy you are entitled to under Nigerian law.',
+          'Refunds are reviewed case by case and are not automatic. If you believe you were charged in error, contact support@bolapp.ng with your account and payment details. Nothing in this answer limits a refund or remedy you are entitled to under Nigerian law.',
       },
       {
         question: 'Will prices change?',
@@ -273,7 +273,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'How do I contact BOL support?',
         answer:
-          'Email hello@basedonlogistics.com or use the support section in your dashboard. Include the tracking code, the provider name and a short description of the issue so the team can find the shipment quickly.',
+          'Email support@bolapp.ng or use the support section in your dashboard. Include the tracking code, the provider name and a short description of the issue so the team can find the shipment quickly.',
       },
       {
         question: 'Is there a BOL mobile app?',

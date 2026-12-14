@@ -77,7 +77,7 @@ onMounted(load)
   <div class="dash-page">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <p class="text-[10.5px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Support</p>
+        <p class="text-[10.5px] font-semibold text-brand-600">Support</p>
         <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Help &amp; support</h1>
         <p class="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-ink-900/50">
           Report a problem with a parcel, follow up on an issue, or reach the right contact.
@@ -114,7 +114,7 @@ onMounted(load)
         </div>
 
         <div v-else-if="!issues.length" class="p-8 text-center">
-          <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
+          <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
             <LifeBuoy :size="20" />
           </span>
           <h3 class="mt-3 text-[13px] font-semibold">No reports yet</h3>
@@ -157,11 +157,11 @@ onMounted(load)
           </p>
           <div class="mt-3 space-y-1.5">
             <a
-              href="mailto:hello@basedonlogistics.com"
+              href="mailto:support@bolapp.ng"
               class="flex items-center gap-2.5 rounded-xl border border-ink-900/8 px-3 py-2.5 text-[11.5px] font-medium transition hover:border-ink-900/20 hover:bg-canvas/60"
             >
               <span class="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200"><Mail :size="14" /></span>
-              hello@basedonlogistics.com
+              support@bolapp.ng
             </a>
             <a
               v-if="whatsappHref"

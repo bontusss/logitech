@@ -53,7 +53,7 @@ const tone = computed(() => {
 
 <template>
   <main class="min-h-dvh bg-canvas px-4 py-8 text-ink-900">
-    <section class="mx-auto w-full max-w-xl rounded-2xl border border-ink-900/10 bg-white p-5 shadow-sm sm:p-7">
+    <section class="mx-auto w-full max-w-xl rounded-[18px] border border-ink-900/10 bg-white p-5 shadow-sm sm:p-7">
       <AppLogo :size="34" />
       <div v-if="loading" class="mt-8 flex items-center gap-2 text-[12.5px] text-ink-900/50">
         <Loader2 :size="16" class="animate-spin" />Loading tracking details…
@@ -62,8 +62,8 @@ const tone = computed(() => {
         <AlertCircle :size="16" class="mt-0.5 shrink-0" />{{ error }}
       </div>
       <template v-else-if="tracking">
-        <p class="mt-7 text-[10px] font-semibold tracking-[0.18em] text-brand-600 uppercase">Live delivery tracking</p>
-        <h1 class="mt-2 text-[23px] font-semibold tracking-[-0.035em]">{{ tracking.tracking_code }}</h1>
+        <h1 class="mt-7 text-[23px] font-semibold tracking-[-0.035em]">Track delivery</h1>
+        <p class="mt-1 font-mono text-[13px] font-semibold text-ink-900/55">{{ tracking.tracking_code }}</p>
 
         <div
           class="mt-5 flex items-center gap-2 rounded-xl border px-3.5 py-3"
@@ -73,9 +73,11 @@ const tone = computed(() => {
               ? 'border-red-200 bg-red-50 text-red-800'
               : 'border-success-200 bg-success-50 text-success-700'"
         >
-          <CheckCircle2 :size="16" />
+          <Clock3 v-if="tone === 'amber'" :size="16" />
+          <AlertCircle v-else-if="tone === 'rose'" :size="16" />
+          <CheckCircle2 v-else :size="16" />
           <div>
-            <p class="text-[9.5px] uppercase opacity-70">Current status</p>
+            <p class="text-[9.5px] opacity-70">Current status</p>
             <p class="mt-0.5 text-[12.5px] font-semibold capitalize">{{ headline }}</p>
           </div>
         </div>
@@ -101,7 +103,7 @@ const tone = computed(() => {
               <div>
                 <p class="text-[11.5px] font-semibold capitalize">{{ statusLabel(event.status) }}</p>
                 <p class="mt-0.5 text-[10.5px] text-ink-900/45">
-                  {{ event.note || 'Status updated' }} · {{ new Date(event.created_at).toLocaleString() }}
+                  {{ event.note || 'Status updated' }}, {{ new Date(event.created_at).toLocaleString() }}
                 </p>
               </div>
             </div>
@@ -113,6 +115,10 @@ const tone = computed(() => {
           </p>
         </section>
       </template>
+
+      <NuxtLink to="/" class="mt-6 inline-flex min-h-11 items-center text-[12.5px] font-semibold text-brand-700 underline decoration-accent-500 decoration-2 underline-offset-4 hover:text-brand-600">
+        Go to BOL
+      </NuxtLink>
     </section>
   </main>
 </template>

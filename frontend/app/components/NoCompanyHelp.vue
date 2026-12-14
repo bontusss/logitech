@@ -20,7 +20,7 @@ function send(lines: string[], subject: string) {
   const text = encodeURIComponent(lines.join('\n'))
   const href = whatsappUrl.value
     ? `${whatsappUrl.value}${whatsappUrl.value.includes('?') ? '&' : '?'}text=${text}`
-    : `mailto:hello@basedonlogistics.com?subject=${encodeURIComponent(subject)}&body=${text}`
+    : `mailto:support@bolapp.ng?subject=${encodeURIComponent(subject)}&body=${text}`
   window.open(href, '_blank', 'noopener')
 }
 
@@ -42,7 +42,7 @@ const inputClass =
   <div class="py-2">
     <template v-if="!done">
       <div class="flex flex-col items-center gap-2.5 pt-4 text-center">
-        <IconTile tone="neutral" rounded="2xl">
+        <IconTile tone="neutral" rounded="xl">
           <Truck :size="18" />
         </IconTile>
         <p class="text-[13px] font-semibold">No company on BOL goes there yet</p>

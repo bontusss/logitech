@@ -8,7 +8,6 @@ import {
   Clock3,
   Loader2,
   Search,
-  Sparkles,
   Truck,
   X,
   XCircle,
@@ -183,15 +182,10 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
 
 <template>
   <div class="dash-page">
-    <header class="dash-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Sparkles :size="12" /> BOOKING ACTIVITY
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Requests</h1>
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Requests</h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
             Review bookings submitted through your public booking page.
           </p>
@@ -221,7 +215,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
         @click="filter = tab.key"
       >
         <span class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-semibold tracking-wide text-ink-900/50 uppercase">{{ tab.label }}</span>
+          <span class="text-[10px] font-semibold text-ink-900/50">{{ tab.label }}</span>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-ink-900/45 dark:bg-white/10">
             <component :is="tab.icon" :size="12" />
           </span>
@@ -230,7 +224,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
       </button>
     </div>
 
-    <section class="dash-panel mt-4 overflow-hidden rounded-2xl border">
+    <section class="dash-panel mt-4 overflow-hidden rounded-xl border">
       <div class="flex flex-col gap-3 border-b border-ink-900/8 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-[13px] font-semibold capitalize">{{ filter }} requests</h2>
@@ -250,7 +244,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
         <Loader2 :size="15" class="animate-spin" /> Loading requests…
       </div>
       <div v-else-if="!filtered.length" class="p-10 text-center">
-        <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200">
+        <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200">
           <Truck :size="19" />
         </span>
         <h3 class="mt-3 text-[13px] font-semibold">No {{ filter }} requests</h3>
@@ -288,14 +282,14 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
             <div class="flex gap-2 rounded-xl bg-brand-50/50 p-2.5 dark:bg-brand-400/5">
               <ArrowUpRight :size="14" class="mt-0.5 shrink-0 text-brand-700 dark:text-brand-200" />
               <div class="min-w-0">
-                <p class="font-medium">{{ request.sender_name }} · {{ request.sender_phone }}</p>
+                <p class="font-medium">{{ request.sender_name }}, {{ request.sender_phone }}</p>
                 <p class="mt-0.5 break-words text-ink-900/45">{{ request.pickup_address }}</p>
               </div>
             </div>
             <div class="flex gap-2 rounded-xl bg-red-50/50 p-2.5 dark:bg-red-400/5">
               <ArrowDownLeft :size="14" class="mt-0.5 shrink-0 text-red-600" />
               <div class="min-w-0">
-                <p class="font-medium">{{ request.receiver_name }} · {{ request.receiver_phone }}</p>
+                <p class="font-medium">{{ request.receiver_name }}, {{ request.receiver_phone }}</p>
                 <p class="mt-0.5 break-words text-ink-900/45">{{ request.dropoff_address }}</p>
               </div>
             </div>
@@ -304,7 +298,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
             <div>
               <p class="text-[10.5px] text-ink-900/55">
                 {{ request.package_category || request.item_description }}
-                <template v-if="request.weight_kg"> · {{ request.weight_kg }} kg</template>
+                <template v-if="request.weight_kg">, {{ request.weight_kg }} kg</template>
               </p>
               <p class="mt-1 text-[13px] font-semibold">
                 {{ request.delivery_price_minor ? formatMoney(request.delivery_price_minor) : 'Price to confirm' }}
@@ -316,7 +310,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                     ? 'bg-success-50 text-success-700 dark:bg-success-500/10 dark:text-success-200'
                     : 'bg-accent-50 text-accent-700 dark:bg-accent-400/10 dark:text-accent-200'"
                 >
-                  {{ request.is_paid ? `Paid · ${methodLabel(request.payment_method)}` : 'Payment pending' }}
+                  {{ request.is_paid ? `Paid with ${methodLabel(request.payment_method)}` : 'Payment pending' }}
                 </span>
                 <template v-if="request.request_status === 'accepted' && can('shipments.update')">
                   <select
@@ -392,7 +386,6 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                 @click="saveRoute(request)"
               >
                 <Loader2 v-if="savingRouteId === request.id" :size="11" class="animate-spin" />
-                <Sparkles v-else :size="11" />
                 Save route
               </button>
             </div>
@@ -405,7 +398,6 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                 @click="saveRoute(request)"
               >
                 <Loader2 v-if="savingRouteId === request.id" :size="11" class="animate-spin" />
-                <Sparkles v-else :size="11" />
                 Save route
               </button>
               <button
@@ -428,14 +420,14 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
       aria-modal="true"
       @click.self="acceptOpen = false"
     >
-      <form class="dash-modal w-full max-w-md overflow-hidden rounded-2xl border shadow-2xl" @submit.prevent="acceptRequest">
+      <form class="dash-modal w-full max-w-md overflow-hidden rounded-xl border shadow-2xl" @submit.prevent="acceptRequest">
         <div class="flex items-start justify-between gap-3 border-b border-ink-900/8 bg-white p-5 dark:bg-white/5">
           <div class="flex items-start gap-3">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
               <CheckCircle2 :size="18" />
             </span>
             <div>
-              <p class="text-[9.5px] font-semibold tracking-[0.16em] text-brand-700 uppercase dark:text-brand-200">ACCEPT REQUEST</p>
+              <p class="text-[9.5px] font-semibold text-brand-700 dark:text-brand-200">ACCEPT REQUEST</p>
               <h2 class="mt-1 text-[15px] font-semibold">Confirm the final price</h2>
               <p class="mt-1 text-[11px] text-ink-900/50">The customer is emailed and asked to pay before pickup is scheduled.</p>
             </div>
@@ -472,7 +464,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
             <input v-model="saveRouteOnAccept" type="checkbox" class="mt-0.5 size-3.5 accent-current" />
             <span class="text-[10.5px] leading-relaxed text-ink-900/60">
               <span class="font-semibold text-ink-900/80">Save this lane as a route</span>
-              — the same trip is priced exactly next time, so no quote request is needed.
+              The same trip is priced the same way next time, so no quote request is needed.
             </span>
           </label>
           <p class="rounded-lg bg-canvas px-3 py-2.5 text-[10.5px] leading-relaxed text-ink-900/50">
@@ -484,7 +476,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
           <button
             type="button"
             :disabled="saving"
-            class="rounded-lg border border-violet-200 bg-violet-50 px-4 py-2 text-[11px] font-semibold text-violet-700 transition hover:bg-violet-100 disabled:opacity-50"
+            class="rounded-lg border border-brand-200 bg-brand-50 px-4 py-2 text-[11px] font-semibold text-brand-700 transition hover:bg-brand-100 disabled:opacity-50"
             @click="quoteRequest"
           >
             Send revised quote

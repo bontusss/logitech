@@ -15,6 +15,7 @@ import {
   Gem,
   Globe,
   Headphones,
+  Info,
   Instagram,
   Linkedin,
   Loader2,
@@ -217,6 +218,22 @@ const branding = computed(() => data.value?.branding ?? null)
 const primary = computed(() => /^#[0-9a-f]{6}$/i.test(branding.value?.primary_color ?? '')
   ? branding.value!.primary_color
   : '#2b4bff')
+// White or navy text, whichever reads better on the provider's colour.
+function readableOn(hex: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return '#ffffff'
+  const channel = (value: number) => {
+    const c = value / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const r = channel(parseInt(hex.slice(1, 3), 16))
+  const g = channel(parseInt(hex.slice(3, 5), 16))
+  const b = channel(parseInt(hex.slice(5, 7), 16))
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  return luminance > 0.4 ? '#0b1f44' : '#ffffff'
+}
+
+const onPrimary = computed(() => readableOn(primary.value))
+
 const secondary = computed(() => /^#[0-9a-f]{6}$/i.test(branding.value?.secondary_color ?? '')
   ? branding.value!.secondary_color
   : '#10172b')
@@ -1701,16 +1718,16 @@ const bookingCode = computed(() => bookingReference.value
               </div>
             </div>
 
-            <div v-else-if="currentStep === 3 && !bookingReference" class="booking-panel rounded-3xl border p-4 sm:p-6">
+            <div v-else-if="currentStep === 3 && !bookingReference" class="booking-panel rounded-[18px] border p-4 sm:p-6">
               <div class="flex items-start justify-between gap-3">
                 <div class="flex items-start gap-3">
-                  <span class="booking-icon-tile flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-success-100 to-success-50 text-success-700 dark:from-success-500/15 dark:to-success-500/10 dark:text-success-200"><CheckCircle2 :size="18" /></span>
+                  <span class="booking-icon-tile flex size-10 shrink-0 items-center justify-center rounded-xl bg-success-50 text-success-700 dark:text-success-200"><CheckCircle2 :size="18" /></span>
                   <div><h2 class="text-[16px] font-bold tracking-tight">Everything look right?</h2><p class="mt-1 text-[11.5px] text-slate-500">Review your details before sending this booking request.</p></div>
                 </div>
-                <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold tracking-wide text-slate-500 uppercase sm:inline dark:bg-white/10 dark:text-slate-300">Step 4 of 5</span>
+                <span class="hidden shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-500 sm:inline dark:bg-white/10 dark:text-slate-300">Step 4 of 5</span>
               </div>
-              <div v-if="authRequired && !signedIn" class="mt-4 rounded-2xl border border-brand-200 bg-brand-50/50 p-3.5 sm:p-4 dark:border-brand-400/20 dark:bg-brand-400/5">
-                <p class="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-brand-700 uppercase dark:text-brand-200">
+              <div v-if="authRequired && !signedIn" class="mt-4 rounded-[18px] border border-brand-200 bg-brand-50/50 p-3.5 sm:p-4 dark:border-brand-400/20 dark:bg-brand-400/5">
+                <p class="inline-flex items-center gap-1.5 text-[10px] font-bold text-brand-700 dark:text-brand-200">
                   <UserRound :size="13" /> Account required
                 </p>
                 <h3 class="mt-1.5 text-[14px] font-bold">Continue with Google</h3>
@@ -1724,21 +1741,21 @@ const bookingCode = computed(() => bookingReference.value
                     label="Continue with Google"
                   />
                 </div>
-                <p class="mt-2 text-center text-[9.5px] leading-4 text-slate-400">
+                <p class="mt-2 text-center text-[9.5px] leading-4 text-slate-500">
                   New to BOL? Your account is created automatically.
                 </p>
               </div>
               <div class="mt-5 space-y-3">
-                <section class="rounded-2xl border border-brand-200/60 bg-gradient-to-br from-brand-50 to-brand-50/60 p-3.5 dark:border-brand-400/20 dark:from-brand-400/10 dark:to-brand-400/5">
-                  <p class="text-[9px] font-bold tracking-[0.14em] text-brand-700/70 uppercase dark:text-brand-200/70">Route</p>
+                <section class="rounded-[18px] border border-brand-200/60 bg-brand-50 p-3.5 dark:border-brand-400/20">
+                  <p class="text-[9px] font-bold text-brand-700/70 dark:text-brand-200/70">Route</p>
                   <div class="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
                     <p class="flex gap-2"><MapPin :size="13" class="mt-0.5 shrink-0 text-success-600" /><span><b>Pickup</b><br />{{ pickupText }}</span></p>
                     <p class="flex gap-2"><MapPin :size="13" class="mt-0.5 shrink-0 text-red-600" /><span><b>Drop-off</b><br />{{ dropoffText }}</span></p>
                   </div>
                   <p v-if="form.pickup && form.dropoff" class="mt-2 text-[9px] font-medium text-success-700">Both locations have verified map pins.</p>
                 </section>
-                <section v-if="routeSelected" class="rounded-2xl border border-success-200/60 bg-gradient-to-br from-success-50 to-white p-3.5 dark:border-success-500/20 dark:from-success-500/10 dark:to-transparent">
-                  <p class="text-[9px] font-bold tracking-[0.14em] text-success-700/70 uppercase dark:text-success-200/70">Service</p>
+                <section v-if="routeSelected" class="rounded-[18px] border border-success-200/60 bg-success-50 p-3.5 dark:border-success-500/20">
+                  <p class="text-[9px] font-bold text-success-700/70 dark:text-success-200/70">Service</p>
                   <div class="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
                     <p><b>{{ serviceLabels[form.deliverySpeed] }}</b><br /><span class="text-slate-500">{{ selectedServiceOption?.price_minor ? formatCurrency(selectedServiceOption.price_minor, routeSelected.currency) : formatCurrency(routeSelected.price_minor, routeSelected.currency) }} base</span></p>
                     <p><b>Expected delivery</b><br /><span class="text-slate-500">
@@ -1756,8 +1773,8 @@ const bookingCode = computed(() => bookingReference.value
                   </p>
                   <p v-if="estimatedDeliveryPrice !== null" class="mt-1.5 text-[12px] font-bold text-slate-900 dark:text-white">Total before payment: {{ formatMoney(estimatedDeliveryPrice) }}</p>
                 </section>
-                <section class="rounded-2xl border border-accent-200/60 bg-gradient-to-br from-accent-50 to-accent-50/60 p-3.5 dark:border-accent-400/20 dark:from-accent-400/10 dark:to-accent-400/5">
-                  <p class="text-[9px] font-bold tracking-[0.14em] text-accent-700/70 uppercase dark:text-accent-200/70">Package</p>
+                <section class="rounded-[18px] border border-accent-200/60 bg-accent-50 p-3.5 dark:border-accent-400/20">
+                  <p class="text-[9px] font-bold text-accent-700/70 dark:text-accent-200/70">Package</p>
                   <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px]">
                     <span class="font-semibold">{{ availableCategoryOptions.find((item) => item.value === form.category)?.label }}</span>
                     <span>{{ form.weightKg }} kg</span>
@@ -1766,17 +1783,17 @@ const bookingCode = computed(() => bookingReference.value
                   <p v-if="form.instructions" class="mt-2 text-[10.5px] leading-5 text-slate-500">{{ form.instructions }}</p>
                   <img v-if="form.photoUrl" :src="form.photoUrl" alt="Package" class="mt-3 h-24 w-28 rounded-xl object-cover" />
                 </section>
-                <section class="rounded-2xl border border-brand-200/60 bg-gradient-to-br from-brand-50 to-accent-50/50 p-3.5 dark:border-brand-400/20 dark:from-brand-400/10 dark:to-accent-400/5">
-                  <p class="text-[9px] font-bold tracking-[0.14em] text-brand-700/70 uppercase dark:text-brand-200/70">People</p>
+                <section class="rounded-[18px] border border-brand-200/60 bg-brand-50 p-3.5 dark:border-brand-400/20">
+                  <p class="text-[9px] font-bold text-brand-700/70 dark:text-brand-200/70">People</p>
                   <div class="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
-                    <p><b>{{ form.senderName }}</b><br /><span class="text-slate-500">{{ form.senderPhone }} · Sender</span></p>
-                    <p><b>{{ form.receiverName }}</b><br /><span class="text-slate-500">{{ form.receiverPhone }} · Receiver</span></p>
+                    <p><b>{{ form.senderName }}</b><br /><span class="text-slate-500">{{ form.senderPhone }}, Sender</span></p>
+                    <p><b>{{ form.receiverName }}</b><br /><span class="text-slate-500">{{ form.receiverPhone }}, Receiver</span></p>
                   </div>
                 </section>
               </div>
-              <div class="mt-4 flex items-start gap-2 rounded-2xl border border-accent-200/70 bg-gradient-to-br from-accent-50 via-white to-success-50/60 p-3.5 dark:border-accent-400/20 dark:from-accent-400/10 dark:via-transparent dark:to-success-500/5">
+              <div class="mt-4 flex items-start gap-2 rounded-[18px] border border-accent-200/70 bg-accent-50 p-3.5 dark:border-accent-400/20">
                 <span class="flex size-6 shrink-0 items-center justify-center rounded-lg bg-white text-accent-700 shadow-sm dark:bg-white/10 dark:text-accent-200">
-                  <Sparkles :size="13" />
+                  <Info :size="13" />
                 </span>
                 <p v-if="estimatedDeliveryPrice !== null" class="text-[10.5px] leading-5 text-success-700 dark:text-success-200">
                   <b>Zone route delivery: {{ formatMoney(estimatedDeliveryPrice) }}.</b>
@@ -1791,13 +1808,11 @@ const bookingCode = computed(() => bookingReference.value
 
             <div
               v-else-if="currentStep === 4 && bookingReference"
-              class="relative overflow-hidden rounded-3xl border border-success-200/70 bg-gradient-to-br from-success-50 via-white to-brand-50/60 px-4 py-8 sm:px-8 sm:py-10 dark:border-success-500/20 dark:from-success-500/10 dark:via-transparent dark:to-brand-400/5"
+              class="relative overflow-hidden rounded-[18px] border border-success-200/70 bg-success-50 px-4 py-8 sm:px-8 sm:py-10 dark:border-success-500/20"
             >
-              <div class="pointer-events-none absolute -top-16 right-0 size-44 rounded-full bg-success-200/25 blur-3xl" />
-              <div class="pointer-events-none absolute -bottom-20 -left-8 size-48 rounded-full bg-brand-300/25 blur-3xl" />
               <div class="relative text-center">
-                <span class="booking-icon-tile mx-auto flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-success-500 to-success-500 text-white shadow-lg"><CheckCircle2 :size="27" /></span>
-                <p class="mt-5 text-[10px] font-bold tracking-[0.16em] text-success-700 uppercase dark:text-success-200">Request received</p>
+                <span class="booking-icon-tile mx-auto flex size-14 items-center justify-center rounded-[18px] bg-success-500 text-white shadow-lg"><CheckCircle2 :size="27" /></span>
+                <p class="mt-5 text-[10px] font-bold text-success-700 dark:text-success-200">Request received</p>
                 <h2 class="mt-2 text-[clamp(1.45rem,3vw,2rem)] font-extrabold tracking-tight">You’re all set.</h2>
                 <p class="mx-auto mt-2 max-w-md text-[12px] leading-6 text-slate-500">
                   {{ displayName }} has your delivery request and will coordinate the pickup.
@@ -1812,9 +1827,9 @@ const bookingCode = computed(() => bookingReference.value
               <div class="relative mt-6 grid gap-3 text-left md:grid-cols-2">
                 <section
                   v-if="!bookingSavedToAccount && signedIn"
-                  class="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-sm dark:border-white/10 dark:bg-white/5"
+                  class="rounded-[18px] border border-white/70 bg-white/85 p-4 shadow-sm dark:border-white/10 dark:bg-white/5"
                 >
-                  <p class="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-success-700 uppercase dark:text-success-200">
+                  <p class="inline-flex items-center gap-1.5 text-[10px] font-bold text-success-700 dark:text-success-200">
                     <UserPlus :size="13" /> Optional
                   </p>
                   <h3 class="mt-1.5 text-[13.5px] font-bold">Save this booking</h3>
@@ -1841,14 +1856,14 @@ const bookingCode = computed(() => bookingReference.value
                     <UserPlus v-else :size="13" />
                     {{ registering ? 'Saving…' : 'Save to my account' }}
                   </button>
-                  <p class="mt-2 text-[9.5px] text-slate-400">You can skip this and still track the parcel with the link beside it.</p>
+                  <p class="mt-2 text-[9.5px] text-slate-500">You can skip this and still track the parcel with the link beside it.</p>
                 </section>
 
                 <section
                   v-else
-                  class="rounded-2xl border border-success-200/70 bg-white/85 p-4 shadow-sm dark:border-success-500/20 dark:bg-white/5"
+                  class="rounded-[18px] border border-success-200/70 bg-white/85 p-4 shadow-sm dark:border-success-500/20 dark:bg-white/5"
                 >
-                  <p class="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-success-700 uppercase dark:text-success-200">
+                  <p class="inline-flex items-center gap-1.5 text-[10px] font-bold text-success-700 dark:text-success-200">
                     <CheckCircle2 :size="13" /> Saved
                   </p>
                   <h3 class="mt-1.5 text-[13.5px] font-bold">This booking is in your dashboard</h3>
@@ -1864,8 +1879,8 @@ const bookingCode = computed(() => bookingReference.value
                   </NuxtLink>
                 </section>
 
-                <section class="rounded-2xl border border-brand-200/70 bg-white/85 p-4 shadow-sm dark:border-brand-400/20 dark:bg-white/5">
-                  <p class="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-brand-700 uppercase dark:text-brand-200">
+                <section class="rounded-[18px] border border-brand-200/70 bg-white/85 p-4 shadow-sm dark:border-brand-400/20 dark:bg-white/5">
+                  <p class="inline-flex items-center gap-1.5 text-[10px] font-bold text-brand-700 dark:text-brand-200">
                     <MapPin :size="13" /> Track without an account
                   </p>
                   <h3 class="mt-1.5 text-[13.5px] font-bold">Your tracking link</h3>
@@ -1898,7 +1913,7 @@ const bookingCode = computed(() => bookingReference.value
                   </div>
                 </section>
               </div>
-              <p class="relative mt-4 text-center text-[10px] text-slate-400">
+              <p class="relative mt-4 text-center text-[10px] text-slate-500">
                 Keep the reference or tracking link handy if you contact the provider.
               </p>
             </div>
@@ -1917,7 +1932,7 @@ const bookingCode = computed(() => bookingReference.value
                 v-if="currentStep < 3"
                 type="button"
                 class="inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-[11px] font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl"
-                :style="{ backgroundImage: `linear-gradient(100deg, ${primary}, ${secondary})`, boxShadow: `0 12px 26px -14px ${primary}cc` }"
+                :style="{ backgroundColor: primary, color: onPrimary }"
                 @click="nextStep"
               >
                 Continue <ArrowRight :size="14" />
@@ -1927,7 +1942,7 @@ const bookingCode = computed(() => bookingReference.value
                 type="button"
                 :disabled="saving"
                 class="inline-flex min-h-11 items-center gap-2 rounded-xl px-5 text-[11px] font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-wait disabled:opacity-70"
-                :style="{ backgroundImage: `linear-gradient(100deg, ${primary}, ${secondary})`, boxShadow: `0 12px 26px -14px ${primary}cc` }"
+                :style="{ backgroundColor: primary, color: onPrimary }"
                 @click="createBooking"
               >
                 <Loader2 v-if="saving" :size="14" class="animate-spin" />
@@ -1938,25 +1953,23 @@ const bookingCode = computed(() => bookingReference.value
           </section>
 
           <aside class="space-y-4 lg:sticky lg:top-6">
-            <section class="booking-panel overflow-hidden rounded-3xl border">
+            <section class="booking-panel overflow-hidden rounded-[18px] border">
               <div
                 class="px-4 py-3.5 sm:px-5"
-                :style="{ backgroundImage: `linear-gradient(110deg, ${primary}, ${secondary})` }"
+                :style="{ backgroundColor: primary }"
               >
-                <p class="flex items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] text-white/85 uppercase">
-                  <Sparkles :size="12" /> Your delivery at a glance
-                </p>
+                <p class="text-[10px] font-bold" :style="{ color: onPrimary }">Your delivery at a glance</p>
               </div>
               <div class="p-4 sm:p-5">
                 <div class="space-y-3">
                   <div class="flex gap-2.5">
                     <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-success-50 text-success-700 dark:bg-success-500/15 dark:text-success-200"><MapPin :size="12" /></span>
-                    <div class="min-w-0"><p class="text-[9px] font-bold text-slate-400 uppercase">From</p><p class="mt-0.5 truncate text-[11px] font-semibold">{{ pickupText || 'Pickup location' }}</p></div>
+                    <div class="min-w-0"><p class="text-[9px] font-bold text-slate-500">From</p><p class="mt-0.5 truncate text-[11px] font-semibold">{{ pickupText || 'Pickup location' }}</p></div>
                   </div>
                   <div class="ml-3 h-4 border-l border-dashed border-slate-300 dark:border-white/20" />
                   <div class="flex gap-2.5">
                     <span class="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700 dark:bg-red-400/15 dark:text-red-200"><MapPin :size="12" /></span>
-                    <div class="min-w-0"><p class="text-[9px] font-bold text-slate-400 uppercase">To</p><p class="mt-0.5 truncate text-[11px] font-semibold">{{ dropoffText || 'Drop-off location' }}</p></div>
+                    <div class="min-w-0"><p class="text-[9px] font-bold text-slate-500">To</p><p class="mt-0.5 truncate text-[11px] font-semibold">{{ dropoffText || 'Drop-off location' }}</p></div>
                   </div>
                 </div>
                 <div class="my-4 h-px bg-slate-100 dark:bg-white/10" />
@@ -1965,7 +1978,7 @@ const bookingCode = computed(() => bookingReference.value
                   <span v-if="estimatedDeliveryPrice !== null" class="text-[15px] font-extrabold tracking-tight">{{ formatMoney(estimatedDeliveryPrice) }}</span>
                   <span v-else class="rounded-full bg-accent-50 px-2.5 py-1 text-[9px] font-bold text-accent-700 dark:bg-accent-400/10 dark:text-accent-200">Provider confirms</span>
                 </div>
-                <p v-if="estimatedDeliveryPrice !== null" class="mt-1 text-[9.5px] text-slate-500">Zone route · base price plus published extra-weight fee</p>
+                <p v-if="estimatedDeliveryPrice !== null" class="mt-1 text-[9.5px] text-slate-500">Zone route, base price plus published extra-weight fee</p>
                 <p class="mt-2 text-[9.5px] leading-4 text-slate-500">The item value below is for protection and is not your delivery charge.</p>
                 <div class="booking-soft mt-3 flex items-center justify-between rounded-xl border px-3 py-2.5">
                   <span class="text-[10px] text-slate-500">Item value</span>
@@ -1977,7 +1990,7 @@ const bookingCode = computed(() => bookingReference.value
               </div>
             </section>
 
-            <section class="booking-soft rounded-2xl border p-4">
+            <section class="booking-soft rounded-[18px] border p-4">
               <p class="flex items-center gap-1.5 text-[10px] font-bold text-slate-800 dark:text-slate-100">
                 <UserRound :size="12" :style="{ color: primary }" /> Need a hand?
               </p>
@@ -1989,8 +2002,8 @@ const bookingCode = computed(() => bookingReference.value
           </aside>
         </div>
       </template>
-      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-5 text-[9.5px] text-slate-400 dark:border-white/10">
-        <span class="inline-flex items-center gap-1.5"><ShieldCheck :size="12" class="text-success-500" /> {{ displayName }} · {{ location }}</span>
+      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-5 text-[9.5px] text-slate-500 dark:border-white/10">
+        <span class="inline-flex items-center gap-1.5"><ShieldCheck :size="12" class="text-success-500" /> {{ displayName }}, {{ location }}</span>
         <NuxtLink to="/" class="font-semibold text-slate-500 transition hover:text-slate-900 dark:hover:text-white">Powered by based on logistics</NuxtLink>
       </footer>
     </main>

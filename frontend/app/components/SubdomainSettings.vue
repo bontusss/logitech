@@ -86,7 +86,7 @@ async function save() {
 </script>
 
 <template>
-  <div class="dash-panel rounded-2xl border p-5">
+  <div class="dash-panel rounded-xl border p-5">
     <div class="flex items-start gap-2.5">
       <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
         <Globe2 :size="16" />

@@ -17,25 +17,27 @@ withDefaults(
 
 <template>
   <div>
-    <section class="marketing-hero relative overflow-hidden border-b border-ink-900/8">
-      <div aria-hidden="true" class="pointer-events-none absolute inset-0 grid-paper opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent_95%)]" />
-      <div class="relative mx-auto max-w-[920px] px-5 pt-12 pb-12 sm:px-8 sm:pt-16 sm:pb-14">
-        <SectionEyebrow label="Legal" />
-        <h1 class="mt-4 text-[clamp(2.2rem,5vw,3.6rem)] leading-[1] font-semibold tracking-[-0.05em] text-balance">
+    <section class="marketing-hero relative overflow-hidden">
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0 grid-paper opacity-40" />
+      <div class="relative mx-auto max-w-[640px] px-5 pt-12 pb-12 sm:px-8 sm:pt-16 sm:pb-14">
+        <h1 class="display text-[clamp(2.2rem,5vw,3.6rem)] text-ink-900">
           {{ title }}
         </h1>
-        <p class="mt-4 max-w-[680px] text-[17px] leading-[1.65] text-ink-900/65">
+        <p class="mt-4 text-[17px] leading-[1.65] text-ink-900/70 text-pretty">
           {{ intro }}
         </p>
-        <p class="mt-5 text-[13px] font-medium text-ink-900/50">
-          Last updated: {{ updated }} · BOL, a product of Bolapp Technologies, Nigeria
+        <p class="mt-5 text-[14px] text-ink-900/65">
+          Last updated {{ updated }}.
+        </p>
+        <p class="mt-1 text-[14px] text-ink-900/65">
+          BOL is a product of Bolapp Technologies, Nigeria.
         </p>
 
-        <div class="mt-7 rounded-2xl border border-ink-900/10 bg-surface p-5 sm:p-6 dark:border-white/10">
-          <p class="text-[12px] font-bold tracking-[0.14em] text-accent-700 uppercase dark:text-accent-300">The short version</p>
-          <ul class="mt-3 space-y-2">
-            <li v-for="line in summary" :key="line" class="flex gap-2.5 text-[15px] leading-relaxed text-ink-900/75">
-              <span class="mt-[9px] size-1.5 shrink-0 rounded-full bg-accent-500" />
+        <div class="mt-8 rounded-[18px] border border-ink-900/10 bg-surface p-5 sm:p-6 dark:border-white/10">
+          <h2 class="text-[15px] font-semibold text-ink-900">The short version</h2>
+          <ul class="mt-3 space-y-2.5">
+            <li v-for="line in summary" :key="line" class="flex gap-3 text-[15px] leading-[1.6] text-ink-900/75">
+              <span aria-hidden="true" class="mt-[9px] size-1.5 shrink-0 rounded-[2px] bg-ink-900/35" />
               {{ line }}
             </li>
           </ul>
@@ -44,27 +46,27 @@ withDefaults(
     </section>
 
     <section class="bg-surface">
-      <div class="legal-prose mx-auto max-w-[800px] px-5 py-14 sm:px-8 sm:py-16">
+      <div class="legal-prose mx-auto max-w-[640px] px-5 py-14 sm:px-8 sm:py-16">
         <slot />
       </div>
     </section>
 
-    <section class="border-t border-ink-900/10 bg-canvas px-5 py-12 sm:px-8">
-      <div class="mx-auto flex max-w-[800px] flex-col gap-4 rounded-2xl border border-ink-900/10 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+    <section class="bg-canvas px-5 py-14 sm:px-8 sm:py-16">
+      <div class="mx-auto flex max-w-[640px] flex-col gap-4 rounded-[18px] border border-ink-900/10 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
         <div class="flex items-start gap-3">
           <IconTile tone="accent" size="sm">
             <Mail :size="15" />
           </IconTile>
           <div>
             <p class="text-[15px] font-semibold">Questions about this document?</p>
-            <p class="mt-0.5 text-[13.5px] text-ink-900/55">Email the team and we will point you to the right answer.</p>
+            <p class="mt-0.5 text-[14px] text-ink-900/65">Email the team and we will point you to the right answer.</p>
           </div>
         </div>
         <a
-          href="mailto:hello@basedonlogistics.com"
-          class="text-[12.5px] font-semibold text-accent-700 hover:text-accent-600 dark:text-accent-300"
+          href="mailto:support@bolapp.ng"
+          class="inline-flex min-h-11 items-center text-[14px] font-semibold text-accent-700 underline decoration-2 underline-offset-4 hover:text-accent-800 dark:text-accent-300 dark:hover:text-accent-200"
         >
-          hello@basedonlogistics.com
+          support@bolapp.ng
         </a>
       </div>
     </section>
@@ -73,7 +75,7 @@ withDefaults(
 
 <style>
 .legal-prose {
-  color: color-mix(in srgb, var(--color-ink-900) 78%, transparent);
+  color: var(--color-ink-900);
   font-size: 1.0625rem;
   line-height: 1.75;
 }
@@ -88,6 +90,7 @@ withDefaults(
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.3;
+  text-wrap: balance;
 }
 
 .legal-prose h3 {
@@ -99,10 +102,11 @@ withDefaults(
 
 .legal-prose p {
   margin-top: 0.75rem;
+  text-wrap: pretty;
 }
 
 .legal-prose ul {
-  list-style: disc;
+  list-style: square;
   margin-top: 0.75rem;
   padding-left: 1.15rem;
 }
@@ -117,6 +121,18 @@ withDefaults(
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.legal-prose a:hover {
+  color: var(--color-accent-800);
+}
+
+html.dark .legal-prose a {
+  color: var(--color-accent-300);
+}
+
+html.dark .legal-prose a:hover {
+  color: var(--color-accent-200);
 }
 
 .legal-prose strong {

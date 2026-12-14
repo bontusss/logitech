@@ -548,7 +548,7 @@ async function onImportFile(event: Event) {
       `${counts.routesAdded} route${counts.routesAdded === 1 ? '' : 's'} added` +
         (counts.routesSkipped ? ` (${counts.routesSkipped} already existed)` : ''),
     )
-    notice.value = `Import finished: ${summary.join(' · ')}.`
+    notice.value = `Import finished: ${summary.join(', ')}.`
     if (problems.length) {
       const shown = problems.slice(0, 4).join(' ')
       error.value = `${shown}${problems.length > 4 ? ` (+${problems.length - 4} more issue${problems.length - 4 === 1 ? '' : 's'})` : ''}`
@@ -920,7 +920,7 @@ onMounted(load)
   <div class="dash-page space-y-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p class="text-[10px] font-bold tracking-[0.18em] text-accent-700 uppercase dark:text-accent-400">Coverage & pricing</p>
+        <p class="text-[10px] font-bold text-accent-700 dark:text-accent-400">Coverage & pricing</p>
         <h1 class="mt-1 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Zones & Routes</h1>
         <p class="mt-1 max-w-[640px] text-[12.5px] text-ink-900/60">
           Add the LGAs you serve, then publish a price for each direction you cover. The marketplace only matches these active routes.
@@ -973,7 +973,7 @@ onMounted(load)
     </div>
 
     <div v-else class="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-      <section class="rounded-2xl border border-ink-900/10 bg-white p-4">
+      <section class="rounded-xl border border-ink-900/10 bg-white p-4">
         <div class="flex items-center gap-2">
           <span class="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700"><MapPin :size="15" /></span>
           <div>
@@ -1034,7 +1034,7 @@ onMounted(load)
             <div class="min-w-0">
               <p class="truncate text-[12.5px] font-semibold">{{ zone.geo_name || zone.lga }}</p>
               <p class="text-[10.5px] text-ink-900/45">
-                {{ zone.geo_name && zone.geo_name !== zone.lga ? `${zone.lga} · ` : '' }}{{ zone.state }}
+                {{ zone.geo_name && zone.geo_name !== zone.lga ? `${zone.lga}, ` : '' }}{{ zone.state }}
               </p>
             </div>
             <button
@@ -1061,7 +1061,7 @@ onMounted(load)
         </button>
       </section>
 
-      <section class="rounded-2xl border border-ink-900/10 bg-white p-4">
+      <section class="rounded-xl border border-ink-900/10 bg-white p-4">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="flex size-8 items-center justify-center rounded-xl bg-accent-100 text-accent-800"><Route :size="15" /></span>
@@ -1228,7 +1228,7 @@ onMounted(load)
           <select v-model="routeForm.branchId" :class="fieldClass">
             <option value="">No specific branch</option>
             <option v-for="branch in branches" :key="branch.id" :value="branch.id">
-              {{ branch.name }} — {{ branch.address }}, {{ branch.city }}
+              {{ branch.name }}: {{ branch.address }}, {{ branch.city }}
             </option>
           </select>
           <span class="mt-1 block text-[10px] leading-snug text-ink-900/40">
@@ -1258,7 +1258,7 @@ onMounted(load)
       </section>
     </div>
 
-    <section v-if="!loading" class="overflow-hidden rounded-2xl border border-ink-900/10 bg-white">
+    <section v-if="!loading" class="overflow-hidden rounded-xl border border-ink-900/10 bg-white">
       <div class="flex items-center justify-between gap-2 border-b border-ink-900/8 px-4 py-3">
         <div>
           <h2 class="text-[14px] font-semibold">Your routes</h2>
@@ -1272,7 +1272,7 @@ onMounted(load)
       </div>
       <div v-else class="overflow-x-auto">
         <table class="w-full min-w-[680px] text-left text-[12px]">
-          <thead class="bg-canvas/60 text-[10px] font-bold tracking-[0.08em] text-ink-900/45 uppercase">
+          <thead class="bg-canvas/60 text-[10px] font-bold text-ink-900/45">
             <tr>
               <th class="px-4 py-2.5">Direction</th>
               <th class="px-4 py-2.5">Base price</th>
@@ -1287,7 +1287,7 @@ onMounted(load)
                 <p class="font-semibold">{{ routePlace(route.from_zone_name, route.from_lga) }} <span class="px-1 text-ink-900/30">→</span> {{ routePlace(route.to_zone_name, route.to_lga) }}</p>
                 <p class="text-[10.5px] text-ink-900/45">{{ route.from_state }} → {{ route.to_state }}</p>
                 <p v-if="route.dropoff_branch_name" class="mt-0.5 text-[9.5px] text-ink-900/40">
-                  Drop-off hub: {{ route.dropoff_branch_name }}<template v-if="route.dropoff_branch_address"> — {{ route.dropoff_branch_address }}</template>
+                  Drop-off hub: {{ route.dropoff_branch_name }}<template v-if="route.dropoff_branch_address">, {{ route.dropoff_branch_address }}</template>
                 </p>
                 <p class="mt-1 flex flex-wrap items-center gap-1 text-[9.5px] font-semibold">
                   <span v-if="route.pickup_available" class="rounded-full bg-success-50 px-1.5 py-0.5 text-success-700">Pickup</span>
@@ -1295,17 +1295,17 @@ onMounted(load)
                   <span v-if="!route.pickup_available && !route.dropoff_available" class="text-red-600">No service mode</span>
                 </p>
                 <p v-if="route.estimated_pickup_hours || route.estimated_delivery_hours" class="mt-0.5 text-[9.5px] text-ink-900/40">
-                  {{ [hoursLabel(route.estimated_pickup_hours) && `${hoursLabel(route.estimated_pickup_hours)} pickup`, hoursLabel(route.estimated_delivery_hours) && `${hoursLabel(route.estimated_delivery_hours)} delivery`].filter(Boolean).join(' · ') }}
+                  {{ [hoursLabel(route.estimated_pickup_hours) && `${hoursLabel(route.estimated_pickup_hours)} pickup`, hoursLabel(route.estimated_delivery_hours) && `${hoursLabel(route.estimated_delivery_hours)} delivery`].filter(Boolean).join(', ') }}
                 </p>
                 <p v-if="route.service_options?.length" class="mt-1 flex flex-wrap gap-1 text-[9.5px] font-semibold">
                   <span v-for="option in route.service_options" :key="option.id" class="rounded-full bg-ink-900/5 px-1.5 py-0.5 text-ink-900/60">
                     {{ option.speed.replace('_', '-') }} {{ formatMinor(option.price_minor) }}
-                    <template v-if="option.cutoff_time"> · by {{ option.cutoff_time }}</template>
+                    <template v-if="option.cutoff_time">, by {{ option.cutoff_time }}</template>
                   </span>
                 </p>
                 <p v-if="route.capacity_per_day || route.max_weight_kg" class="mt-0.5 text-[9.5px] text-ink-900/40">
                   <template v-if="route.max_weight_kg">Up to {{ route.max_weight_kg }} kg</template>
-                  <template v-if="route.capacity_per_day"> · {{ route.capacity_per_day }}/day</template>
+                  <template v-if="route.capacity_per_day">, {{ route.capacity_per_day }}/day</template>
                 </p>
               </td>
               <td class="px-4 py-3 font-semibold tabular-nums">{{ formatMinor(route.price_minor) }}</td>

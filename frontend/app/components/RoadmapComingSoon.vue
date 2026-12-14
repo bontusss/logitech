@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Lock, Rocket, Sparkles } from 'lucide-vue-next'
+import { Check, Lock, Rocket } from 'lucide-vue-next'
 
 type Audience = 'shipper' | 'provider'
 
@@ -61,7 +61,7 @@ const subtitle = computed(() =>
 
 <template>
   <section
-    class="overflow-hidden rounded-2xl border border-ink-900/10 bg-surface"
+    class="overflow-hidden rounded-xl border border-ink-900/10 bg-surface"
     :aria-label="`Coming soon features for ${audience === 'provider' ? 'providers' : 'shippers'}`"
   >
     <div class="flex flex-wrap items-start justify-between gap-3 border-b border-ink-900/8 px-4 py-4 sm:px-5">
@@ -70,13 +70,12 @@ const subtitle = computed(() =>
           <Rocket :size="17" />
         </span>
         <div>
-          <p class="text-[9.5px] font-semibold tracking-[0.16em] text-brand-600 uppercase">Roadmap</p>
-          <h2 class="mt-1 text-[14px] font-semibold">Coming soon</h2>
+          <h2 class="text-[14px] font-semibold">Coming soon</h2>
           <p class="mt-1 max-w-xl text-[11px] leading-relaxed text-ink-900/45">{{ subtitle }}</p>
         </div>
       </div>
       <span class="inline-flex items-center gap-1 rounded-full border border-accent-200/70 bg-accent-50 px-2.5 py-1 text-[10px] font-semibold text-accent-700 dark:border-accent-400/20 dark:bg-accent-400/10 dark:text-accent-300">
-        <Sparkles :size="11" /> In development
+        In development
       </span>
     </div>
 

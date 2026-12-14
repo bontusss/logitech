@@ -38,7 +38,7 @@ const routes = [
     <div v-else-if="step === 2" class="flex h-full flex-col justify-center">
       <div style="--d: 0.4s" class="m-pop rounded-[11px] border border-ink-900/8 bg-surface p-2.5 text-[12px] shadow-sm dark:border-white/10">
         <div class="flex items-center justify-between">
-          <span class="text-[10.5px] font-bold tracking-[0.08em] text-ink-900/45">NEW BOOKING</span>
+          <span class="text-[10.5px] font-bold text-ink-900/45">NEW BOOKING</span>
           <span style="--d: 1.2s" class="m-pop rounded-full bg-success-100 px-2 py-0.5 text-[10.5px] font-bold text-success-700 dark:bg-[#064e3b] dark:text-[#a7f3d0]">
             Paid
           </span>
@@ -54,7 +54,7 @@ const routes = [
     <!-- 3. Money goes to the bank -->
     <div v-else class="flex h-full flex-col justify-center">
       <div class="rounded-[11px] border border-ink-900/8 bg-surface p-2.5 text-[12px] dark:border-white/10">
-        <span class="text-[10.5px] font-bold tracking-[0.08em] text-ink-900/45">TODAY’S MONEY</span>
+        <span class="text-[10.5px] font-bold text-ink-900/45">TODAY’S MONEY</span>
         <p class="mt-1 text-[22px] leading-none font-semibold tracking-[-0.03em]">₦42,000</p>
         <div class="mt-2 flex items-center justify-between">
           <span class="text-ink-900/60">To your bank at 6pm</span>

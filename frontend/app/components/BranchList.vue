@@ -32,8 +32,8 @@ function managerName(branch: Branch) {
 </script>
 
 <template>
-  <div class="dash-panel overflow-hidden rounded-2xl border">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink-900/8 bg-gradient-to-r from-brand-50/60 via-white to-brand-50/50 px-4 py-3.5 sm:px-5 dark:from-brand-400/5 dark:via-transparent dark:to-brand-400/5">
+  <div class="dash-panel overflow-hidden rounded-xl border">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink-900/8 bg-brand-50 px-4 py-3.5 sm:px-5">
       <div>
         <h2 class="text-[14px] font-semibold">Branches</h2>
         <p class="mt-0.5 text-[10.5px] text-ink-900/40">
@@ -55,7 +55,7 @@ function managerName(branch: Branch) {
     </div>
 
     <div v-else-if="branches.length === 0" class="px-5 py-12 text-center">
-      <span class="mx-auto flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200">
+      <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:text-brand-200">
         <Building2 :size="19" />
       </span>
       <p class="mt-3 text-[13px] font-semibold">No branches yet</p>
@@ -74,7 +74,7 @@ function managerName(branch: Branch) {
 
     <ul v-else class="divide-y divide-ink-900/8">
       <li v-for="branch in branches" :key="branch.id" class="flex flex-wrap items-start gap-3 px-4 py-4 transition hover:bg-brand-50/30 sm:px-5">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:text-brand-200">
           <MapPin :size="16" />
         </span>
         <div class="min-w-0 flex-1">
@@ -85,7 +85,7 @@ function managerName(branch: Branch) {
             >
               {{ branch.name }}
             </NuxtLink>
-            <span class="rounded border border-ink-900/10 bg-canvas px-1.5 py-0.5 font-mono text-[9px] tracking-wide text-ink-900/45 uppercase dark:border-white/10 dark:bg-white/5">
+            <span class="rounded border border-ink-900/10 bg-canvas px-1.5 py-0.5 font-mono text-[9px] text-ink-900/45 dark:border-white/10 dark:bg-white/5">
               {{ branch.code }}
             </span>
             <span

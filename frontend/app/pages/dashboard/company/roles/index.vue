@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Loader2, ShieldCheck, Sparkles } from 'lucide-vue-next'
+import { CircleAlert, Loader2, ShieldCheck } from 'lucide-vue-next'
 import type { PermissionInfo, Role, RoleSavePayload } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
@@ -68,15 +68,10 @@ async function removeRole(role: Role) {
 
 <template>
   <div class="dash-page">
-    <header class="dash-hero relative overflow-hidden rounded-2xl border p-5 sm:p-6">
-      <div class="pointer-events-none absolute -top-16 right-10 size-44 rounded-full bg-accent-400/15 blur-3xl" />
-      <div class="pointer-events-none absolute -right-8 -bottom-24 size-52 rounded-full bg-brand-400/15 blur-3xl" />
+    <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p class="dash-eyebrow inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide">
-            <Sparkles :size="12" /> ACCESS CONTROL
-          </p>
-          <h1 class="mt-2 text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">
             Roles &amp; permissions
           </h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
@@ -97,7 +92,7 @@ async function removeRole(role: Role) {
       <CircleAlert :size="14" class="mt-0.5 shrink-0" /> {{ error }}
     </p>
 
-    <div v-if="loading && !roles.length" class="dash-panel mt-4 flex items-center gap-2 rounded-2xl border p-6 text-[12.5px] text-ink-900/45">
+    <div v-if="loading && !roles.length" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
       <Loader2 :size="15" class="animate-spin" /> Loading roles…
     </div>
 

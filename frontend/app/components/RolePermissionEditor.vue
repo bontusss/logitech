@@ -97,13 +97,13 @@ function submit() {
 }
 
 function permissionLabel(key: string) {
-  return key.replaceAll('.', ' · ').replaceAll('_', ' ')
+  return key.replaceAll('.', ', ').replaceAll('_', ' ')
 }
 </script>
 
 <template>
   <div class="space-y-4">
-    <div class="dash-panel flex flex-wrap items-start justify-between gap-3 rounded-2xl border p-5">
+    <div class="dash-panel flex flex-wrap items-start justify-between gap-3 rounded-xl border p-5">
       <div class="flex items-start gap-3">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200">
           <ShieldCheck :size="16" />
@@ -128,7 +128,7 @@ function permissionLabel(key: string) {
 
     <form
       v-if="creating || editing"
-      class="rounded-2xl border border-brand-200/70 bg-gradient-to-br from-brand-50/70 via-white to-brand-50/40 p-5 dark:border-brand-400/20 dark:from-brand-400/10 dark:via-transparent dark:to-brand-400/5"
+      class="rounded-xl border border-brand-200/70 bg-brand-50 p-5 dark:border-brand-400/20"
       @submit.prevent="submit"
     >
       <div class="flex items-start justify-between gap-3">
@@ -156,7 +156,7 @@ function permissionLabel(key: string) {
 
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
         <fieldset v-for="group in groups" :key="group.key">
-          <legend class="text-[10px] font-semibold tracking-[0.12em] text-ink-900/40 uppercase">
+          <legend class="text-[10px] font-semibold text-ink-900/40">
             {{ group.label }}
           </legend>
           <div class="mt-2 space-y-1">
@@ -195,22 +195,20 @@ function permissionLabel(key: string) {
     </form>
 
     <div class="grid gap-3 lg:grid-cols-2">
-      <article v-for="role in roles" :key="role.id" class="dash-card rounded-2xl border p-4">
+      <article v-for="role in roles" :key="role.id" class="dash-card rounded-xl border p-4">
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-start gap-2.5">
             <span
               class="flex size-8 shrink-0 items-center justify-center rounded-lg"
-              :class="role.key === 'owner'
-                ? 'bg-accent-100 text-accent-700 dark:bg-accent-400/15 dark:text-accent-200'
-                : 'bg-gradient-to-br from-brand-100 to-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200'"
+              :class="role.key === 'owner' ? 'bg-accent-100 text-accent-700 dark:bg-accent-400/15 dark:text-accent-200' : 'bg-brand-50 text-brand-700 dark:text-brand-200'"
             >
               <ShieldCheck :size="15" />
             </span>
             <div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <h3 class="text-[13px] font-semibold">{{ role.name }}</h3>
-                <span v-if="role.is_system" class="rounded border border-ink-900/10 bg-canvas px-1.5 py-0.5 text-[8.5px] font-medium tracking-wide text-ink-900/40 uppercase">System</span>
-                <span v-else class="rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[8.5px] font-medium tracking-wide text-brand-700 uppercase">Custom</span>
+                <span v-if="role.is_system" class="rounded border border-ink-900/10 bg-canvas px-1.5 py-0.5 text-[8.5px] font-medium text-ink-900/40">System</span>
+                <span v-else class="rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[8.5px] font-medium text-brand-700">Custom</span>
               </div>
               <p class="mt-1 font-mono text-[9.5px] text-ink-900/35">{{ role.key }}</p>
               <p v-if="role.description" class="mt-1 text-[10.5px] leading-relaxed text-ink-900/45">{{ role.description }}</p>
@@ -227,7 +225,7 @@ function permissionLabel(key: string) {
         </div>
 
         <div class="mt-3 border-t border-ink-900/8 pt-2.5">
-          <p class="text-[9.5px] font-medium tracking-[0.1em] text-ink-900/35 uppercase">
+          <p class="text-[9.5px] font-medium text-ink-900/35">
             {{ role.permissions.length }} permissions
           </p>
           <div class="mt-1.5 flex flex-wrap gap-1">
@@ -243,7 +241,7 @@ function permissionLabel(key: string) {
       </article>
     </div>
 
-    <div class="dash-soft flex items-start gap-2 rounded-2xl border p-4 text-[11px] leading-relaxed text-ink-900/45">
+    <div class="dash-soft flex items-start gap-2 rounded-xl border p-4 text-[11px] leading-relaxed text-ink-900/45">
       <KeyRound :size="14" class="mt-0.5 shrink-0 text-brand-500" />
       Custom roles can be selected when inviting staff or changing a member's role. Deleting a role
       requires moving its members first.

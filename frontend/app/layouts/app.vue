@@ -43,13 +43,10 @@ const isVerified = computed(
   () => (workspaceDetail.value?.company.status ?? currentCompany.value?.status) === 'verified',
 )
 
-type NavigationTone = 'brand' | 'accent' | 'success' | 'neutral'
-
 interface NavigationItem {
   label: string
   to: string
   icon: Component
-  tone: NavigationTone
   comingSoon?: boolean
   permission?: string
 }
@@ -65,37 +62,37 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
       {
         label: 'Workspace',
         items: [
-          { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, tone: 'brand' },
+          { label: 'Overview', to: '/dashboard', icon: LayoutDashboard },
         ],
       },
       {
         label: 'Shipments',
         items: [
-          { label: 'My Shipments', to: '/dashboard/customer/shipments', icon: Package, tone: 'brand' },
-          { label: 'Track Shipment', to: '/dashboard/customer/track', icon: MapPin, tone: 'accent' },
-          { label: 'Find Providers', to: '/dashboard/customer/providers', icon: Search, tone: 'success' },
-          { label: 'Saved Quotes', to: '/dashboard/customer/quotes', icon: FileText, tone: 'neutral' },
+          { label: 'My Shipments', to: '/dashboard/customer/shipments', icon: Package },
+          { label: 'Track Shipment', to: '/dashboard/customer/track', icon: MapPin },
+          { label: 'Find Providers', to: '/dashboard/customer/providers', icon: Search },
+          { label: 'Saved Quotes', to: '/dashboard/customer/quotes', icon: FileText },
         ],
       },
       {
         label: 'Personal',
         items: [
-          { label: 'Address Book', to: '/dashboard/customer/addresses', icon: MapPin, tone: 'brand' },
-          { label: 'Favourite Providers', to: '/dashboard/customer/favourites', icon: Star, tone: 'accent' },
-          { label: 'Payments & Receipts', to: '/dashboard/customer/payments', icon: CreditCard, tone: 'success' },
+          { label: 'Address Book', to: '/dashboard/customer/addresses', icon: MapPin },
+          { label: 'Favourite Providers', to: '/dashboard/customer/favourites', icon: Star },
+          { label: 'Payments & Receipts', to: '/dashboard/customer/payments', icon: CreditCard },
         ],
       },
       {
         label: 'Support',
         items: [
-          { label: 'Help & Support', to: '/dashboard/customer/support', icon: LifeBuoy, tone: 'brand' },
-          { label: 'Notifications', to: '/dashboard/customer/notifications', icon: Bell, tone: 'accent' },
+          { label: 'Help & Support', to: '/dashboard/customer/support', icon: LifeBuoy },
+          { label: 'Notifications', to: '/dashboard/customer/notifications', icon: Bell },
         ],
       },
       {
         label: 'Account',
         items: [
-          { label: 'Settings', to: '/dashboard/customer/settings', icon: Settings, tone: 'neutral' },
+          { label: 'Settings', to: '/dashboard/customer/settings', icon: Settings },
         ],
       },
     ]
@@ -104,8 +101,8 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
     return [{
       label: 'Workspace',
       items: [
-        { label: 'Overview', to: '/dashboard', icon: LayoutDashboard, tone: 'brand' },
-        { label: 'Onboarding', to: '/onboarding', icon: ClipboardList, tone: 'accent' },
+        { label: 'Overview', to: '/dashboard', icon: LayoutDashboard },
+        { label: 'Onboarding', to: '/onboarding', icon: ClipboardList },
       ],
     }]
   }
@@ -113,31 +110,31 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
   const groups: NavigationGroup[] = [
     {
       label: 'Workspace',
-      items: [{ label: 'Overview', to: '/dashboard', icon: LayoutDashboard, tone: 'brand' }],
+      items: [{ label: 'Overview', to: '/dashboard', icon: LayoutDashboard }],
     },
     {
       label: 'Operations',
       items: [
-        { label: 'Deliveries', to: '/dashboard/deliveries', icon: Truck, tone: 'brand', permission: 'shipments.view' },
-        { label: 'Customers', to: '/dashboard/customers', icon: Users, tone: 'neutral', permission: 'staff.view' },
-        { label: 'Requests', to: '/dashboard/requests', icon: ClipboardList, tone: 'accent', permission: 'bookings.manage' },
-        { label: 'Analytics', to: '/dashboard/company/analytics', icon: ChartNoAxesColumnIncreasing, tone: 'success', permission: 'reports.view' },
-        { label: 'Settlements', to: '/dashboard/company/settlements', icon: Landmark, tone: 'brand', permission: 'reports.view' },
-        { label: 'Drivers', to: '/dashboard/company/drivers', icon: UserRound, tone: 'neutral', permission: 'staff.view' },
+        { label: 'Deliveries', to: '/dashboard/deliveries', icon: Truck, permission: 'shipments.view' },
+        { label: 'Customers', to: '/dashboard/customers', icon: Users, permission: 'staff.view' },
+        { label: 'Requests', to: '/dashboard/requests', icon: ClipboardList, permission: 'bookings.manage' },
+        { label: 'Analytics', to: '/dashboard/company/analytics', icon: ChartNoAxesColumnIncreasing, permission: 'reports.view' },
+        { label: 'Settlements', to: '/dashboard/company/settlements', icon: Landmark, permission: 'reports.view' },
+        { label: 'Drivers', to: '/dashboard/company/drivers', icon: UserRound, permission: 'staff.view' },
       ],
     },
     {
       label: 'Setup',
       items: [
-        { label: 'Booking page', to: '/dashboard/company/booking', icon: CalendarCheck, tone: 'success', permission: 'bookings.manage' },
-        { label: 'Zones & Routes', to: '/dashboard/company/rates', icon: ClipboardList, tone: 'brand', permission: 'rates.view' },
+        { label: 'Booking page', to: '/dashboard/company/booking', icon: CalendarCheck, permission: 'bookings.manage' },
+        { label: 'Zones & Routes', to: '/dashboard/company/rates', icon: ClipboardList, permission: 'rates.view' },
       ],
     },
     {
       label: 'Settings',
       items: [
-        { label: 'Profile', to: '/dashboard/company', icon: Building2, tone: 'brand', permission: 'company.view' },
-        { label: 'Branding', to: '/dashboard/company/branding', icon: Palette, tone: 'accent', permission: 'branding.manage' },
+        { label: 'Profile', to: '/dashboard/company', icon: Building2, permission: 'company.view' },
+        { label: 'Branding', to: '/dashboard/company/branding', icon: Palette, permission: 'branding.manage' },
       ],
     },
   ]
@@ -216,11 +213,12 @@ watch(
     <!-- Mobile overlay -->
     <div
       v-if="mobileOpen"
-      class="fixed inset-0 z-40 bg-ink-950/40 backdrop-blur-sm lg:hidden"
+      class="fixed inset-0 z-40 bg-ink-950/40 lg:hidden"
       @click="mobileOpen = false"
     />
 
     <aside
+      id="workspace-sidebar"
       class="app-sidebar fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r transition-transform duration-200 lg:translate-x-0"
       :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"
     >
@@ -230,7 +228,7 @@ watch(
         </NuxtLink>
         <button
           type="button"
-          class="flex size-8 items-center justify-center rounded-lg text-ink-900/40 hover:bg-ink-900/5 lg:hidden"
+          class="flex size-11 items-center justify-center rounded-lg text-ink-900/40 hover:bg-ink-900/5 lg:hidden"
           aria-label="Close navigation"
           @click="mobileOpen = false"
         >
@@ -287,26 +285,26 @@ watch(
       <nav class="flex-1 overflow-y-auto px-3 py-5" aria-label="Workspace">
         <section v-for="group in navigationGroups" :key="group.label">
           <p
-            class="flex items-center gap-2 px-2 text-[10px] font-semibold tracking-[0.16em] text-ink-900/40 uppercase"
+            class="px-2 text-[10px] font-semibold text-ink-900/40"
             :class="group.label !== 'Workspace' ? 'mt-6' : ''"
           >
-            <span class="h-px w-3 rounded-full bg-accent-500" />
             {{ group.label }}
           </p>
           <ul class="mt-2 space-y-0.5">
             <li v-for="item in group.items" :key="item.to">
               <NuxtLink
                 :to="item.to"
-                class="sidebar-link flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-[13px] font-medium"
+                :aria-current="isActive(item.to) ? 'page' : undefined"
+                class="sidebar-link flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-2 text-[13px] font-medium"
                 :class="isActive(item.to) ? 'sidebar-link--active' : 'text-ink-900/65 hover:bg-brand-50 hover:text-ink-900 dark:hover:bg-white/5'"
               >
-                <span class="sidebar-icon" :class="`sidebar-icon--${item.tone}`">
+                <span class="sidebar-icon">
                   <component :is="item.icon" :size="14" />
                 </span>
                 <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
                 <span
                   v-if="item.comingSoon"
-                  class="ml-auto shrink-0 rounded-full border border-accent-200/80 bg-accent-50 px-1.5 py-0.5 text-[8.5px] font-semibold tracking-wide text-accent-700 uppercase"
+                  class="ml-auto shrink-0 rounded-full border border-accent-200/80 bg-accent-50 px-1.5 py-0.5 text-[8.5px] font-semibold text-accent-700"
                 >
                   Soon
                 </span>
@@ -330,12 +328,14 @@ watch(
     </aside>
 
     <div class="lg:pl-[264px]">
-      <header class="app-topbar sticky top-0 z-30 border-b backdrop-blur-xl">
+      <header class="app-topbar sticky top-0 z-30 border-b">
         <div class="flex h-16 items-center gap-3 px-4 sm:px-6">
           <button
             type="button"
-            class="flex size-9 items-center justify-center rounded-lg border border-ink-900/10 lg:hidden"
+            class="flex size-11 items-center justify-center rounded-lg border border-ink-900/10 lg:hidden"
             aria-label="Open navigation"
+            :aria-expanded="mobileOpen"
+            aria-controls="workspace-sidebar"
             @click="mobileOpen = true"
           >
             <Menu :size="18" />
@@ -355,7 +355,7 @@ watch(
           <div v-if="canInstall" class="relative lg:hidden">
             <button
               type="button"
-              class="flex size-9 items-center justify-center rounded-lg border border-accent-500/25 bg-accent-50 text-accent-700 transition hover:bg-accent-100 dark:bg-accent-500/10 dark:text-accent-300"
+              class="flex size-11 items-center justify-center rounded-lg border border-accent-500/25 bg-accent-50 text-accent-700 transition hover:bg-accent-100 dark:bg-accent-500/10 dark:text-accent-300"
               aria-label="Install the BOL app"
               :aria-expanded="installHelpOpen"
               @click="installApp"
@@ -387,7 +387,7 @@ watch(
           <div class="relative">
             <button
               type="button"
-              class="flex items-center gap-2 rounded-lg border border-ink-900/10 bg-surface px-2 py-1.5 transition hover:border-accent-500/40"
+              class="flex min-h-11 items-center gap-2 rounded-lg border border-ink-900/10 bg-surface px-2 py-1.5 transition hover:border-accent-500/40"
               :aria-expanded="profileOpen"
               @click="profileOpen = !profileOpen"
             >

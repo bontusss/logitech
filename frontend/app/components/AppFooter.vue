@@ -25,7 +25,7 @@ const columns = computed(() => [
     title: 'Company',
     links: [
       { label: 'About us', to: '/about' },
-      { label: 'Contact us', to: 'mailto:hello@basedonlogistics.com' },
+      { label: 'Contact us', to: 'mailto:support@bolapp.ng' },
       ...(whatsappUrl.value ? [{ label: 'Chat on WhatsApp', to: whatsappUrl.value }] : []),
       { label: 'Sign in', to: '/login' },
     ],
@@ -52,10 +52,10 @@ const columns = computed(() => [
 
           <div class="mt-6 grid gap-2 text-[14px] text-white/70">
             <a
-              href="mailto:hello@basedonlogistics.com"
+              href="mailto:support@bolapp.ng"
               class="inline-flex min-h-11 items-center transition hover:text-white"
             >
-              hello@basedonlogistics.com
+              support@bolapp.ng
             </a>
             <a
               v-if="whatsappUrl"

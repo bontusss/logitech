@@ -211,7 +211,7 @@ const totals = computed(() => ({
           { label: 'Processing', value: totals.processing },
           { label: 'Paid to date', value: totals.paid },
         ]" :key="card.label" class="rounded-xl border border-ink-900/10 bg-surface p-4">
-          <p class="text-[10px] font-semibold tracking-wide text-ink-900/45 uppercase">{{ card.label }}</p>
+          <p class="text-[10px] font-semibold text-ink-900/45">{{ card.label }}</p>
           <p class="mt-2 text-[19px] font-semibold tabular-nums">{{ formatMoney(card.value) }}</p>
         </div>
       </div>
@@ -222,14 +222,14 @@ const totals = computed(() => ({
         </div>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[720px] text-left text-[11.5px]">
-            <thead class="text-[9.5px] tracking-wide text-ink-900/40 uppercase">
+            <thead class="text-[9.5px] text-ink-900/40">
               <tr><th class="px-4 py-2.5">Provider</th><th class="px-4 py-2.5">Payout account</th><th class="px-4 py-2.5 text-right">Pending</th><th class="px-4 py-2.5 text-right">Available</th><th class="px-4 py-2.5 text-right">Processing</th><th class="px-4 py-2.5 text-right">Paid</th></tr>
             </thead>
             <tbody class="divide-y divide-ink-900/8">
               <tr v-for="provider in providers" :key="provider.company_id">
                 <td class="px-4 py-2.5 font-semibold">{{ provider.company_name }}</td>
                 <td class="px-4 py-2.5">
-                  <span v-if="provider.bank_verified">{{ provider.bank_name }} · {{ provider.account_number_masked }}</span>
+                  <span v-if="provider.bank_verified">{{ provider.bank_name }}, {{ provider.account_number_masked }}</span>
                   <span v-else class="text-rose-600">No verified account</span>
                 </td>
                 <td class="px-4 py-2.5 text-right tabular-nums">{{ formatMoney(provider.pending_minor) }}</td>
@@ -271,7 +271,7 @@ const totals = computed(() => ({
         <ul v-else class="divide-y divide-ink-900/8">
           <li v-for="batch in batches" :key="batch.id" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11.5px]">
             <div>
-              <p class="font-semibold">{{ formatDate(batch.business_date) }} · {{ batch.provider_count }} provider{{ batch.provider_count === 1 ? '' : 's' }}</p>
+              <p class="font-semibold">{{ formatDate(batch.business_date) }}, {{ batch.provider_count }} provider{{ batch.provider_count === 1 ? '' : 's' }}</p>
               <p class="mt-0.5 text-[10px] text-ink-900/45">{{ formatDate(batch.started_at) }} → {{ formatDate(batch.completed_at) }}</p>
             </div>
             <div class="flex items-center gap-2">
@@ -288,8 +288,8 @@ const totals = computed(() => ({
         <ul v-else class="divide-y divide-ink-900/8">
           <li v-for="payout in payouts" :key="payout.id" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11.5px]">
             <div class="min-w-0">
-              <p class="font-semibold">{{ payout.company_name }} · {{ formatMoney(payout.amount_minor) }}</p>
-              <p class="mt-0.5 text-[10px] text-ink-900/45">{{ payout.bank_name }} · {{ payout.account_number_masked }} · {{ formatDate(payout.created_at) }}</p>
+              <p class="font-semibold">{{ payout.company_name }}, {{ formatMoney(payout.amount_minor) }}</p>
+              <p class="mt-0.5 text-[10px] text-ink-900/45">{{ payout.bank_name }}, {{ payout.account_number_masked }}, {{ formatDate(payout.created_at) }}</p>
               <p v-if="payout.failure_reason" class="mt-0.5 text-[10px] text-rose-600">{{ payout.failure_reason }}</p>
             </div>
             <div class="flex items-center gap-2">

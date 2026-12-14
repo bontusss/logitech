@@ -12,7 +12,7 @@ const { confirmState, resolveConfirm } = useWorkspace()
       :aria-label="confirmState.title"
       @click.self="resolveConfirm(false)"
     >
-      <div class="w-full max-w-md rounded-2xl border border-ink-900/10 bg-surface p-5 shadow-2xl">
+      <div class="w-full max-w-md rounded-xl border border-ink-900/10 bg-surface p-5 shadow-2xl">
         <h2 class="text-[16px] font-semibold tracking-[-0.02em]">{{ confirmState.title }}</h2>
         <p class="mt-2 text-[12.5px] leading-relaxed text-ink-900/55">{{ confirmState.message }}</p>
         <div class="mt-5 flex justify-end gap-2">
