@@ -183,7 +183,7 @@ const quickActions = [
   {
     label: 'Book a shipment',
     detail: 'Start with a route and package',
-    to: '/#rate-search',
+    to: '/dashboard/customer/providers',
     icon: Package,
   },
   {
@@ -253,7 +253,7 @@ function transactionStatus(transaction: CustomerTransaction) {
           What you have spent, what is committed, and what still needs your attention.
         </p>
       </div>
-      <AppButton to="/#rate-search" size="md">
+      <AppButton to="/dashboard/customer/providers" size="md">
         Book a shipment
         <ArrowRight :size="15" />
       </AppButton>
@@ -278,7 +278,7 @@ function transactionStatus(transaction: CustomerTransaction) {
       Pending quotes are not payments yet. Pending payments are accepted bookings awaiting settlement, and refunds only appear once they have been processed successfully.
     </p>
 
-    <section class="mt-5 rounded-xl border border-ink-900/10 bg-surface p-4 sm:p-5">
+    <section class="mt-5 min-w-0 rounded-xl border border-ink-900/10 bg-surface p-4 sm:p-5">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="inline-flex items-center gap-1.5 text-[14px] font-semibold">
@@ -335,7 +335,7 @@ function transactionStatus(transaction: CustomerTransaction) {
     </section>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(250px,1fr)]">
-      <section class="rounded-xl border border-ink-900/10 bg-surface">
+      <section class="min-w-0 rounded-xl border border-ink-900/10 bg-surface">
         <div class="flex items-center justify-between gap-3 border-b border-ink-900/8 px-4 py-3.5">
           <div>
             <h2 class="text-[13.5px] font-semibold">Recent shipments</h2>
@@ -357,7 +357,7 @@ function transactionStatus(transaction: CustomerTransaction) {
           <p class="mx-auto mt-1 max-w-sm text-[11.5px] leading-relaxed text-ink-900/45">
             Compare providers and book your first shipment to see it here.
           </p>
-          <AppButton to="/#rate-search" size="sm" class="mt-4">Book a shipment</AppButton>
+          <AppButton to="/dashboard/customer/providers" size="sm" class="mt-4">Book a shipment</AppButton>
         </div>
         <div v-else class="overflow-x-auto">
           <table class="w-full min-w-[560px] text-left text-[11px]">
@@ -396,7 +396,7 @@ function transactionStatus(transaction: CustomerTransaction) {
         </div>
       </section>
 
-      <aside class="space-y-4">
+      <aside class="min-w-0 space-y-4">
         <section class="rounded-xl border border-ink-900/10 bg-surface p-4">
           <h2 class="text-[13px] font-semibold">Quick actions</h2>
           <div class="mt-3 space-y-1.5">
@@ -431,7 +431,7 @@ function transactionStatus(transaction: CustomerTransaction) {
     </div>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,1fr)]">
-      <section class="rounded-xl border border-ink-900/10 bg-surface">
+      <section class="min-w-0 rounded-xl border border-ink-900/10 bg-surface">
         <div class="flex items-center justify-between gap-3 border-b border-ink-900/8 px-4 py-3.5">
           <div>
             <h2 class="inline-flex items-center gap-1.5 text-[13.5px] font-semibold">
@@ -486,7 +486,7 @@ function transactionStatus(transaction: CustomerTransaction) {
         </ul>
       </section>
 
-      <section class="rounded-xl border border-ink-900/10 bg-surface">
+      <section class="min-w-0 rounded-xl border border-ink-900/10 bg-surface">
         <div class="flex items-center justify-between gap-3 border-b border-ink-900/8 px-4 py-3.5">
           <div>
             <h2 class="inline-flex items-center gap-1.5 text-[13.5px] font-semibold">

@@ -43,12 +43,17 @@ async function openFromToggle() {
 function updatePosition() {
   if (!root.value) return
   const rect = root.value.getBoundingClientRect()
-  const width = Math.min(352, window.innerWidth - 24)
+  const viewportWidth = document.documentElement.clientWidth
+  const width = Math.min(352, viewportWidth - 24)
+  const left = Math.min(
+    Math.max(12, rect.right - width),
+    Math.max(12, viewportWidth - width - 12),
+  )
   panelStyle.value = {
     top: `${rect.bottom + 8}px`,
-    right: `${Math.max(12, window.innerWidth - rect.right)}px`,
+    left: `${left}px`,
     width: `${width}px`,
-    maxHeight: `${window.innerHeight - rect.bottom - 20}px`,
+    maxHeight: `${Math.max(160, window.innerHeight - rect.bottom - 20)}px`,
   }
 }
 
