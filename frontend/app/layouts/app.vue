@@ -39,9 +39,11 @@ const profileOpen = ref(false)
 const installHelpOpen = ref(false)
 
 const isCustomer = computed(() => user.value?.account_type === 'customer')
-const isVerified = computed(
-  () => (workspaceDetail.value?.company.status ?? currentCompany.value?.status) === 'verified',
+const companyStatus = computed(
+  () => workspaceDetail.value?.company.status ?? currentCompany.value?.status,
 )
+const isVerified = computed(() => companyStatus.value === 'verified')
+const isSuspended = computed(() => !isCustomer.value && companyStatus.value === 'suspended')
 
 interface NavigationItem {
   label: string
@@ -97,6 +99,14 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
       },
     ]
   }
+  if (isSuspended.value) {
+    return [{
+      label: 'Workspace',
+      items: [
+        { label: 'Overview', to: '/dashboard', icon: LayoutDashboard },
+      ],
+    }]
+  }
   if (!isVerified.value) {
     return [{
       label: 'Workspace',
@@ -128,6 +138,7 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
       items: [
         { label: 'Booking page', to: '/dashboard/company/booking', icon: CalendarCheck, permission: 'bookings.manage' },
         { label: 'Zones & Routes', to: '/dashboard/company/rates', icon: ClipboardList, permission: 'rates.view' },
+        { label: 'Hubs', to: '/dashboard/company/branches', icon: MapPin, permission: 'branches.view' },
       ],
     },
     {
@@ -431,6 +442,23 @@ watch(
 
       <main class="app-main px-4 py-6 sm:px-6 sm:py-8">
         <div class="mx-auto max-w-[1000px]">
+          <section
+            v-if="isSuspended"
+            role="alert"
+            class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 sm:p-5"
+          >
+            <h2 class="text-[15px] font-semibold">Your company is suspended</h2>
+            <p class="mt-1.5 text-[13px] leading-relaxed">
+              Your booking page is not taking bookings right now, and your company does not appear in marketplace search.
+              Contact support to resolve this.
+            </p>
+            <a
+              href="mailto:support@bolapp.ng"
+              class="mt-3 inline-flex min-h-11 items-center rounded-lg border border-red-300 bg-white px-3.5 text-[12.5px] font-semibold text-red-700 transition hover:border-red-400"
+            >
+              Email support@bolapp.ng
+            </a>
+          </section>
           <slot />
         </div>
       </main>

@@ -153,9 +153,9 @@ function toggleMember(memberID: string) {
     <div class="dash-panel rounded-xl border p-5">
       <div class="flex items-center justify-between gap-3">
         <div>
-          <h2 class="text-[14px] font-semibold">Branch staff</h2>
+          <h2 class="text-[14px] font-semibold">Hub staff</h2>
           <p class="mt-0.5 text-[10.5px] text-ink-900/40">
-            Only assigned staff can view and operate this branch.
+            Only assigned staff can view and operate this hub.
           </p>
         </div>
         <span class="text-[10.5px] text-ink-900/40">{{ staff.length }} assigned</span>
@@ -207,7 +207,7 @@ function toggleMember(memberID: string) {
           <span v-if="member.is_manager" class="rounded border border-brand-200 bg-brand-50 px-1.5 py-0.5 text-[9px] font-semibold text-brand-700">Manager</span>
         </li>
       </ul>
-      <p v-else class="mt-4 text-[11.5px] text-ink-900/40">No staff assigned to this branch yet.</p>
+      <p v-else class="mt-4 text-[11.5px] text-ink-900/40">No staff assigned to this hub yet.</p>
     </div>
   </div>
 </template>

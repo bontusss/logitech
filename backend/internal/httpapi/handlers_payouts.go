@@ -322,11 +322,12 @@ func (a *API) providerSettlements(c *gin.Context) {
 		return
 	}
 
+	commissionBPS := a.effectiveCommissionBPS(ctx, tenant.CompanyID, time.Now())
 	c.JSON(http.StatusOK, gin.H{
 		"balance": balance, "payout_account": payoutAccount,
 		"ledger": ledger, "payouts": payouts,
 		"financial": financial, "chart": chart,
-		"commission_bps": a.cfg.PlatformCommissionBPS,
+		"commission_bps": commissionBPS,
 	})
 }
 

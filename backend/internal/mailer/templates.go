@@ -83,6 +83,12 @@ var emailDefinitions = map[string]emailDefinition{
 		body:      "invitation",
 		sender:    senderSupport,
 	},
+	"admin_invitation": {
+		subject:   "You are invited to the BOL admin dashboard",
+		preheader: "Set your password and sign in to platform administration.",
+		body:      "admin_invitation",
+		sender:    senderSupport,
+	},
 	"welcome_customer": {
 		subject:   "Welcome to BOL — shipping made simpler",
 		preheader: "A quick hello from Nnana, and a few ways to get started.",
@@ -111,6 +117,12 @@ var emailDefinitions = map[string]emailDefinition{
 		subject:   "{{.CompanyName}} is approved on BOL",
 		preheader: "Your company is live on the BOL marketplace.",
 		body:      "provider_approved",
+		sender:    senderSupport,
+	},
+	"founding_partner_approved": {
+		subject:   "Welcome to the BOL founding partners, {{.CompanyName}}",
+		preheader: "Thank you for trusting us and building with us. Here are your founding partner terms.",
+		body:      "founding_partner_approved",
 		sender:    senderSupport,
 	},
 	"provider_suspended": {
@@ -208,6 +220,9 @@ type EmailData struct {
 	Code            string
 	Expires         string
 	FailureCount    int
+	Role            string
+	CommissionRate  string
+	FoundingPeriod  string
 	AlertThreshold  int
 	QueueDepth      int
 	AlertWindow     string

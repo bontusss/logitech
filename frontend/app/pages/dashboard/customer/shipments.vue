@@ -544,6 +544,13 @@ async function rejectQuote(booking: CustomerBooking) {
               <CircleAlert :size="13" class="mt-0.5 shrink-0" />{{ payError }}
             </p>
 
+            <section v-if="selected.request_status === 'declined'" class="mb-3 rounded-xl border border-red-200 bg-red-50 p-3.5">
+              <p class="text-[11.5px] font-semibold text-red-800">The provider declined this request</p>
+              <p class="mt-1 text-[11px] leading-5 text-ink-900/60">
+                {{ selected.declined_reason || 'No reason was given.' }}
+              </p>
+            </section>
+
             <section v-if="selected.request_status === 'revised' && selected.revised_price_minor !== null" class="mb-3 rounded-xl border border-accent-200 bg-accent-50 p-3.5">
               <p class="text-[9.5px] font-semibold text-accent-800">Revised quote</p>
               <p class="mt-1 text-[14px] font-semibold tabular-nums">{{ formatMinor(selected.revised_price_minor, selected.currency) }}</p>

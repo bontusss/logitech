@@ -18,7 +18,7 @@ const emit = defineEmits<{
 
 const groupLabels: Record<string, string> = {
   company: 'Company',
-  branches: 'Branches',
+  branches: 'Hubs',
   staff: 'Staff',
   shipments: 'Shipments',
   rates: 'Rates',
@@ -150,7 +150,7 @@ function permissionLabel(key: string) {
         </label>
         <label class="block">
           <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Description</span>
-          <input v-model="form.description" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-brand-500" placeholder="Coordinates branch dispatch" />
+          <input v-model="form.description" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm focus:border-brand-500" placeholder="Coordinates hub dispatch" />
         </label>
       </div>
 

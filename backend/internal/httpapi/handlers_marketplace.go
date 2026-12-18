@@ -387,8 +387,8 @@ func (a *API) marketplaceCoverage(c *gin.Context) {
 
 	rows, err := a.svc.Q.ListMarketplaceZoneRoutesForLane(c.Request.Context(), db.ListMarketplaceZoneRoutesForLaneParams{
 		ServiceMode:       serviceMode,
-		OriginZoneID:      originID,
-		DestinationZoneID: destinationID,
+		OriginZoneID:      &originID,
+		DestinationZoneID: &destinationID,
 	})
 	if err != nil {
 		a.handleServiceError(c, err)
@@ -734,12 +734,29 @@ func (a *API) runMarketplaceSearch(ctx context.Context, req service.MarketplaceR
 	// zone; drop-off starts at the hub zone the customer is willing to visit.
 	rows, queryErr := a.svc.Q.ListMarketplaceZoneRoutesForLane(ctx, db.ListMarketplaceZoneRoutesForLaneParams{
 		ServiceMode:       req.ServiceMode,
-		OriginZoneID:      originID,
-		DestinationZoneID: destinationID,
+		OriginZoneID:      &originID,
+		DestinationZoneID: &destinationID,
 	})
 	if queryErr != nil {
 		return marketplaceSearchResult{}, queryErr
 	}
+	// When a neighbourhood zone sits inside an LGA zone, both routes can match.
+	// Keep only the most specific route per provider so the neighbourhood price
+	// wins over the parent LGA price.
+	bestRank := make(map[uuid.UUID]int32)
+	for _, row := range rows {
+		rank := row.OriginSpecificity + row.DestinationSpecificity
+		if current, ok := bestRank[row.CompanyID]; !ok || rank > current {
+			bestRank[row.CompanyID] = rank
+		}
+	}
+	filtered := rows[:0]
+	for _, row := range rows {
+		if row.OriginSpecificity+row.DestinationSpecificity == bestRank[row.CompanyID] {
+			filtered = append(filtered, row)
+		}
+	}
+	rows = filtered
 	routeIDs := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
 		routeIDs = append(routeIDs, row.RouteID)
@@ -868,6 +885,18 @@ func zoneProviderFromRow(row db.ListMarketplaceZoneRoutesForLaneRow) service.Zon
 		row.PickupAvailable, row.DropoffAvailable, row.EstimatedPickupHours, row.EstimatedDeliveryHours,
 		row.AcceptedItemCategories, row.ProhibitedItemCategories, row.ProviderRating, row.ProviderResponseMinutes,
 		derefString(row.DropoffBranchName), derefString(row.DropoffBranchAddress),
+		service.ZoneRoutePricing{
+			BasePriceMinor:           row.PriceMinor,
+			IncludedWeightKg:         numericToFloat64(row.IncludedWeightKg),
+			AdditionalWeightFeeMinor: row.AdditionalWeightFeeMinor,
+			PickupFeeMinor:           row.PickupFeeMinor,
+			HubDropoffDiscountMinor:  row.HubDropoffDiscountMinor,
+			SizeTiers:                service.ParseSizeTiers(row.SizeTiers),
+			VolumetricWeightEnabled:  row.VolumetricWeightEnabled,
+			CodFeeType:               row.CodFeeType,
+			CodFeeMinor:              row.CodFeeMinor,
+			CodFeePercent:            numericToFloat64(row.CodFeePercent),
+		},
 	)
 }
 
@@ -878,6 +907,7 @@ func zoneRouteProvider(
 	pickupAvailable, dropoffAvailable bool, pickupHours, deliveryHours pgtype.Numeric,
 	acceptedCategories, prohibitedCategories []string, providerRating, providerResponseMinutes float64,
 	dropoffBranchName, dropoffBranchAddress string,
+	pricing service.ZoneRoutePricing,
 ) service.ZoneRouteProvider {
 	description := ""
 	if publicDescription != nil {
@@ -901,11 +931,7 @@ func zoneRouteProvider(
 		ToLGA:                toLGA,
 		DropoffBranchName:    dropoffBranchName,
 		DropoffBranchAddress: dropoffBranchAddress,
-		Pricing: service.ZoneRoutePricing{
-			BasePriceMinor:           priceMinor,
-			IncludedWeightKg:         numericToFloat64(includedWeight),
-			AdditionalWeightFeeMinor: additionalFeeMinor,
-		},
+		Pricing:              pricing,
 		PickupAvailable:         pickupAvailable,
 		DropoffAvailable:        dropoffAvailable,
 		EstimatedPickupHours:    numericPointer(pickupHours),

@@ -1,0 +1,10 @@
+{{define "founding_partner_approved"}}
+<p style="margin:0 0 16px;">Hi{{with .FirstName}} {{.}}{{end}},</p>
+<p style="margin:0 0 16px;">Thank you for trusting us and for helping us build BOL together. We are glad to welcome <strong>{{.CompanyName}}</strong> as a founding partner.</p>
+<p style="margin:0 0 16px;">As a founding partner, your commission is <strong>{{.CommissionRate}}</strong> for <strong>{{.FoundingPeriod}}</strong>. After this period ends, the standard platform commission applies.</p>
+<p style="margin:0 0 16px;">Your company is now verified and live on the BOL marketplace. Shippers can find you, and your public booking page is ready to take booking requests.</p>
+<p style="margin:0 0 24px;">
+  <a href="{{.Link}}" style="display:inline-block;background-color:#ff7a00;color:#ffffff;font-family:'Switzer',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;padding:14px 24px;border-radius:10px;">Open your provider dashboard</a>
+</p>
+<p style="margin:0 0 8px;font-size:14px;color:#4e6e96;">Questions? Reply to this email and our team will help.</p>
+{{end}}

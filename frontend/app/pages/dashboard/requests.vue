@@ -35,8 +35,20 @@ interface RequestItem {
   request_status: 'pending' | 'revised' | 'awaiting_payment' | 'confirmed' | 'accepted' | 'declined' | 'expired' | 'cancelled'
   payment_deadline?: string | null
   provider_response_deadline?: string | null
+  declined_reason?: string | null
   saved_route_id?: string | null
 }
+
+const declineReasons = [
+  'Too far outside our service area',
+  'Route not currently served',
+  'Package too heavy or too large',
+  'Item type not accepted',
+  'Pickup or delivery time not available',
+  'Price cannot be confirmed for this route',
+  'No vehicle or driver available',
+  'Other',
+]
 interface Driver { id: string; full_name: string; phone: string; vehicle_plate: string; status: 'active' | 'suspended' | 'inactive' }
 
 const { api } = useApi()
@@ -56,6 +68,12 @@ const paymentSavingId = ref('')
 const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer' | 'paystack'>>({})
 const saveRouteOnAccept = ref(true)
 const savingRouteId = ref('')
+const declineOpen = ref(false)
+const declining = ref<RequestItem | null>(null)
+const declineReason = ref('')
+const declineCustomReason = ref('')
+const declineSaving = ref(false)
+const declineError = ref('')
 const currency = computed(() => detail.value?.settings.currency || 'NGN')
 
 onMounted(async () => { await load(); await Promise.all([fetchRequests(), fetchDrivers()]) })
@@ -173,9 +191,37 @@ async function saveRoute(request:RequestItem){
   finally{savingRouteId.value=''}
 }
 
-async function declineRequest(request:RequestItem){
-  const approved=await confirm({title:'Decline request?',message:`Decline the request from ${request.sender_name}?`,confirmLabel:'Decline request',danger:true});if(!approved)return
-  try{await api(`/companies/me/requests/${request.id}/decline`,{method:'POST'});notify('Request declined.');await fetchRequests()}catch(err){error.value=apiErrorMessage(err,'Could not decline this request.')}
+function openDecline(request:RequestItem){
+  declining.value=request
+  declineReason.value=''
+  declineCustomReason.value=''
+  declineError.value=''
+  declineOpen.value=true
+}
+
+async function submitDecline(){
+  if(!declining.value){return}
+  const reason = declineReason.value === 'Other'
+    ? declineCustomReason.value.trim()
+    : declineReason.value
+  if(!reason){
+    declineError.value = declineReason.value === 'Other'
+      ? 'Type the reason for declining this request.'
+      : 'Choose a reason for declining this request.'
+    return
+  }
+  declineSaving.value=true
+  declineError.value=''
+  try{
+    await api(`/companies/me/requests/${declining.value.id}/decline`,{
+      method:'POST',
+      body:{reason},
+    })
+    declineOpen.value=false
+    notify('Request declined.')
+    await fetchRequests()
+  }catch(err){declineError.value=apiErrorMessage(err,'Could not decline this request.')}
+  finally{declineSaving.value=false}
 }
 function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeURIComponent(id)}`)}
 </script>
@@ -294,6 +340,9 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
               </div>
             </div>
           </div>
+          <p v-if="request.request_status === 'declined' && request.declined_reason" class="mt-3 text-[11px] text-ink-900/60">
+            <span class="font-medium text-ink-900/45">Decline reason:</span> {{ request.declined_reason }}
+          </p>
           <div class="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-ink-900/8 pt-3">
             <div>
               <p class="text-[10.5px] text-ink-900/55">
@@ -361,7 +410,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
               <button
                 type="button"
                 class="rounded-lg border border-red-200 px-3 py-2 text-[10.5px] font-semibold text-red-700 transition hover:bg-red-50"
-                @click="declineRequest(request)"
+                @click="openDecline(request)"
               >
                 Decline
               </button>
@@ -487,6 +536,67 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
             class="rounded-lg bg-accent-500 px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
           >
             {{ saving ? 'Accepting…' : 'Accept & request payment' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div
+      v-if="declineOpen"
+      class="fixed inset-0 z-[80] flex items-center justify-center bg-ink-950/55 px-3 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="decline-request-heading"
+      @click.self="declineOpen = false"
+    >
+      <form class="dash-modal w-full max-w-md overflow-hidden rounded-xl border shadow-2xl" @submit.prevent="submitDecline">
+        <div class="flex items-start justify-between gap-3 border-b border-ink-900/8 bg-white p-5 dark:bg-white/5">
+          <div>
+            <h2 id="decline-request-heading" class="text-[15px] font-semibold">Decline request</h2>
+            <p class="mt-1 text-[11px] text-ink-900/50">
+              Tell {{ declining?.sender_name }} why you cannot take this shipment.
+            </p>
+          </div>
+          <button type="button" class="rounded-lg p-1.5 text-ink-900/45 hover:bg-ink-900/5" aria-label="Close" @click="declineOpen = false">
+            <X :size="18" />
+          </button>
+        </div>
+        <div class="space-y-4 p-5">
+          <label class="block">
+            <span class="mb-1.5 block text-[11px] font-medium">Reason</span>
+            <select
+              v-model="declineReason"
+              required
+              class="min-h-11 w-full rounded-lg border border-slate-300 bg-surface px-3 py-2.5 text-[12px]"
+            >
+              <option value="" disabled>Choose a reason</option>
+              <option v-for="reason in declineReasons" :key="reason" :value="reason">{{ reason }}</option>
+            </select>
+          </label>
+          <label v-if="declineReason === 'Other'" class="block">
+            <span class="mb-1.5 block text-[11px] font-medium">Type the reason</span>
+            <textarea
+              v-model="declineCustomReason"
+              rows="3"
+              maxlength="500"
+              required
+              placeholder="Explain why you cannot accept this request"
+              class="w-full rounded-lg border border-slate-300 bg-surface px-3 py-2.5 text-[12px]"
+            />
+          </label>
+          <p v-if="declineError" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-700">
+            {{ declineError }}
+          </p>
+        </div>
+        <div class="flex justify-end gap-2 border-t border-ink-900/8 bg-white px-5 py-4 dark:bg-white/5">
+          <button type="button" class="min-h-11 rounded-lg border px-3 py-2 text-[11px] font-semibold" @click="declineOpen = false">Cancel</button>
+          <button
+            type="submit"
+            :disabled="declineSaving"
+            class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
+          >
+            <Loader2 v-if="declineSaving" :size="12" class="animate-spin" />
+            {{ declineSaving ? 'Declining…' : 'Decline request' }}
           </button>
         </div>
       </form>

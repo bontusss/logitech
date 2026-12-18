@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -312,17 +314,19 @@ func (a *API) listProviderZoneRoutes(c *gin.Context) {
 }
 
 type providerServiceOptionInput struct {
-	Speed         string   `json:"speed" binding:"required,oneof=instant same_day standard"`
-	PriceMinor    int64    `json:"price_minor" binding:"gte=0"`
-	DeliveryHours *float64 `json:"delivery_hours" binding:"omitempty,gte=0,lte=2160"`
-	CutoffTime    string   `json:"cutoff_time" binding:"omitempty,max=5"`
-	Status        string   `json:"status" binding:"omitempty,oneof=active inactive"`
+	Speed          string   `json:"speed" binding:"required,oneof=instant same_day standard"`
+	PriceMinor     int64    `json:"price_minor" binding:"gte=0"`
+	SurchargeType  string   `json:"surcharge_type" binding:"omitempty,oneof=flat percent"`
+	SurchargeValue *float64 `json:"surcharge_value" binding:"omitempty,gte=0"`
+	DeliveryHours  *float64 `json:"delivery_hours" binding:"omitempty,gte=0,lte=2160"`
+	CutoffTime     string   `json:"cutoff_time" binding:"omitempty,max=5"`
+	Status         string   `json:"status" binding:"omitempty,oneof=active inactive"`
 }
 
 type providerZoneRouteInput struct {
 	FromZoneID               string                       `json:"from_zone_id" binding:"required,uuid"`
 	ToZoneID                 string                       `json:"to_zone_id" binding:"required,uuid"`
-	PriceMinor               int64                        `json:"price_minor" binding:"gte=0"`
+	PriceMinor               int64                        `json:"price_minor" binding:"gt=0"`
 	IncludedWeightKg         float64                      `json:"included_weight_kg" binding:"gte=0,lte=500"`
 	AdditionalWeightFeeMinor int64                        `json:"additional_weight_fee_minor" binding:"gte=0"`
 	PickupAvailable          *bool                        `json:"pickup_available"`
@@ -337,7 +341,70 @@ type providerZoneRouteInput struct {
 	MaxHeightCm              *float64                     `json:"max_height_cm" binding:"omitempty,gte=0,lte=300"`
 	RestrictedItems          []string                     `json:"restricted_items"`
 	CapacityPerDay           int32                        `json:"capacity_per_day" binding:"gte=0"`
+	PickupFeeMinor           int64                        `json:"pickup_fee_minor" binding:"gte=0"`
+	HubDropoffDiscountMinor  int64                        `json:"hub_dropoff_discount_minor" binding:"gte=0"`
+	SizeTiers                []service.SizeTier           `json:"size_tiers"`
+	VolumetricWeightEnabled  bool                         `json:"volumetric_weight_enabled"`
+	DistanceKm               *float64                     `json:"distance_km" binding:"omitempty,gte=0,lte=100000"`
+	PickupWindowUnit         string                       `json:"pickup_window_unit" binding:"omitempty,oneof=hours days business_days"`
+	DeliveryWindowUnit       string                       `json:"delivery_window_unit" binding:"omitempty,oneof=hours days business_days"`
+	CodFeeType               string                       `json:"cod_fee_type" binding:"omitempty,oneof=flat percent"`
+	CodFeeMinor              int64                        `json:"cod_fee_minor" binding:"gte=0"`
+	CodFeePercent            float64                      `json:"cod_fee_percent" binding:"omitempty,gte=0,lte=100"`
+	ReturnFeeMinor           int64                        `json:"return_fee_minor" binding:"gte=0"`
+	EffectiveFrom            *string                      `json:"effective_from"`
 	ServiceOptions           []providerServiceOptionInput `json:"service_options"`
+}
+
+// routePricingArgs normalises optional pricing controls and marshals size tiers
+// for the database. Empty or missing values keep the legacy defaults.
+func (r providerZoneRouteInput) routePricingArgs() (sizeTiers []byte, pickupUnit, deliveryUnit, codType string, effectiveFrom *time.Time, err error) {
+	for _, tier := range r.SizeTiers {
+		if strings.TrimSpace(tier.Label) == "" {
+			return nil, "", "", "", nil, errors.New("size tier labels are required")
+		}
+		if tier.ExtraChargeMinor < 0 {
+			return nil, "", "", "", nil, errors.New("size tier charges must be zero or more")
+		}
+		for _, dim := range []*float64{tier.MaxLengthCM, tier.MaxWidthCM, tier.MaxHeightCM} {
+			if dim != nil && *dim <= 0 {
+				return nil, "", "", "", nil, errors.New("size tier dimensions must be positive")
+			}
+		}
+	}
+	if len(r.SizeTiers) == 0 {
+		sizeTiers = []byte("[]")
+	} else {
+		sizeTiers, err = json.Marshal(r.SizeTiers)
+		if err != nil {
+			return nil, "", "", "", nil, err
+		}
+	}
+	pickupUnit = r.PickupWindowUnit
+	if pickupUnit == "" {
+		pickupUnit = "hours"
+	}
+	deliveryUnit = r.DeliveryWindowUnit
+	if deliveryUnit == "" {
+		deliveryUnit = "hours"
+	}
+	codType = r.CodFeeType
+	if codType == "" {
+		codType = "flat"
+	}
+	if r.EffectiveFrom != nil && strings.TrimSpace(*r.EffectiveFrom) != "" {
+		raw := strings.TrimSpace(*r.EffectiveFrom)
+		for _, layout := range []string{time.RFC3339, "2006-01-02"} {
+			if parsed, parseErr := time.Parse(layout, raw); parseErr == nil {
+				effectiveFrom = &parsed
+				break
+			}
+		}
+		if effectiveFrom == nil {
+			return nil, "", "", "", nil, errors.New("effective date must be a valid date")
+		}
+	}
+	return sizeTiers, pickupUnit, deliveryUnit, codType, effectiveFrom, nil
 }
 
 func (r providerZoneRouteInput) dropoffBranchID() (*uuid.UUID, bool) {
@@ -379,7 +446,12 @@ func (a *API) createProviderZoneRoute(c *gin.Context) {
 	}
 	branchID, branchOK := req.dropoffBranchID()
 	if !branchOK {
-		fail(c, http.StatusBadRequest, "invalid_zone_route", "Choose a valid drop-off branch.")
+		fail(c, http.StatusBadRequest, "invalid_zone_route", "Choose a valid drop-off hub.")
+		return
+	}
+	sizeTiers, pickupUnit, deliveryUnit, codType, effectiveFrom, pricingErr := req.routePricingArgs()
+	if pricingErr != nil {
+		fail(c, http.StatusBadRequest, "invalid_zone_route", "Check the pricing options: "+pricingErr.Error()+".")
 		return
 	}
 	ctx := c.Request.Context()
@@ -406,6 +478,18 @@ func (a *API) createProviderZoneRoute(c *gin.Context) {
 			MaxHeightCm:              optionalNumeric(req.MaxHeightCm),
 			RestrictedItems:          nonNilStrings(req.RestrictedItems),
 			CapacityPerDay:           req.CapacityPerDay,
+			PickupFeeMinor:           req.PickupFeeMinor,
+			HubDropoffDiscountMinor:  req.HubDropoffDiscountMinor,
+			SizeTiers:                sizeTiers,
+			VolumetricWeightEnabled:  req.VolumetricWeightEnabled,
+			DistanceKm:               optionalNumeric(req.DistanceKm),
+			PickupWindowUnit:         pickupUnit,
+			DeliveryWindowUnit:       deliveryUnit,
+			CodFeeType:               codType,
+			CodFeeMinor:              req.CodFeeMinor,
+			CodFeePercent:            float64ToNumeric(req.CodFeePercent),
+			ReturnFeeMinor:           req.ReturnFeeMinor,
+			EffectiveFrom:            effectiveFrom,
 		})
 		if err != nil {
 			return err
@@ -461,7 +545,12 @@ func (a *API) updateProviderZoneRoute(c *gin.Context) {
 	}
 	branchID, branchOK := req.dropoffBranchID()
 	if !branchOK {
-		fail(c, http.StatusBadRequest, "invalid_zone_route", "Choose a valid drop-off branch.")
+		fail(c, http.StatusBadRequest, "invalid_zone_route", "Choose a valid drop-off hub.")
+		return
+	}
+	sizeTiers, pickupUnit, deliveryUnit, codType, effectiveFrom, pricingErr := req.routePricingArgs()
+	if pricingErr != nil {
+		fail(c, http.StatusBadRequest, "invalid_zone_route", "Check the pricing options: "+pricingErr.Error()+".")
 		return
 	}
 	ctx := c.Request.Context()
@@ -489,6 +578,18 @@ func (a *API) updateProviderZoneRoute(c *gin.Context) {
 			MaxHeightCm:              optionalNumeric(req.MaxHeightCm),
 			RestrictedItems:          nonNilStrings(req.RestrictedItems),
 			CapacityPerDay:           req.CapacityPerDay,
+			PickupFeeMinor:           req.PickupFeeMinor,
+			HubDropoffDiscountMinor:  req.HubDropoffDiscountMinor,
+			SizeTiers:                sizeTiers,
+			VolumetricWeightEnabled:  req.VolumetricWeightEnabled,
+			DistanceKm:               optionalNumeric(req.DistanceKm),
+			PickupWindowUnit:         pickupUnit,
+			DeliveryWindowUnit:       deliveryUnit,
+			CodFeeType:               codType,
+			CodFeeMinor:              req.CodFeeMinor,
+			CodFeePercent:            float64ToNumeric(req.CodFeePercent),
+			ReturnFeeMinor:           req.ReturnFeeMinor,
+			EffectiveFrom:            effectiveFrom,
 		})
 		if err != nil {
 			return err
@@ -605,12 +706,14 @@ var (
 
 func routeServiceOptionDTO(option db.RouteServiceOption) gin.H {
 	return gin.H{
-		"id":             option.ID,
-		"speed":          option.Speed,
-		"price_minor":    option.PriceMinor,
-		"delivery_hours": numericPointer(option.DeliveryHours),
-		"cutoff_time":    option.CutoffTime,
-		"status":         option.Status,
+		"id":              option.ID,
+		"speed":           option.Speed,
+		"price_minor":     option.PriceMinor,
+		"surcharge_type":  option.SurchargeType,
+		"surcharge_value": numericToFloat64(option.SurchargeValue),
+		"delivery_hours":  numericPointer(option.DeliveryHours),
+		"cutoff_time":     option.CutoffTime,
+		"status":          option.Status,
 	}
 }
 
@@ -633,6 +736,18 @@ func routeDTOWithOptions(route db.PricingZoneRate, options []db.RouteServiceOpti
 		"max_height_cm":            numericPointer(route.MaxHeightCm),
 		"restricted_items":         nonNilStrings(route.RestrictedItems),
 		"capacity_per_day":         route.CapacityPerDay,
+		"pickup_fee_minor":         route.PickupFeeMinor,
+		"hub_dropoff_discount_minor": route.HubDropoffDiscountMinor,
+		"size_tiers":               service.ParseSizeTiers(route.SizeTiers),
+		"volumetric_weight_enabled": route.VolumetricWeightEnabled,
+		"distance_km":              numericPointer(route.DistanceKm),
+		"pickup_window_unit":       route.PickupWindowUnit,
+		"delivery_window_unit":     route.DeliveryWindowUnit,
+		"cod_fee_type":             route.CodFeeType,
+		"cod_fee_minor":            route.CodFeeMinor,
+		"cod_fee_percent":          numericToFloat64(route.CodFeePercent),
+		"return_fee_minor":         route.ReturnFeeMinor,
+		"effective_from":           route.EffectiveFrom,
 		"service_options":          serviceOptions,
 	}
 }
@@ -648,17 +763,28 @@ func (a *API) saveRouteServiceOptions(
 		if option.Speed == "" {
 			continue
 		}
-		if option.PriceMinor == 0 {
-			option.PriceMinor = basePrice
+		if option.SurchargeType == "" {
+			option.SurchargeType = "flat"
 		}
 		if option.Status == "" {
 			option.Status = "active"
+		}
+		if option.Speed != "standard" && option.SurchargeValue != nil {
+			value := *option.SurchargeValue
+			surcharge := value * 100
+			if option.SurchargeType == "percent" {
+				surcharge = float64(basePrice) * value / 100
+			}
+			option.PriceMinor = basePrice + int64(math.Round(surcharge))
+		}
+		if option.PriceMinor == 0 {
+			option.PriceMinor = basePrice
 		}
 		bySpeed[option.Speed] = option
 	}
 	if _, ok := bySpeed["standard"]; !ok {
 		bySpeed["standard"] = providerServiceOptionInput{
-			Speed: "standard", PriceMinor: basePrice, DeliveryHours: baseHours, Status: "active",
+			Speed: "standard", PriceMinor: basePrice, SurchargeType: "flat", DeliveryHours: baseHours, Status: "active",
 		}
 	}
 
@@ -694,10 +820,19 @@ func (a *API) saveRouteServiceOptions(
 			}
 			cutoffPtr = &cutoff
 		}
+		surchargeValue := 0.0
+		if option.SurchargeValue != nil {
+			surchargeValue = *option.SurchargeValue
+		}
+		if speed == "standard" {
+			option.PriceMinor = basePrice
+			surchargeValue = 0
+		}
 		row, err := q.InsertRouteServiceOption(ctx, db.InsertRouteServiceOptionParams{
 			CompanyID: companyID, RouteID: routeID, Speed: speed,
 			PriceMinor: option.PriceMinor, DeliveryHours: optionalNumeric(option.DeliveryHours),
 			CutoffTime: cutoffPtr, Status: option.Status,
+			SurchargeType: option.SurchargeType, SurchargeValue: float64ToNumeric(surchargeValue),
 		})
 		if err != nil {
 			return nil, err

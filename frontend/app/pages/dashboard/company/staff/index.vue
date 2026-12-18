@@ -164,7 +164,7 @@ async function saveMember() {
 async function removeMember(member: StaffMember) {
   const approved = await confirm({
     title: 'Remove staff member?',
-    message: `${member.full_name} will lose access to this company immediately. Their branch assignments are removed.`,
+    message: `${member.full_name} will lose access to this company immediately. Their hub assignments are removed.`,
     confirmLabel: 'Remove',
     danger: true,
   })
@@ -217,7 +217,7 @@ async function revoke(invitation: CompanyInvitation) {
         <div>
           <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Staff</h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
-            Invite team members, assign them to branches and keep roles precise. Suspended members
+            Invite team members, assign them to hubs and keep roles precise. Suspended members
             lose access immediately; invitations expire after seven days.
           </p>
         </div>
@@ -290,8 +290,8 @@ async function revoke(invitation: CompanyInvitation) {
       </label>
       <label class="rounded-xl border border-ink-900/10 bg-white px-2.5 py-2 shadow-sm dark:bg-white/5">
         <select v-model="branchFilter" class="bg-transparent text-[11.5px] outline-none">
-          <option value="all">All branches</option>
-          <option value="none">No branch assigned</option>
+          <option value="all">All hubs</option>
+          <option value="none">No hub assigned</option>
           <option v-for="branch in branches" :key="branch.id" :value="branch.id">{{ branch.name }}</option>
         </select>
       </label>
@@ -395,7 +395,7 @@ async function revoke(invitation: CompanyInvitation) {
           <div class="mt-4 space-y-3.5">
             <label class="block">
               <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Title</span>
-              <input v-model="editForm.title" maxlength="80" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500" placeholder="Branch supervisor" />
+              <input v-model="editForm.title" maxlength="80" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500" placeholder="Hub supervisor" />
             </label>
             <label class="block">
               <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Status</span>
@@ -403,7 +403,7 @@ async function revoke(invitation: CompanyInvitation) {
                 <option value="active">Active</option>
                 <option value="suspended">Suspended</option>
               </select>
-              <span class="mt-1 block text-[10px] text-ink-900/35">Suspending ends their sessions and removes branch assignments.</span>
+              <span class="mt-1 block text-[10px] text-ink-900/35">Suspending ends their sessions and removes hub assignments.</span>
             </label>
             <label v-if="can('staff.roles.manage')" class="block">
               <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Role</span>
@@ -415,7 +415,7 @@ async function revoke(invitation: CompanyInvitation) {
             </label>
 
             <div v-if="editForm.status === 'active'">
-              <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Branch assignments</span>
+              <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Hub assignments</span>
               <div v-if="branches.length" class="grid gap-1.5 sm:grid-cols-2">
                 <label
                   v-for="branch in branches"
@@ -427,7 +427,7 @@ async function revoke(invitation: CompanyInvitation) {
                   <span class="min-w-0 flex-1 truncate">{{ branch.name }}</span>
                 </label>
               </div>
-              <p v-else class="text-[11px] text-ink-900/40">No branches have been created yet.</p>
+              <p v-else class="text-[11px] text-ink-900/40">No hubs have been created yet.</p>
             </div>
           </div>
 

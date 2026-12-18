@@ -34,6 +34,7 @@ type customerBookingDTO struct {
 	OriginalPriceMinor     int64      `json:"original_price_minor"`
 	RevisedPriceMinor      *int64     `json:"revised_price_minor"`
 	QuoteNote              *string    `json:"quote_note"`
+	DeclinedReason         *string    `json:"declined_reason"`
 	ProviderDeadline       *time.Time `json:"provider_response_deadline"`
 	PaymentDeadline        *time.Time `json:"payment_deadline"`
 	PaymentStatus          string     `json:"payment_status"`
@@ -96,6 +97,7 @@ func customerBookingDTOFromListRow(row db.ListCustomerBookingsRow, appURL string
 		OriginalPriceMinor:     row.OriginalPriceMinor,
 		RevisedPriceMinor:      int8Pointer(row.RevisedPriceMinor),
 		QuoteNote:              row.QuoteNote,
+		DeclinedReason:         row.DeclinedReason,
 		ProviderDeadline:       row.ProviderResponseDeadline,
 		PaymentDeadline:        row.PaymentDeadline,
 		PaymentStatus:          row.PaymentStatus,
@@ -158,6 +160,7 @@ func customerBookingDTOFromGetRow(row db.GetCustomerBookingRow, appURL string) c
 		OriginalPriceMinor:     row.OriginalPriceMinor,
 		RevisedPriceMinor:      int8Pointer(row.RevisedPriceMinor),
 		QuoteNote:              row.QuoteNote,
+		DeclinedReason:         row.DeclinedReason,
 		ProviderDeadline:       row.ProviderResponseDeadline,
 		PaymentDeadline:        row.PaymentDeadline,
 		PaymentStatus:          row.PaymentStatus,

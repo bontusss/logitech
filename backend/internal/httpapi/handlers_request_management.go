@@ -37,7 +37,8 @@ func (a *API) listBookingRequests(c *gin.Context) {
 			RequestStatus: row.RequestStatus, TrackingCode: row.TrackingCode,
 			RiderLinkToken: row.RiderLinkToken, CreatedAt: row.CreatedAt,
 			ProviderResponseDeadline: row.ProviderResponseDeadline, PaymentDeadline: row.PaymentDeadline,
-			SavedRouteID: row.SavedRouteID,
+			DeclinedReason: row.DeclinedReason,
+			SavedRouteID:   row.SavedRouteID,
 		})
 	}
 	c.JSON(http.StatusOK, gin.H{"requests": result})

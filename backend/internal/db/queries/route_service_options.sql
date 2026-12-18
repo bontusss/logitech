@@ -17,10 +17,12 @@ WHERE route_id = sqlc.arg(route_id)
 
 -- name: InsertRouteServiceOption :one
 INSERT INTO route_service_options (
-  company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status
+  company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status,
+  surcharge_type, surcharge_value
 ) VALUES (
   sqlc.arg(company_id), sqlc.arg(route_id), sqlc.arg(speed), sqlc.arg(price_minor),
-  sqlc.narg(delivery_hours), sqlc.narg(cutoff_time), sqlc.arg(status)
+  sqlc.narg(delivery_hours), sqlc.narg(cutoff_time), sqlc.arg(status),
+  sqlc.arg(surcharge_type), sqlc.arg(surcharge_value)
 )
 RETURNING *;
 

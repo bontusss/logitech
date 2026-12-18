@@ -58,11 +58,11 @@ function submit() {
     return
   }
   if (!/^[a-zA-Z0-9-]{2,24}$/.test(form.code.trim())) {
-    error.value = 'Branch code must be 2–24 letters, numbers or hyphens.'
+    error.value = 'Hub code must be 2–24 letters, numbers or hyphens.'
     return
   }
   if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-    error.value = 'Enter a valid branch email address.'
+    error.value = 'Enter a valid hub email address.'
     return
   }
   if (form.phone && !isValidNigerianPhone(form.phone)) {
@@ -92,24 +92,24 @@ function submit() {
           <Building2 :size="16" />
         </span>
         <div>
-          <h2 class="text-[15px] font-semibold">{{ branch ? 'Edit branch' : 'New branch' }}</h2>
+          <h2 class="text-[15px] font-semibold">{{ branch ? 'Edit hub' : 'New hub' }}</h2>
           <p class="mt-1 text-[11.5px] text-ink-900/45">
-            Codes are unique within your company and used on manifests.
+            Hubs are drop-off locations for your routes. Codes are unique within your company.
           </p>
         </div>
       </div>
-      <button type="button" class="rounded-lg p-1 text-ink-900/35 hover:bg-ink-900/5 hover:text-ink-900" aria-label="Close branch form" @click="$emit('cancel')">
+      <button type="button" class="rounded-lg p-1 text-ink-900/35 hover:bg-ink-900/5 hover:text-ink-900" aria-label="Close hub form" @click="$emit('cancel')">
         <X :size="16" />
       </button>
     </div>
 
     <div class="mt-5 grid gap-3.5 sm:grid-cols-2">
       <label class="block">
-        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Branch name</span>
+        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Hub name</span>
         <input v-model="form.name" required class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500" placeholder="Aba headquarters" />
       </label>
       <label class="block">
-        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Branch code</span>
+        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Hub code</span>
         <input v-model="form.code" required maxlength="24" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 font-mono text-sm focus:border-brand-500" placeholder="ABA" />
       </label>
       <label class="block sm:col-span-2">
@@ -131,11 +131,11 @@ function submit() {
         <NigeriaPhoneInput v-model="form.phone" />
       </label>
       <label class="block">
-        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Branch email</span>
+        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Hub email</span>
         <input v-model="form.email" type="email" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500" />
       </label>
       <label class="block">
-        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Branch manager</span>
+        <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Hub manager</span>
         <select v-model="form.manager_member_id" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500">
           <option value="">No manager</option>
           <option v-for="member in members.filter((item) => item.status === 'active')" :key="member.id" :value="member.id">
@@ -146,7 +146,7 @@ function submit() {
     </div>
 
     <div class="mt-5">
-      <span class="text-[11px] font-medium text-ink-900/55">Branch operating hours</span>
+      <span class="text-[11px] font-medium text-ink-900/55">Hub operating hours</span>
       <div class="mt-2"><OperatingHoursEditor v-model="hours" /></div>
     </div>
 
@@ -161,7 +161,7 @@ function submit() {
       <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
         <Loader2 v-if="saving" :size="14" class="animate-spin" />
         <Save v-else :size="14" />
-        {{ branch ? 'Save branch' : 'Create branch' }}
+        {{ branch ? 'Save hub' : 'Create hub' }}
       </button>
     </div>
   </form>

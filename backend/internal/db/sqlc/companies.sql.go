@@ -66,7 +66,7 @@ INSERT INTO companies (
 ) VALUES (
   $1, $2, $3, $4, $5, NULLIF($6::text, ''), NULLIF($7::text, ''), NULLIF($8::text, ''), $9
 )
-RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until
 `
 
 type CreateCompanyParams struct {
@@ -124,6 +124,8 @@ func (q *Queries) CreateCompany(ctx context.Context, arg CreateCompanyParams) (C
 		&i.LinkedinUrl,
 		&i.YearEstablished,
 		&i.PhotoUrls,
+		&i.FoundingPartner,
+		&i.FoundingPartnerUntil,
 	)
 	return i, err
 }
@@ -321,7 +323,7 @@ func (q *Queries) GetCompanyBranding(ctx context.Context, companyID uuid.UUID) (
 }
 
 const getCompanyByID = `-- name: GetCompanyByID :one
-SELECT id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls FROM companies
+SELECT id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until FROM companies
 WHERE id = $1 AND deleted_at IS NULL
 `
 
@@ -358,6 +360,8 @@ func (q *Queries) GetCompanyByID(ctx context.Context, id uuid.UUID) (Company, er
 		&i.LinkedinUrl,
 		&i.YearEstablished,
 		&i.PhotoUrls,
+		&i.FoundingPartner,
+		&i.FoundingPartnerUntil,
 	)
 	return i, err
 }
@@ -751,7 +755,7 @@ SET name = $2,
     photo_urls = $18::text[],
     updated_at = now()
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until
 `
 
 type UpdateCompanyParams struct {
@@ -827,6 +831,8 @@ func (q *Queries) UpdateCompany(ctx context.Context, arg UpdateCompanyParams) (C
 		&i.LinkedinUrl,
 		&i.YearEstablished,
 		&i.PhotoUrls,
+		&i.FoundingPartner,
+		&i.FoundingPartnerUntil,
 	)
 	return i, err
 }
@@ -892,7 +898,7 @@ UPDATE companies
 SET cac_business_name = NULLIF($2::text, ''),
     updated_at = now()
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until
 `
 
 type UpdateCompanyCACNameParams struct {
@@ -933,6 +939,8 @@ func (q *Queries) UpdateCompanyCACName(ctx context.Context, arg UpdateCompanyCAC
 		&i.LinkedinUrl,
 		&i.YearEstablished,
 		&i.PhotoUrls,
+		&i.FoundingPartner,
+		&i.FoundingPartnerUntil,
 	)
 	return i, err
 }
@@ -988,7 +996,7 @@ SET status = $2,
     verified_at = $4,
     updated_at = now()
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until
 `
 
 type UpdateCompanyVerificationParams struct {
@@ -1036,6 +1044,8 @@ func (q *Queries) UpdateCompanyVerification(ctx context.Context, arg UpdateCompa
 		&i.LinkedinUrl,
 		&i.YearEstablished,
 		&i.PhotoUrls,
+		&i.FoundingPartner,
+		&i.FoundingPartnerUntil,
 	)
 	return i, err
 }

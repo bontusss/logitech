@@ -46,6 +46,7 @@ type deliveryDTO struct {
 	RiderURL                 *string    `json:"rider_url"`
 	ProviderResponseDeadline *time.Time `json:"provider_response_deadline"`
 	PaymentDeadline          *time.Time `json:"payment_deadline"`
+	DeclinedReason           *string    `json:"declined_reason"`
 	SavedRouteID             *uuid.UUID `json:"saved_route_id"`
 	CreatedAt                time.Time  `json:"created_at"`
 	UpdatedAt                time.Time  `json:"updated_at"`
@@ -76,6 +77,7 @@ func deliveryFromList(row db.ListCompanyDeliveriesRow, appURL string) deliveryDT
 		PaidAt:                 row.PaidAt,
 		PaymentMethod:          row.PaymentMethod,
 		AssignedDriverID:       row.AssignedDriverID,
+		DeclinedReason:         row.DeclinedReason,
 		AssignedDriverName:     row.AssignedDriverName,
 		PackageCategory:        row.PackageCategory,
 		WeightKg:               numericToFloat64(row.WeightKg),

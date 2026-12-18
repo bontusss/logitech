@@ -114,6 +114,7 @@ SELECT
   d.original_price_minor,
   d.revised_price_minor,
   d.quote_note,
+  d.declined_reason,
   d.provider_response_deadline,
   d.payment_deadline,
   d.payment_status,
@@ -182,6 +183,7 @@ type GetCustomerBookingRow struct {
 	OriginalPriceMinor       int64          `json:"original_price_minor"`
 	RevisedPriceMinor        pgtype.Int8    `json:"revised_price_minor"`
 	QuoteNote                *string        `json:"quote_note"`
+	DeclinedReason           *string        `json:"declined_reason"`
 	ProviderResponseDeadline *time.Time     `json:"provider_response_deadline"`
 	PaymentDeadline          *time.Time     `json:"payment_deadline"`
 	PaymentStatus            string         `json:"payment_status"`
@@ -243,6 +245,7 @@ func (q *Queries) GetCustomerBooking(ctx context.Context, arg GetCustomerBooking
 		&i.OriginalPriceMinor,
 		&i.RevisedPriceMinor,
 		&i.QuoteNote,
+		&i.DeclinedReason,
 		&i.ProviderResponseDeadline,
 		&i.PaymentDeadline,
 		&i.PaymentStatus,
@@ -360,7 +363,7 @@ func (q *Queries) GetCustomerBookingOverview(ctx context.Context, customerID *uu
 
 const listCompanyCustomerDeliveries = `-- name: ListCompanyCustomerDeliveries :many
 SELECT
-  d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at, d.origin_geo_zone_id, d.destination_geo_zone_id, d.saved_route_id, d.delivery_code_cipher, d.service_option_id, d.service_speed, d.service_delivery_hours, d.service_cutoff_time, d.service_mode, d.pickup_instructions, d.dropoff_branch_id, d.dropoff_branch_address,
+  d.id, d.company_id, d.sender_name, d.sender_phone, d.receiver_name, d.receiver_phone, d.pickup_address, d.dropoff_address, d.item_description, d.declared_value_minor, d.delivery_price_minor, d.payer, d.is_paid, d.payment_method, d.assigned_driver_id, d.status, d.created_by, d.created_at, d.updated_at, d.package_category, d.weight_kg, d.additional_instructions, d.package_photo_url, d.pickup_latitude, d.pickup_longitude, d.dropoff_latitude, d.dropoff_longitude, d.selected_route_id, d.price_is_estimate, d.booking_source, d.delivery_speed, d.distance_km, d.request_status, d.tracking_code, d.rider_link_token, d.declined_at, d.accepted_at, d.customer_id, d.paid_at, d.original_price_minor, d.revised_price_minor, d.quote_note, d.quote_proposed_at, d.quote_accepted_at, d.provider_response_deadline, d.payment_deadline, d.payment_reference, d.payment_provider, d.payment_status, d.payment_verified_at, d.receipt_number, d.receipt_token, d.receipt_issued_at, d.delivery_code_hash, d.delivery_code_expires_at, d.delivery_code_attempts, d.delivery_code_used_at, d.delivery_code_sent_at, d.delivery_verified_at, d.delivered_at, d.proof_of_delivery_url, d.recipient_confirmed_name, d.commission_minor, d.provider_amount_minor, d.disputed_at, d.refunded_at, d.origin_geo_zone_id, d.destination_geo_zone_id, d.saved_route_id, d.delivery_code_cipher, d.service_option_id, d.service_speed, d.service_delivery_hours, d.service_cutoff_time, d.service_mode, d.pickup_instructions, d.dropoff_branch_id, d.dropoff_branch_address, d.declined_reason, d.price_breakdown, d.price_version_used, d.failed_delivery_fee_minor,
   driver.full_name AS assigned_driver_name
 FROM deliveries d
 LEFT JOIN driver_profiles driver ON driver.id = d.assigned_driver_id
@@ -453,6 +456,10 @@ type ListCompanyCustomerDeliveriesRow struct {
 	PickupInstructions       *string        `json:"pickup_instructions"`
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
 	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
+	DeclinedReason           *string        `json:"declined_reason"`
+	PriceBreakdown           []byte         `json:"price_breakdown"`
+	PriceVersionUsed         string         `json:"price_version_used"`
+	FailedDeliveryFeeMinor   int64          `json:"failed_delivery_fee_minor"`
 	AssignedDriverName       *string        `json:"assigned_driver_name"`
 }
 
@@ -544,6 +551,10 @@ func (q *Queries) ListCompanyCustomerDeliveries(ctx context.Context, arg ListCom
 			&i.PickupInstructions,
 			&i.DropoffBranchID,
 			&i.DropoffBranchAddress,
+			&i.DeclinedReason,
+			&i.PriceBreakdown,
+			&i.PriceVersionUsed,
+			&i.FailedDeliveryFeeMinor,
 			&i.AssignedDriverName,
 		); err != nil {
 			return nil, err
@@ -638,6 +649,7 @@ SELECT
   d.original_price_minor,
   d.revised_price_minor,
   d.quote_note,
+  d.declined_reason,
   d.provider_response_deadline,
   d.payment_deadline,
   d.payment_status,
@@ -703,6 +715,7 @@ type ListCustomerBookingsRow struct {
 	OriginalPriceMinor       int64          `json:"original_price_minor"`
 	RevisedPriceMinor        pgtype.Int8    `json:"revised_price_minor"`
 	QuoteNote                *string        `json:"quote_note"`
+	DeclinedReason           *string        `json:"declined_reason"`
 	ProviderResponseDeadline *time.Time     `json:"provider_response_deadline"`
 	PaymentDeadline          *time.Time     `json:"payment_deadline"`
 	PaymentStatus            string         `json:"payment_status"`
@@ -770,6 +783,7 @@ func (q *Queries) ListCustomerBookings(ctx context.Context, customerID *uuid.UUI
 			&i.OriginalPriceMinor,
 			&i.RevisedPriceMinor,
 			&i.QuoteNote,
+			&i.DeclinedReason,
 			&i.ProviderResponseDeadline,
 			&i.PaymentDeadline,
 			&i.PaymentStatus,

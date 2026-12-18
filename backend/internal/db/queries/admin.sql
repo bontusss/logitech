@@ -18,6 +18,8 @@ SELECT
   c.onboarding_status,
   c.verified_at,
   c.created_at,
+  c.founding_partner,
+  c.founding_partner_until,
   u.id AS owner_id,
   u.full_name AS owner_name,
   u.email AS owner_email,

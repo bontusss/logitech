@@ -372,17 +372,75 @@ func (a *API) approveProvider(c *gin.Context) {
 		return
 	}
 
+	var req struct {
+		FoundingPartner bool `json:"founding_partner"`
+	}
+	if c.Request.ContentLength != 0 {
+		if err := c.ShouldBindJSON(&req); err != nil {
+			fail(c, http.StatusBadRequest, "invalid_input", "Check the approval options you sent.")
+			return
+		}
+	}
+	foundingMonths := 0
+	var settings platformSettings
+	if req.FoundingPartner {
+		loaded, err := a.loadPlatformSettings(c.Request.Context())
+		if err != nil {
+			a.handleServiceError(c, err)
+			return
+		}
+		if loaded.FoundingPartnerMonths < 1 {
+			fail(c, http.StatusBadRequest, "founding_months_missing", "Set the founding partner duration in commission settings before marking a founding partner.")
+			return
+		}
+		settings = loaded
+		foundingMonths = settings.FoundingPartnerMonths
+	}
+
 	company, err := a.svc.Q.ApproveCompany(c.Request.Context(), companyID)
 	if err != nil {
 		fail(c, http.StatusNotFound, "provider_not_found", "That provider could not be found.")
 		return
 	}
+	if req.FoundingPartner {
+		if _, err := a.svc.DB.Exec(c.Request.Context(), `
+			UPDATE companies
+			SET founding_partner = true,
+			    founding_partner_until = COALESCE(verified_at, now()) + make_interval(months => $2),
+			    updated_at = now()
+			WHERE id = $1`, companyID, foundingMonths); err != nil {
+			a.handleServiceError(c, err)
+			return
+		}
+		if updated, err := a.svc.Q.GetCompanyByID(c.Request.Context(), companyID); err == nil {
+			company = updated
+		}
+	}
 
 	if owner, err := a.svc.Q.GetUserByID(c.Request.Context(), company.OwnerUserID); err != nil {
 		a.svc.Log.Warn("could not load the provider owner for the approval email", "company_id", company.ID, "error", err)
 	} else {
-		if err := a.svc.Mailer.SendProviderApproved(c.Request.Context(), owner.Email, owner.FullName, company.Name); err != nil {
-			a.svc.Log.Warn("could not send the provider approval email", "company_id", company.ID, "error", err)
+		var mailErr error
+		if req.FoundingPartner {
+			start := time.Now()
+			if company.VerifiedAt != nil {
+				start = *company.VerifiedAt
+			}
+			end := start.AddDate(0, foundingMonths, 0)
+			if company.FoundingPartnerUntil != nil {
+				end = *company.FoundingPartnerUntil
+			}
+			monthLabel := "months"
+			if foundingMonths == 1 {
+				monthLabel = "month"
+			}
+			period := fmt.Sprintf("%d %s, from %s to %s", foundingMonths, monthLabel, start.Format("2 January 2006"), end.Format("2 January 2006"))
+			mailErr = a.svc.Mailer.SendFoundingPartnerApproved(c.Request.Context(), owner.Email, owner.FullName, company.Name, formatCommissionBPS(settings.FoundingPartnerCommissionBPS), period)
+		} else {
+			mailErr = a.svc.Mailer.SendProviderApproved(c.Request.Context(), owner.Email, owner.FullName, company.Name)
+		}
+		if mailErr != nil {
+			a.svc.Log.Warn("could not send the provider approval email", "company_id", company.ID, "error", mailErr)
 		}
 		if err := a.svc.Mailer.CompleteProviderOnboarding(c.Request.Context(), owner.Email); err != nil {
 			a.svc.Log.Warn("could not end provider onboarding reminders", "company_id", company.ID, "error", err)
@@ -395,6 +453,7 @@ func (a *API) approveProvider(c *gin.Context) {
 		Action:    "admin.provider_approved",
 		IP:        c.ClientIP(),
 		UserAgent: c.Request.UserAgent(),
+		Metadata:  map[string]any{"founding_partner": req.FoundingPartner, "founding_partner_months": foundingMonths},
 	})
 
 	c.JSON(http.StatusOK, gin.H{"company": toCompanyDTO(company)})
@@ -402,21 +461,17 @@ func (a *API) approveProvider(c *gin.Context) {
 
 func (a *API) createPlatformAdmin(c *gin.Context) {
 	var req struct {
-		FullName string `json:"full_name" binding:"required,min=2,max=120"`
-		Email    string `json:"email" binding:"required,email,max=254"`
-		Password string `json:"password" binding:"required,min=8,max=128"`
-		Role     string `json:"role" binding:"required,oneof=admin support"`
+		Email string `json:"email" binding:"required,email,max=254"`
+		Role  string `json:"role" binding:"required,oneof=admin support"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		fail(c, http.StatusBadRequest, "invalid_input", "Enter a name, email, password and role for the admin.")
+		fail(c, http.StatusBadRequest, "invalid_input", "Enter an email and role for the admin.")
 		return
 	}
 
 	user, err := a.svc.CreatePlatformAdmin(c.Request.Context(), service.PlatformAdminInput{
-		Email:    strings.TrimSpace(req.Email),
-		FullName: req.FullName,
-		Password: req.Password,
-		Role:     req.Role,
+		Email: strings.TrimSpace(req.Email),
+		Role:  req.Role,
 	})
 	if err != nil {
 		a.handleServiceError(c, err)

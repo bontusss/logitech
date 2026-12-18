@@ -61,6 +61,8 @@ interface Company {
   onboarding_status: string
   verified_at: string | null
   created_at: string
+  founding_partner: boolean
+  founding_partner_until: string | null
   description: string | null
   cover_image_url: string | null
   website_url: string | null
@@ -163,6 +165,7 @@ const loadingDetail = ref(false)
 const detailError = ref('')
 const actionError = ref('')
 const actionPending = ref<'' | 'approve' | 'suspend' | 'activate'>('')
+const markAsFoundingPartner = ref(false)
 const branchPending = ref('')
 let listRequest = 0
 let detailRequest = 0
@@ -288,6 +291,7 @@ async function openBusiness(id: string) {
   selectedId.value = id
   detail.value = null
   actionError.value = ''
+  markAsFoundingPartner.value = false
   const request = ++detailRequest
   loadingDetail.value = true
   detailError.value = ''
@@ -338,7 +342,10 @@ async function runBusinessAction(action: 'approve' | 'suspend' | 'activate') {
   try {
     const result = await api<{ company: Company }>(
       `/admin/businesses/${company.value.id}/${action}`,
-      { method: 'POST' },
+      {
+        method: 'POST',
+        body: action === 'approve' ? { founding_partner: markAsFoundingPartner.value } : undefined,
+      },
     )
     if (detail.value) detail.value.company = result.company
     patchListRow(result.company)
@@ -347,7 +354,9 @@ async function runBusinessAction(action: 'approve' | 'suspend' | 'activate') {
         ? `${result.company.name} has been suspended.`
         : action === 'activate'
           ? `${result.company.name} is active again.`
-          : `${result.company.name} has been approved.`,
+          : result.company.founding_partner
+            ? `${result.company.name} has been approved as a founding partner.`
+            : `${result.company.name} has been approved.`,
     )
   } catch (err) {
     actionError.value = apiErrorMessage(err, 'Could not update this business.')
@@ -593,6 +602,9 @@ onMounted(loadBusinesses)
                   Joined {{ formatDate(company.created_at) }}
                   <span v-if="company.verified_at">, Verified {{ formatDate(company.verified_at) }}</span>
                 </p>
+                <p v-if="company.founding_partner" class="mt-0.5 text-[10.5px] text-ink-900/45">
+                  Founding partner<span v-if="company.founding_partner_until"> until {{ formatDate(company.founding_partner_until) }}</span>
+                </p>
               </div>
               <button
                 type="button"
@@ -604,7 +616,19 @@ onMounted(loadBusinesses)
               </button>
             </div>
 
-            <div class="mt-3 flex flex-wrap gap-2">
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <label
+                v-if="company.status === 'pending' || company.status === 'under_review' || company.status === 'rejected'"
+                class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[11.5px] font-medium text-ink-900/70"
+              >
+                <input
+                  v-model="markAsFoundingPartner"
+                  type="checkbox"
+                  :disabled="!canManage || Boolean(actionPending)"
+                  class="size-4 rounded border-ink-900/20 accent-accent-500"
+                />
+                Founding partner
+              </label>
               <button
                 v-if="company.status === 'pending' || company.status === 'under_review' || company.status === 'rejected'"
                 type="button"

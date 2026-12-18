@@ -68,6 +68,8 @@ interface PublicBookingPage {
     year_established: number | null
     photo_urls: string[]
     verified_at: string | null
+    status: string
+    founding_partner: boolean
   }
   branding: {
     logo_url: string | null
@@ -214,6 +216,7 @@ const { data: routeData, error: routeLoadError } = await useAsyncData(
 )
 
 const company = computed(() => data.value?.company ?? null)
+const isSuspended = computed(() => company.value?.status === 'suspended')
 const branding = computed(() => data.value?.branding ?? null)
 const primary = computed(() => /^#[0-9a-f]{6}$/i.test(branding.value?.primary_color ?? '')
   ? branding.value!.primary_color
@@ -439,6 +442,22 @@ const uploading = ref(false)
 const error = ref('')
 const bookingReference = ref('')
 const submittedPriceMinor = ref<number | null>(null)
+interface SubmittedPriceBreakdown {
+  base: number
+  weight_charge: number
+  size_charge: number
+  service_surcharge: number
+  handover_adjustment: number
+  cod_fee: number
+  insurance_fee: number
+  rounding: number
+  total: number
+  chargeable_weight: number
+  price_version_used: string
+  warnings: string[]
+  failed_delivery_fee?: number
+}
+const submittedBreakdown = ref<SubmittedPriceBreakdown | null>(null)
 const submittedPriceIsEstimate = ref(true)
 // Uploads are presigned by the API and PUT straight to R2; the public config
 // tells us whether object storage is configured.
@@ -887,6 +906,7 @@ async function createBooking() {
         reference: string
         delivery_price_minor?: number
         price_is_estimate?: boolean
+        price_breakdown?: SubmittedPriceBreakdown | null
         tracking_code?: string
         tracking_url?: string
         customer_linked?: boolean
@@ -927,6 +947,7 @@ async function createBooking() {
     bookingReference.value = response.booking.reference
     submittedPriceMinor.value = response.booking.delivery_price_minor ?? null
     submittedPriceIsEstimate.value = response.booking.price_is_estimate ?? true
+    submittedBreakdown.value = response.booking.price_breakdown ?? null
     trackingCode.value = response.booking.tracking_code ?? ''
     trackingUrl.value = response.booking.tracking_url
       || (trackingCode.value ? `${origin}/track/${trackingCode.value}` : '')
@@ -1065,6 +1086,12 @@ const bookingCode = computed(() => bookingReference.value
             <p class="mt-0.5 flex items-center gap-1 truncate text-[14px] text-white/75">
               <MapPin :size="13" class="shrink-0" /> {{ location || 'Local delivery' }}
             </p>
+            <p
+              v-if="data?.company.founding_partner"
+              class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white"
+            >
+              <ShieldCheck :size="12" /> Founding partner
+            </p>
           </div>
         </div>
         <ThemeToggle class="!size-11 !rounded-[6px] !border-white/30 !text-white hover:!bg-white/15" />
@@ -1106,6 +1133,9 @@ const bookingCode = computed(() => bookingReference.value
                   <p class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-slate-600">
                     <span v-if="company.verified_at" class="inline-flex items-center gap-1.5 font-semibold text-success-700">
                       <BadgeCheck :size="15" /> Verified provider
+                    </span>
+                    <span v-if="company.founding_partner" class="inline-flex items-center gap-1.5 font-semibold text-brand-700">
+                      <ShieldCheck :size="15" /> Founding partner
                     </span>
                     <span class="inline-flex items-center gap-1.5">
                       <Star :size="14" class="fill-accent-500 text-accent-500" aria-hidden="true" />
@@ -1376,6 +1406,7 @@ const bookingCode = computed(() => bookingReference.value
               </div>
             </section>
 
+            <template v-if="!isSuspended">
             <ol class="mb-5 grid grid-cols-5 gap-1.5 sm:gap-2" aria-label="Booking steps">
               <li
                 v-for="(label, index) in ['Route', 'Package', 'People', 'Review', 'Track']"
@@ -1819,6 +1850,20 @@ const bookingCode = computed(() => bookingReference.value
                   <template v-if="submittedPriceIsEstimate">They’ll confirm the delivery fee with you.</template>
                   <template v-else-if="submittedPriceMinor !== null">Your published {{ serviceLabels[form.deliverySpeed] }} price is {{ formatMoney(submittedPriceMinor) }}.</template>
                 </p>
+                <div v-if="submittedBreakdown && submittedPriceMinor !== null" class="mx-auto mt-4 max-w-sm rounded-xl border border-success-200/70 bg-white/85 p-3 text-left text-[11.5px] text-slate-700">
+                  <p class="font-semibold text-slate-900">Price breakdown</p>
+                  <dl class="mt-2 space-y-1">
+                    <div class="flex justify-between gap-3"><dt>Base price</dt><dd>{{ formatMoney(submittedBreakdown.base) }}</dd></div>
+                    <div v-if="submittedBreakdown.weight_charge" class="flex justify-between gap-3"><dt>Extra weight</dt><dd>{{ formatMoney(submittedBreakdown.weight_charge) }}</dd></div>
+                    <div v-if="submittedBreakdown.size_charge" class="flex justify-between gap-3"><dt>Size tier</dt><dd>{{ formatMoney(submittedBreakdown.size_charge) }}</dd></div>
+                    <div v-if="submittedBreakdown.service_surcharge" class="flex justify-between gap-3"><dt>Service surcharge</dt><dd>{{ formatMoney(submittedBreakdown.service_surcharge) }}</dd></div>
+                    <div v-if="submittedBreakdown.handover_adjustment" class="flex justify-between gap-3"><dt>{{ submittedBreakdown.handover_adjustment > 0 ? 'Pickup fee' : 'Hub discount' }}</dt><dd>{{ formatMoney(submittedBreakdown.handover_adjustment) }}</dd></div>
+                    <div v-if="submittedBreakdown.cod_fee" class="flex justify-between gap-3"><dt>Cash on delivery fee</dt><dd>{{ formatMoney(submittedBreakdown.cod_fee) }}</dd></div>
+                    <div v-if="submittedBreakdown.insurance_fee" class="flex justify-between gap-3"><dt>Insurance</dt><dd>{{ formatMoney(submittedBreakdown.insurance_fee) }}</dd></div>
+                    <div v-if="submittedBreakdown.rounding" class="flex justify-between gap-3"><dt>Rounding</dt><dd>{{ formatMoney(submittedBreakdown.rounding) }}</dd></div>
+                    <div class="flex justify-between gap-3 border-t border-success-200/70 pt-1 font-semibold text-slate-900"><dt>Total</dt><dd>{{ formatMoney(submittedBreakdown.total) }}</dd></div>
+                  </dl>
+                </div>
                 <p class="mx-auto mt-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-success-200/70 bg-white/80 px-4 py-2 font-mono text-[10.5px] font-bold text-slate-700 shadow-sm dark:border-success-500/20 dark:bg-white/10 dark:text-slate-100">
                   Booking reference <span class="text-success-700 dark:text-success-200">{{ bookingCode }}</span>
                 </p>
@@ -1950,9 +1995,24 @@ const bookingCode = computed(() => bookingReference.value
                 {{ saving ? 'Sending request…' : 'Request this delivery' }}
               </button>
             </div>
+            </template>
+            <section v-else class="booking-panel rounded-xl border p-6 sm:p-8" aria-label="Bookings paused">
+              <CircleAlert :size="24" class="text-accent-600" />
+              <h2 class="mt-3 text-[20px] font-semibold tracking-tight">Not currently taking bookings</h2>
+              <p class="mt-2 max-w-[55ch] text-[15px] leading-[1.6] text-slate-600">
+                {{ displayName }} has paused bookings on BOL. Check back later, or contact the provider directly.
+              </p>
+              <a
+                v-if="company.business_email"
+                :href="`mailto:${company.business_email}`"
+                class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-[6px] border border-slate-300 px-3.5 text-[14px] font-medium text-slate-700 transition hover:border-slate-400"
+              >
+                <Mail :size="15" :style="{ color: primary }" /> {{ company.business_email }}
+              </a>
+            </section>
           </section>
 
-          <aside class="space-y-4 lg:sticky lg:top-6">
+          <aside v-if="!isSuspended" class="space-y-4 lg:sticky lg:top-6">
             <section class="booking-panel overflow-hidden rounded-[18px] border">
               <div
                 class="px-4 py-3.5 sm:px-5"

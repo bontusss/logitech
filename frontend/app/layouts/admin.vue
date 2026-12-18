@@ -1,8 +1,86 @@
 <script setup lang="ts">
-import { LogOut, ShieldCheck } from 'lucide-vue-next'
+import {
+  Building2,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Menu,
+  Percent,
+  ShieldCheck,
+  Store,
+  Users,
+  X,
+} from 'lucide-vue-next'
+import type { Component } from 'vue'
+
+interface AdminNavItem {
+  label: string
+  to: string
+  icon: Component
+  active: (path: string) => boolean
+}
 
 const { user, logout } = useAuth()
 const route = useRoute()
+
+const mobileOpen = ref(false)
+
+const navItems: AdminNavItem[] = [
+  {
+    label: 'Overview',
+    to: '/admin',
+    icon: LayoutDashboard,
+    active: (path) => path === '/admin',
+  },
+  {
+    label: 'Providers',
+    to: '/admin/providers',
+    icon: Store,
+    active: (path) => path === '/admin/providers',
+  },
+  {
+    label: 'Customers',
+    to: '/admin/customers',
+    icon: Users,
+    active: (path) => path === '/admin/customers',
+  },
+  {
+    label: 'Admins',
+    to: '/admin/admins',
+    icon: ShieldCheck,
+    active: (path) => path === '/admin/admins',
+  },
+  {
+    label: 'Businesses',
+    to: '/admin/businesses',
+    icon: Building2,
+    active: (path) => path === '/admin/businesses' || path.startsWith('/admin/businesses/'),
+  },
+  {
+    label: 'Settlements',
+    to: '/admin/settlements',
+    icon: Landmark,
+    active: (path) => path === '/admin/settlements',
+  },
+  {
+    label: 'Commission',
+    to: '/admin/settings',
+    icon: Percent,
+    active: (path) => path === '/admin/settings',
+  },
+  {
+    label: 'Email',
+    to: '/admin/emails',
+    icon: Mail,
+    active: (path) => path === '/admin/emails',
+  },
+]
+
+const pageTitle = computed(() => {
+  const current = navItems.find((item) => item.active(route.path))
+  return current?.label ?? 'Platform admin'
+})
 
 async function handleLogout() {
   await logout()
@@ -20,66 +98,103 @@ const initials = computed(() => {
       .join('') || 'AD'
   )
 })
+
+watch(
+  () => route.fullPath,
+  () => {
+    mobileOpen.value = false
+  },
+)
 </script>
 
 <template>
-  <div class="admin-shell min-h-dvh text-ink-900">
-    <header class="app-topbar sticky top-0 z-30 border-b">
-      <div class="mx-auto flex min-h-16 max-w-[1180px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
-        <NuxtLink to="/admin" class="rounded-lg" aria-label="BOL platform administration">
+  <div class="admin-shell min-h-dvh bg-canvas text-ink-900">
+    <div
+      v-if="mobileOpen"
+      class="fixed inset-0 z-40 bg-ink-950/40 lg:hidden"
+      @click="mobileOpen = false"
+    />
+
+    <aside
+      id="admin-sidebar"
+      class="app-sidebar fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col border-r transition-transform duration-200 lg:translate-x-0"
+      :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+      <div class="flex h-16 items-center justify-between border-b border-ink-900/8 px-4">
+        <NuxtLink to="/admin" aria-label="BOL platform administration">
           <AppLogo :size="32" />
         </NuxtLink>
-        <span class="hidden items-center gap-1.5 rounded-full border border-ink-900/10 bg-surface px-2.5 py-1 text-[10px] font-semibold text-ink-900/70 sm:inline-flex dark:border-white/10 dark:bg-white/5">
+        <button
+          type="button"
+          class="flex size-11 items-center justify-center rounded-lg text-ink-900/40 hover:bg-ink-900/5 lg:hidden"
+          aria-label="Close navigation"
+          @click="mobileOpen = false"
+        >
+          <X :size="18" />
+        </button>
+      </div>
+
+      <div class="px-3 pt-3">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-ink-900/10 bg-surface px-2.5 py-1 text-[10px] font-semibold text-ink-900/70 dark:border-white/10 dark:bg-white/5">
           <ShieldCheck :size="12" />
           Platform admin
         </span>
+      </div>
 
-        <nav class="order-3 flex w-full items-center gap-1 sm:order-none sm:ml-2 sm:w-auto">
-          <NuxtLink
-            to="/admin"
-            class="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition sm:min-h-9"
-            :aria-current="route.path === '/admin' ? 'page' : undefined"
-            :class="route.path === '/admin' ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
-          >
-            Overview
-          </NuxtLink>
-          <NuxtLink
-            to="/admin/businesses"
-            class="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition sm:min-h-9"
-            :aria-current="route.path.startsWith('/admin/businesses') ? 'page' : undefined"
-            :class="route.path.startsWith('/admin/businesses') ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
-          >
-            Businesses
-          </NuxtLink>
-          <NuxtLink
-            to="/admin/settlements"
-            class="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition sm:min-h-9"
-            :aria-current="route.path === '/admin/settlements' ? 'page' : undefined"
-            :class="route.path === '/admin/settlements' ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
-          >
-            Settlements
-          </NuxtLink>
-          <NuxtLink
-            to="/admin/emails"
-            class="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition sm:min-h-9"
-            :aria-current="route.path === '/admin/emails' ? 'page' : undefined"
-            :class="route.path === '/admin/emails' ? 'bg-canvas text-ink-900 dark:bg-white/10' : 'text-ink-900/55 hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5'"
-          >
-            Email
-          </NuxtLink>
-        </nav>
+      <nav class="flex-1 overflow-y-auto px-3 py-5" aria-label="Admin sections">
+        <p class="px-2 text-[10px] font-semibold text-ink-900/40">Menu</p>
+        <ul class="mt-2 space-y-0.5">
+          <li v-for="item in navItems" :key="item.to">
+            <NuxtLink
+              :to="item.to"
+              :aria-current="item.active(route.path) ? 'page' : undefined"
+              class="sidebar-link flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-2 text-[13px] font-medium"
+              :class="item.active(route.path) ? 'sidebar-link--active' : 'text-ink-900/65 hover:bg-brand-50 hover:text-ink-900 dark:hover:bg-white/5'"
+            >
+              <span class="sidebar-icon">
+                <component :is="item.icon" :size="14" />
+              </span>
+              <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+            </NuxtLink>
+          </li>
+        </ul>
+      </nav>
 
-        <div class="ml-auto flex items-center gap-2.5">
-          <div class="hidden text-right sm:block">
-            <p class="max-w-[180px] truncate text-[11.5px] font-semibold">{{ user?.full_name }}</p>
-            <p class="text-[10px] text-ink-900/45 capitalize">
-              {{ user?.platform_role?.replace('_', ' ') }}
-            </p>
-          </div>
-          <span class="flex size-8 items-center justify-center rounded-xl bg-accent-500 text-[10px] font-semibold text-white shadow-sm shadow-accent-500/25">
+      <div class="border-t border-ink-900/8 p-3">
+        <div class="flex items-center gap-2.5 px-2 py-1.5">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-[10px] font-semibold text-white shadow-sm shadow-accent-500/25">
             {{ initials }}
           </span>
-          <NotificationBell />
+          <span class="min-w-0">
+            <span class="block truncate text-[12px] font-semibold">{{ user?.full_name }}</span>
+            <span class="block truncate text-[10px] text-ink-900/45 capitalize">
+              {{ user?.platform_role?.replace('_', ' ') }}
+            </span>
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="lg:pl-[264px]">
+      <header class="app-topbar sticky top-0 z-30 border-b">
+        <div class="flex h-16 items-center gap-3 px-4 sm:px-6">
+          <button
+            type="button"
+            class="flex size-11 items-center justify-center rounded-lg border border-ink-900/10 lg:hidden"
+            aria-label="Open navigation"
+            :aria-expanded="mobileOpen"
+            aria-controls="admin-sidebar"
+            @click="mobileOpen = true"
+          >
+            <Menu :size="18" />
+          </button>
+
+          <div class="min-w-0">
+            <p class="truncate text-[13px] font-semibold tracking-[-0.01em]">{{ pageTitle }}</p>
+            <p class="truncate text-[10.5px] text-ink-900/40">Platform administration</p>
+          </div>
+
+          <NotificationBell class="ml-auto" />
           <ThemeToggle />
           <button
             type="button"
@@ -90,11 +205,11 @@ const initials = computed(() => {
             <span class="hidden sm:inline">Sign out</span>
           </button>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <main class="relative mx-auto max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8">
-      <slot />
-    </main>
+      <main class="relative mx-auto max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8">
+        <slot />
+      </main>
+    </div>
   </div>
 </template>

@@ -49,7 +49,7 @@ func (q *Queries) DeleteCompanyRouteServiceOptions(ctx context.Context, arg Dele
 }
 
 const getRouteServiceOptionBySpeed = `-- name: GetRouteServiceOptionBySpeed :one
-SELECT id, company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status, created_at, updated_at FROM route_service_options
+SELECT id, company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status, created_at, updated_at, surcharge_type, surcharge_value FROM route_service_options
 WHERE route_id = $1
   AND speed = $2
   AND status = 'active'
@@ -74,6 +74,8 @@ func (q *Queries) GetRouteServiceOptionBySpeed(ctx context.Context, arg GetRoute
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SurchargeType,
+		&i.SurchargeValue,
 	)
 	return i, err
 }
@@ -124,22 +126,26 @@ func (q *Queries) GetRouteServiceZonesForValidation(ctx context.Context, arg Get
 
 const insertRouteServiceOption = `-- name: InsertRouteServiceOption :one
 INSERT INTO route_service_options (
-  company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status
+  company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status,
+  surcharge_type, surcharge_value
 ) VALUES (
   $1, $2, $3, $4,
-  $5, $6, $7
+  $5, $6, $7,
+  $8, $9
 )
-RETURNING id, company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status, created_at, updated_at
+RETURNING id, company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status, created_at, updated_at, surcharge_type, surcharge_value
 `
 
 type InsertRouteServiceOptionParams struct {
-	CompanyID     uuid.UUID      `json:"company_id"`
-	RouteID       uuid.UUID      `json:"route_id"`
-	Speed         string         `json:"speed"`
-	PriceMinor    int64          `json:"price_minor"`
-	DeliveryHours pgtype.Numeric `json:"delivery_hours"`
-	CutoffTime    *string        `json:"cutoff_time"`
-	Status        string         `json:"status"`
+	CompanyID      uuid.UUID      `json:"company_id"`
+	RouteID        uuid.UUID      `json:"route_id"`
+	Speed          string         `json:"speed"`
+	PriceMinor     int64          `json:"price_minor"`
+	DeliveryHours  pgtype.Numeric `json:"delivery_hours"`
+	CutoffTime     *string        `json:"cutoff_time"`
+	Status         string         `json:"status"`
+	SurchargeType  string         `json:"surcharge_type"`
+	SurchargeValue pgtype.Numeric `json:"surcharge_value"`
 }
 
 func (q *Queries) InsertRouteServiceOption(ctx context.Context, arg InsertRouteServiceOptionParams) (RouteServiceOption, error) {
@@ -151,6 +157,8 @@ func (q *Queries) InsertRouteServiceOption(ctx context.Context, arg InsertRouteS
 		arg.DeliveryHours,
 		arg.CutoffTime,
 		arg.Status,
+		arg.SurchargeType,
+		arg.SurchargeValue,
 	)
 	var i RouteServiceOption
 	err := row.Scan(
@@ -164,12 +172,14 @@ func (q *Queries) InsertRouteServiceOption(ctx context.Context, arg InsertRouteS
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SurchargeType,
+		&i.SurchargeValue,
 	)
 	return i, err
 }
 
 const listCompanyRouteServiceOptions = `-- name: ListCompanyRouteServiceOptions :many
-SELECT id, company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status, created_at, updated_at FROM route_service_options
+SELECT id, company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status, created_at, updated_at, surcharge_type, surcharge_value FROM route_service_options
 WHERE company_id = $1
 ORDER BY route_id, speed
 `
@@ -194,6 +204,8 @@ func (q *Queries) ListCompanyRouteServiceOptions(ctx context.Context, companyID 
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SurchargeType,
+			&i.SurchargeValue,
 		); err != nil {
 			return nil, err
 		}
@@ -206,7 +218,7 @@ func (q *Queries) ListCompanyRouteServiceOptions(ctx context.Context, companyID 
 }
 
 const listServiceOptionsByRouteIDs = `-- name: ListServiceOptionsByRouteIDs :many
-SELECT id, company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status, created_at, updated_at FROM route_service_options
+SELECT id, company_id, route_id, speed, price_minor, delivery_hours, cutoff_time, status, created_at, updated_at, surcharge_type, surcharge_value FROM route_service_options
 WHERE route_id = ANY($1::uuid[])
   AND status = 'active'
 ORDER BY route_id, speed
@@ -232,6 +244,8 @@ func (q *Queries) ListServiceOptionsByRouteIDs(ctx context.Context, routeIds []u
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SurchargeType,
+			&i.SurchargeValue,
 		); err != nil {
 			return nil, err
 		}

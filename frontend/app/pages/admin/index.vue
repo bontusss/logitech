@@ -43,6 +43,8 @@ interface AdminProvider {
   onboarding_status: string
   verified_at: string | null
   created_at: string
+  founding_partner: boolean
+  founding_partner_until: string | null
   owner_name: string | null
   owner_email: string | null
 }
@@ -61,6 +63,7 @@ interface AdminAnalyticsSummary {
   business_count: number
   user_count: number
   active_provider_count: number
+  founding_partner_count: number
   shipper_count: number
   	booking_count: number
 }
@@ -74,6 +77,24 @@ interface AdminAnalyticsOperations {
   completion_rate: number
   delivery_value_in_period: number
   average_delivery_price: number
+}
+
+interface AdminAnalyticsFunnel {
+  price_check_users: number
+  price_check_rate: number
+  price_checks: number
+  covered_searches: number
+  coverage_rate: number
+  bookings_started: number
+  bookings_paid: number
+  payment_rate: number
+  bookings_with_account: number
+  signup_rate: number
+  repeat_bookers: number
+  repeat_booker_rate: number
+  provider_response_rate: number
+  commission_earned: number
+  average_paid_booking_value: number
 }
 
 interface AdminGrowthPoint {
@@ -95,6 +116,7 @@ interface AdminAnalytics {
   period: AdminAnalyticsPeriod
   summary: AdminAnalyticsSummary
   operations: AdminAnalyticsOperations
+  funnel: AdminAnalyticsFunnel
   growth: AdminGrowthPoint[]
 }
 
@@ -141,6 +163,7 @@ const customFrom = ref('')
 const customTo = ref('')
 let loadRequest = 0
 const approvingId = ref('')
+const foundingSelections = reactive<Record<string, boolean>>({})
 const tabs = [
   { key: 'providers' as const, label: 'Providers', icon: Store },
   { key: 'customers' as const, label: 'Customers', icon: Users },
@@ -195,6 +218,13 @@ const kpis = computed<KpiCard[]>(() => {
         note: 'Currently verified companies',
         icon: BadgeCheck,
         tone: 'success',
+      },
+      {
+        label: 'Founding partners',
+        value: formatNumber(summary.founding_partner_count),
+        note: 'Providers marked as founding partners',
+        icon: ShieldCheck,
+        tone: 'accent',
       },
       {
         label: 'Shippers',
@@ -305,6 +335,106 @@ const operationStats = computed(() => {
       value: formatNaira(ops.average_delivery_price),
       hint: 'Across delivered parcels in range',
     },
+  ]
+})
+
+const funnelStats = computed(() => {
+  const funnel = analytics.value?.funnel
+  if (!funnel) return []
+  return [
+    {
+      label: 'Price-check rate',
+      value: `${funnel.price_check_rate.toFixed(1)}%`,
+      hint: `${formatNumber(funnel.price_check_users)} of ${formatNumber(analytics.value?.summary.shipper_count ?? 0)} customer accounts ran a price check in range`,
+    },
+    {
+      label: 'Coverage',
+      value: `${funnel.coverage_rate.toFixed(1)}%`,
+      hint: `${formatNumber(funnel.covered_searches)} of ${formatNumber(funnel.price_checks)} price checks found a provider`,
+    },
+    {
+      label: 'Payment rate',
+      value: `${funnel.payment_rate.toFixed(1)}%`,
+      hint: `${formatNumber(funnel.bookings_paid)} of ${formatNumber(funnel.bookings_started)} bookings started in range were paid`,
+    },
+    {
+      label: 'Signup rate',
+      value: `${funnel.signup_rate.toFixed(1)}%`,
+      hint: `${formatNumber(funnel.bookings_with_account)} of ${formatNumber(funnel.bookings_started)} bookings in range were linked to an account`,
+    },
+    {
+      label: 'Repeat bookers',
+      value: `${formatNumber(funnel.repeat_bookers)}`,
+      hint: `${funnel.repeat_booker_rate.toFixed(1)}% of customer accounts that booked have booked more than once`,
+    },
+    {
+      label: 'Provider response rate',
+      value: `${funnel.provider_response_rate.toFixed(1)}%`,
+      hint: 'Bookings in range where a provider accepted, revised or declined the request',
+    },
+    {
+      label: 'Commission earned',
+      value: formatNaira(funnel.commission_earned),
+      hint: 'Platform commission on bookings recorded in range',
+    },
+    {
+      label: 'Average paid booking value',
+      value: formatNaira(funnel.average_paid_booking_value),
+      hint: 'Mean price of paid bookings in range',
+    },
+  ]
+})
+
+const chartLabels = computed(() => analytics.value?.growth.map((point) => point.label) ?? [])
+
+const bookingsSeries = computed(() => {
+  const growth = analytics.value?.growth ?? []
+  return [
+    { name: 'Bookings', values: growth.map((point) => point.booking_count), tone: 'accent' as const },
+    { name: 'Delivered', values: growth.map((point) => point.delivered_count), tone: 'success' as const },
+  ]
+})
+
+const accountsSeries = computed(() => {
+  const growth = analytics.value?.growth ?? []
+  return [
+    { name: 'New businesses', values: growth.map((point) => point.business_count), tone: 'brand' as const },
+    { name: 'New shippers', values: growth.map((point) => point.shipper_count), tone: 'accent' as const },
+  ]
+})
+
+const paymentPieItems = computed(() => {
+  const funnel = analytics.value?.funnel
+  if (!funnel) return []
+  const paid = funnel.bookings_paid
+  const unpaid = Math.max(0, funnel.bookings_started - paid)
+  return [
+    { label: 'Paid bookings', value: paid, tone: 'success' as const },
+    { label: 'Not paid', value: unpaid, tone: 'light' as const },
+  ]
+})
+
+const coveragePieItems = computed(() => {
+  const funnel = analytics.value?.funnel
+  if (!funnel) return []
+  const covered = funnel.covered_searches
+  const uncovered = Math.max(0, funnel.price_checks - covered)
+  return [
+    { label: 'Found a provider', value: covered, tone: 'brand' as const },
+    { label: 'No provider found', value: uncovered, tone: 'light' as const },
+  ]
+})
+
+const funnelBarItems = computed(() => {
+  const funnel = analytics.value?.funnel
+  if (!funnel) return []
+  return [
+    { label: 'Price-check rate', value: funnel.price_check_rate, tone: 'brand' as const },
+    { label: 'Coverage', value: funnel.coverage_rate, tone: 'brand' as const },
+    { label: 'Payment rate', value: funnel.payment_rate, tone: 'accent' as const },
+    { label: 'Signup rate', value: funnel.signup_rate, tone: 'accent' as const },
+    { label: 'Repeat bookers', value: funnel.repeat_booker_rate, tone: 'success' as const },
+    { label: 'Provider response', value: funnel.provider_response_rate, tone: 'slate' as const },
   ]
 })
 
@@ -420,14 +550,24 @@ async function approve(provider: AdminProvider) {
   if (!canApprove.value) return
   approvingId.value = provider.id
   try {
-    await api(`/admin/providers/${provider.id}/approve`, { method: 'POST' })
+    const foundingPartner = Boolean(foundingSelections[provider.id])
+    const result = await api<{ company: { founding_partner?: boolean; founding_partner_until?: string | null } }>(
+      `/admin/providers/${provider.id}/approve`,
+      { method: 'POST', body: { founding_partner: foundingPartner } },
+    )
     provider.status = 'verified'
     provider.onboarding_status = 'complete'
     provider.verified_at = new Date().toISOString()
+    provider.founding_partner = result.company?.founding_partner ?? foundingPartner
+    provider.founding_partner_until = result.company?.founding_partner_until ?? null
     if (overview.value?.analytics) {
       overview.value.analytics.summary.active_provider_count += 1
     }
-    notify(`${provider.name} is now a verified provider.`)
+    notify(
+      provider.founding_partner
+        ? `${provider.name} is now a verified founding partner.`
+        : `${provider.name} is now a verified provider.`,
+    )
   } catch (err) {
     notify(apiErrorMessage(err, 'Could not approve this provider.'), 'error')
   } finally {
@@ -605,7 +745,7 @@ onMounted(() => {
         v-if="pendingProviders.length"
         type="button"
         class="mt-3 flex w-full items-center gap-3 rounded-xl border border-accent-200/80 bg-accent-50 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-accent-300 dark:border-accent-400/20 dark:bg-accent-400/10"
-        @click="tab = 'providers'"
+        @click="navigateTo('/admin/providers')"
       >
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-white shadow-sm shadow-accent-500/25">
           <CircleAlert :size="16" />
@@ -706,237 +846,79 @@ onMounted(() => {
         </section>
       </div>
 
-      <div class="dash-panel mt-4 flex gap-1 overflow-x-auto rounded-xl border p-1.5">
-        <button
-          v-for="item in tabs"
-          :key="item.key"
-          type="button"
-          class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-semibold transition"
-          :class="tab === item.key ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/25' : 'text-ink-900/55 hover:bg-canvas dark:hover:bg-white/5'"
-          @click="tab = item.key"
-        >
-          <component :is="item.icon" :size="14" />
-          {{ item.label }}
-          <span
-            v-if="item.key === 'providers' && pendingProviders.length"
-            class="rounded-full px-1.5 text-[10px] font-semibold"
-            :class="tab === 'providers' ? 'bg-white/25' : 'bg-accent-100 text-accent-700 dark:bg-accent-400/15 dark:text-accent-200'"
-          >
-            {{ pendingProviders.length }}
-          </span>
-        </button>
-      </div>
-
-      <!-- Providers -->
-      <section v-if="tab === 'providers'" class="dash-panel mt-3 overflow-hidden rounded-xl border">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-ink-900/8 px-4 py-3.5 dark:border-white/10">
-          <div class="flex items-center gap-2.5">
-            <span class="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
-              <Store :size="15" />
-            </span>
-            <div>
-              <h2 class="text-[13.5px] font-semibold">Logistics providers</h2>
-              <p class="text-[11px] text-ink-900/40">Approve a provider to move it into the marketplace.</p>
-            </div>
-          </div>
-          <p v-if="!canApprove" class="text-[11px] text-ink-900/40">Support accounts have read-only access.</p>
-        </div>
-
-        <div v-if="!overview.providers.length" class="px-4 py-10 text-center text-[12.5px] text-ink-900/40">
-          No provider companies have signed up yet.
-        </div>
-
-        <div v-else class="overflow-x-auto">
-          <table class="w-full min-w-[820px] text-left">
-            <thead class="bg-canvas/70 text-[10.5px] text-ink-900/40 dark:bg-white/5">
-              <tr>
-                <th class="px-4 py-2.5 font-medium">Company</th>
-                <th class="px-4 py-2.5 font-medium">CAC name</th>
-                <th class="px-4 py-2.5 font-medium">Owner</th>
-                <th class="px-4 py-2.5 font-medium">Status</th>
-                <th class="px-4 py-2.5 font-medium">Joined</th>
-                <th class="px-4 py-2.5 text-right font-medium">Action</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-ink-900/6">
-              <tr v-for="provider in overview.providers" :key="provider.id" class="align-top">
-                <td class="px-4 py-3">
-                  <p class="text-[12.5px] font-semibold">{{ provider.name }}</p>
-                  <p class="mt-0.5 text-[11px] text-ink-900/40">{{ provider.business_email }}</p>
-                  <p class="text-[11px] text-ink-900/40">
-                    {{ [provider.city, provider.state].filter(Boolean).join(', ') || 'No location' }}
-                  </p>
-                </td>
-                <td class="px-4 py-3 text-[12px]">
-                  <span v-if="provider.cac_business_name">{{ provider.cac_business_name }}</span>
-                  <span v-else class="text-accent-600">Not provided</span>
-                </td>
-                <td class="px-4 py-3 text-[12px]">
-                  <p>{{ provider.owner_name || '—' }}</p>
-                  <p class="text-[11px] text-ink-900/40">{{ provider.owner_email }}</p>
-                </td>
-                <td class="px-4 py-3">
-                  <span
-                    class="inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-medium capitalize"
-                    :class="statusClass(provider.status)"
-                  >
-                    {{ provider.status.replace('_', ' ') }}
-                  </span>
-                </td>
-                <td class="px-4 py-3 text-[11.5px] text-ink-900/50">{{ formatDate(provider.created_at) }}</td>
-                <td class="px-4 py-3 text-right">
-                  <button
-                    v-if="provider.status !== 'verified'"
-                    type="button"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-sm shadow-brand-600/20 transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
-                    :disabled="!canApprove || approvingId === provider.id"
-                    @click="approve(provider)"
-                  >
-                    <Loader2 v-if="approvingId === provider.id" :size="12" class="animate-spin" />
-                    Approve
-                  </button>
-                  <span v-else class="text-[11px] font-medium text-success-600">
-                    Verified {{ formatDate(provider.verified_at) }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Customers -->
-      <section v-else-if="tab === 'customers'" class="dash-panel mt-3 overflow-hidden rounded-xl border">
-        <div class="flex items-center gap-2.5 border-b border-ink-900/8 px-4 py-3.5 dark:border-white/10">
-          <span class="flex size-8 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
-            <Users :size="15" />
-          </span>
-          <div>
-            <h2 class="text-[13.5px] font-semibold">Customers</h2>
-            <p class="text-[11px] text-ink-900/40">People booking deliveries through the marketplace.</p>
-          </div>
-        </div>
-
-        <div v-if="!overview.customers.length" class="px-4 py-10 text-center text-[12.5px] text-ink-900/40">
-          No customer accounts yet.
-        </div>
-
-        <div v-else class="overflow-x-auto">
-          <table class="w-full min-w-[680px] text-left">
-            <thead class="bg-canvas/70 text-[10.5px] text-ink-900/40 dark:bg-white/5">
-              <tr>
-                <th class="px-4 py-2.5 font-medium">Customer</th>
-                <th class="px-4 py-2.5 font-medium">Phone</th>
-                <th class="px-4 py-2.5 font-medium">Email verified</th>
-                <th class="px-4 py-2.5 font-medium">Joined</th>
-                <th class="px-4 py-2.5 font-medium">Last seen</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-ink-900/6">
-              <tr v-for="customer in overview.customers" :key="customer.id">
-                <td class="px-4 py-3">
-                  <p class="text-[12.5px] font-semibold">{{ customer.full_name }}</p>
-                  <p class="text-[11px] text-ink-900/40">{{ customer.email }}</p>
-                </td>
-                <td class="px-4 py-3 text-[11.5px] text-ink-900/60">{{ customer.phone || '—' }}</td>
-                <td class="px-4 py-3">
-                  <span
-                    class="inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-medium"
-                    :class="customer.email_verified_at ? statusClass('verified') : statusClass('pending')"
-                  >
-                    {{ customer.email_verified_at ? 'Verified' : 'Pending' }}
-                  </span>
-                </td>
-                <td class="px-4 py-3 text-[11.5px] text-ink-900/50">{{ formatDate(customer.created_at) }}</td>
-                <td class="px-4 py-3 text-[11.5px] text-ink-900/50">{{ formatDate(customer.last_login_at) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Admins -->
-      <section v-else class="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-        <div class="dash-panel overflow-hidden rounded-xl border">
-          <div class="flex items-center gap-2.5 border-b border-ink-900/8 px-4 py-3.5 dark:border-white/10">
-            <span class="flex size-8 items-center justify-center rounded-xl bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200">
-              <ShieldCheck :size="15" />
-            </span>
-            <div>
-              <h2 class="text-[13.5px] font-semibold">Admin accounts</h2>
-              <p class="text-[11px] text-ink-900/40">Everyone who can sign in to this dashboard.</p>
-            </div>
-          </div>
-          <ul class="divide-y divide-ink-900/6">
-            <li v-for="admin in overview.admins" :key="admin.id" class="flex items-center gap-3 px-4 py-3">
-              <div class="grid size-8 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:text-brand-200">
-                <ShieldCheck :size="14" />
-              </div>
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-[12.5px] font-semibold">{{ admin.full_name }}</p>
-                <p class="truncate text-[11px] text-ink-900/40">{{ admin.email }}</p>
-              </div>
-              <span class="rounded-full border px-2 py-0.5 text-[10.5px] font-medium capitalize" :class="statusClass('active')">
-                {{ admin.platform_role?.replace('_', ' ') }}
-              </span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="dash-soft rounded-xl border p-4">
-          <h2 class="flex items-center gap-2 text-[13.5px] font-semibold">
-            <span class="flex size-8 items-center justify-center rounded-xl bg-brand-600 text-white shadow-sm shadow-brand-600/25">
-              <UserPlus :size="15" />
-            </span>
-            Add an admin
+      <section
+        v-if="analytics"
+        class="dash-panel mt-4 rounded-xl border p-5"
+        aria-labelledby="operations-funnel-heading"
+      >
+        <div class="max-w-[65ch]">
+          <h2 id="operations-funnel-heading" class="text-[15px] font-semibold tracking-[-0.02em]">
+            Operations funnel
           </h2>
-          <p v-if="!isSuperAdmin" class="mt-2 text-[11.5px] leading-relaxed text-ink-900/45">
-            Only the super administrator can create admin accounts.
+          <p class="mt-1 text-[12px] leading-relaxed text-ink-900/55">
+            How price checks turn into paid bookings, and how many bookers keep an account.
           </p>
-          <form v-else class="mt-4 space-y-3" @submit.prevent="createAdmin">
-            <label class="block">
-              <span class="mb-1 block text-[11px] font-medium text-ink-900/55">Full name</span>
-              <input v-model="adminForm.full_name" type="text" required minlength="2" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5" />
-            </label>
-            <label class="block">
-              <span class="mb-1 block text-[11px] font-medium text-ink-900/55">Email</span>
-              <input v-model="adminForm.email" type="email" required class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5" />
-            </label>
-            <label class="block">
-              <span class="mb-1 block text-[11px] font-medium text-ink-900/55">Role</span>
-              <select v-model="adminForm.role" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5">
-                <option value="admin">Admin: approve and manage</option>
-                <option value="support">Support: read only</option>
-              </select>
-            </label>
-            <label class="block">
-              <span class="mb-1 block text-[11px] font-medium text-ink-900/55">Temporary password</span>
-              <PasswordInput
-                v-model="adminForm.password"
-                required
-                :minlength="8"
-                autocomplete="new-password"
-                placeholder="At least 8 characters"
-                input-class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] transition hover:border-slate-300 focus:border-brand-500 dark:border-white/10 dark:bg-white/5"
-              />
-            </label>
+        </div>
+        <dl class="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <div v-for="stat in funnelStats" :key="stat.label" class="flex items-baseline justify-between gap-4">
+            <div class="min-w-0">
+              <dt class="text-[12.5px] font-medium text-ink-900">{{ stat.label }}</dt>
+              <dd class="mt-0.5 text-[11.5px] leading-snug text-ink-900/50">{{ stat.hint }}</dd>
+            </div>
+            <p class="shrink-0 text-[17px] font-semibold tabular-nums tracking-[-0.02em]">{{ stat.value }}</p>
+          </div>
+        </dl>
+            </section>
 
-            <p v-if="createError" role="alert" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11.5px] text-red-700">
-              {{ createError }}
-            </p>
-
-            <button
-              type="submit"
-              :disabled="creatingAdmin"
-              class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-2.5 text-[12px] font-semibold text-white shadow-[0_10px_24px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
-            >
-              <Loader2 v-if="creatingAdmin" :size="14" class="animate-spin" />
-              Create admin account
-            </button>
-            <p class="text-[10.5px] leading-relaxed text-ink-900/35">
-              Share the password with them directly. They can change it after signing in.
-            </p>
-          </form>
+      <section v-if="analytics" class="mt-6" aria-labelledby="investor-charts-heading">
+        <div class="mb-3 max-w-[65ch]">
+          <h2 id="investor-charts-heading" class="text-[15px] font-semibold tracking-[-0.02em]">
+            Charts for investor updates
+          </h2>
+          <p class="mt-1 text-[12px] leading-relaxed text-ink-900/55">
+            Key metrics for the selected period. Download any chart as a PNG for a presentation.
+          </p>
+        </div>
+        <div class="grid gap-3 lg:grid-cols-2">
+          <AdminChart
+            type="bar"
+            title="Bookings by period"
+            subtitle="Bookings requested and delivered in each bucket"
+            :labels="chartLabels"
+            :series="bookingsSeries"
+            filename="bol-bookings-by-period"
+          />
+          <AdminChart
+            type="line"
+            title="New accounts over time"
+            subtitle="New businesses and customer accounts per bucket"
+            :labels="chartLabels"
+            :series="accountsSeries"
+            filename="bol-new-accounts"
+          />
+          <AdminChart
+            type="pie"
+            title="Paid versus unpaid bookings"
+            subtitle="Bookings started in range"
+            :items="paymentPieItems"
+            filename="bol-payment-rate"
+          />
+          <AdminChart
+            type="pie"
+            title="Price-check coverage"
+            subtitle="Price checks that found at least one provider"
+            :items="coveragePieItems"
+            filename="bol-price-check-coverage"
+          />
+          <AdminChart
+            type="barh"
+            title="Funnel conversion rates"
+            subtitle="Rates for the selected period"
+            :items="funnelBarItems"
+            value-kind="percent"
+            filename="bol-funnel-rates"
+            class="lg:col-span-2"
+          />
         </div>
       </section>
     </template>

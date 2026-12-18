@@ -243,7 +243,8 @@ func (a *API) confirmBookingPayment(ctx context.Context, deliveryID, paymentID u
 		if err != nil {
 			return err
 		}
-		fee := price * int64(a.cfg.PlatformCommissionBPS) / 10_000
+		commissionBPS := a.effectiveCommissionBPS(ctx, companyID, time.Now())
+		fee := price * int64(commissionBPS) / 10_000
 		net := price - fee
 
 		_, err = tx.Exec(ctx, `

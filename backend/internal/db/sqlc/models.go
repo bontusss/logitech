@@ -132,6 +132,8 @@ type Company struct {
 	LinkedinUrl              *string     `json:"linkedin_url"`
 	YearEstablished          pgtype.Int4 `json:"year_established"`
 	PhotoUrls                []string    `json:"photo_urls"`
+	FoundingPartner          bool        `json:"founding_partner"`
+	FoundingPartnerUntil     *time.Time  `json:"founding_partner_until"`
 }
 
 type CompanyBookingRoute struct {
@@ -367,6 +369,10 @@ type Delivery struct {
 	PickupInstructions       *string        `json:"pickup_instructions"`
 	DropoffBranchID          *uuid.UUID     `json:"dropoff_branch_id"`
 	DropoffBranchAddress     *string        `json:"dropoff_branch_address"`
+	DeclinedReason           *string        `json:"declined_reason"`
+	PriceBreakdown           []byte         `json:"price_breakdown"`
+	PriceVersionUsed         string         `json:"price_version_used"`
+	FailedDeliveryFeeMinor   int64          `json:"failed_delivery_fee_minor"`
 }
 
 type DeliveryIssue struct {
@@ -620,6 +626,15 @@ type Permission struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
+type PlatformSetting struct {
+	ID                           bool       `json:"id"`
+	PlatformCommissionBps        int32      `json:"platform_commission_bps"`
+	FoundingPartnerCommissionBps int32      `json:"founding_partner_commission_bps"`
+	FoundingPartnerMonths        int32      `json:"founding_partner_months"`
+	UpdatedAt                    time.Time  `json:"updated_at"`
+	UpdatedBy                    *uuid.UUID `json:"updated_by"`
+}
+
 type PricingZoneRate struct {
 	ID                       uuid.UUID      `json:"id"`
 	CompanyID                uuid.UUID      `json:"company_id"`
@@ -643,6 +658,23 @@ type PricingZoneRate struct {
 	MaxHeightCm              pgtype.Numeric `json:"max_height_cm"`
 	RestrictedItems          []string       `json:"restricted_items"`
 	CapacityPerDay           int32          `json:"capacity_per_day"`
+	PickupFeeMinor           int64          `json:"pickup_fee_minor"`
+	HubDropoffDiscountMinor  int64          `json:"hub_dropoff_discount_minor"`
+	SizeTiers                []byte         `json:"size_tiers"`
+	VolumetricWeightEnabled  bool           `json:"volumetric_weight_enabled"`
+	DistanceKm               pgtype.Numeric `json:"distance_km"`
+	PickupWindowUnit         string         `json:"pickup_window_unit"`
+	DeliveryWindowUnit       string         `json:"delivery_window_unit"`
+	CodFeeType               string         `json:"cod_fee_type"`
+	CodFeeMinor              int64          `json:"cod_fee_minor"`
+	CodFeePercent            pgtype.Numeric `json:"cod_fee_percent"`
+	ReturnFeeMinor           int64          `json:"return_fee_minor"`
+	EffectiveFrom            *time.Time     `json:"effective_from"`
+	InsuranceRatePercent     pgtype.Numeric `json:"insurance_rate_percent"`
+	FailedDeliveryFeeMinor   int64          `json:"failed_delivery_fee_minor"`
+	PriceRoundingMinor       int64          `json:"price_rounding_minor"`
+	SizeTierOverflow         string         `json:"size_tier_overflow"`
+	AfterCutoffAction        string         `json:"after_cutoff_action"`
 }
 
 type ProviderLedgerEntry struct {
@@ -740,16 +772,18 @@ type RolePermission struct {
 }
 
 type RouteServiceOption struct {
-	ID            uuid.UUID      `json:"id"`
-	CompanyID     uuid.UUID      `json:"company_id"`
-	RouteID       uuid.UUID      `json:"route_id"`
-	Speed         string         `json:"speed"`
-	PriceMinor    int64          `json:"price_minor"`
-	DeliveryHours pgtype.Numeric `json:"delivery_hours"`
-	CutoffTime    *string        `json:"cutoff_time"`
-	Status        string         `json:"status"`
-	CreatedAt     time.Time      `json:"created_at"`
-	UpdatedAt     time.Time      `json:"updated_at"`
+	ID             uuid.UUID      `json:"id"`
+	CompanyID      uuid.UUID      `json:"company_id"`
+	RouteID        uuid.UUID      `json:"route_id"`
+	Speed          string         `json:"speed"`
+	PriceMinor     int64          `json:"price_minor"`
+	DeliveryHours  pgtype.Numeric `json:"delivery_hours"`
+	CutoffTime     *string        `json:"cutoff_time"`
+	Status         string         `json:"status"`
+	CreatedAt      time.Time      `json:"created_at"`
+	UpdatedAt      time.Time      `json:"updated_at"`
+	SurchargeType  string         `json:"surcharge_type"`
+	SurchargeValue pgtype.Numeric `json:"surcharge_value"`
 }
 
 type ServiceZone struct {

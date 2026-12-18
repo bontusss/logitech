@@ -53,7 +53,7 @@ WHERE $19::uuid IS NULL
        AND r.company_id = $1::uuid
        AND r.status = 'active'
    )
-RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address
+RETURNING id, company_id, sender_name, sender_phone, receiver_name, receiver_phone, pickup_address, dropoff_address, item_description, declared_value_minor, delivery_price_minor, payer, is_paid, payment_method, assigned_driver_id, status, created_by, created_at, updated_at, package_category, weight_kg, additional_instructions, package_photo_url, pickup_latitude, pickup_longitude, dropoff_latitude, dropoff_longitude, selected_route_id, price_is_estimate, booking_source, delivery_speed, distance_km, request_status, tracking_code, rider_link_token, declined_at, accepted_at, customer_id, paid_at, original_price_minor, revised_price_minor, quote_note, quote_proposed_at, quote_accepted_at, provider_response_deadline, payment_deadline, payment_reference, payment_provider, payment_status, payment_verified_at, receipt_number, receipt_token, receipt_issued_at, delivery_code_hash, delivery_code_expires_at, delivery_code_attempts, delivery_code_used_at, delivery_code_sent_at, delivery_verified_at, delivered_at, proof_of_delivery_url, recipient_confirmed_name, commission_minor, provider_amount_minor, disputed_at, refunded_at, origin_geo_zone_id, destination_geo_zone_id, saved_route_id, delivery_code_cipher, service_option_id, service_speed, service_delivery_hours, service_cutoff_time, service_mode, pickup_instructions, dropoff_branch_id, dropoff_branch_address, declined_reason, price_breakdown, price_version_used, failed_delivery_fee_minor
 `
 
 type CreatePublicBookingDeliveryParams struct {
@@ -190,6 +190,10 @@ func (q *Queries) CreatePublicBookingDelivery(ctx context.Context, arg CreatePub
 		&i.PickupInstructions,
 		&i.DropoffBranchID,
 		&i.DropoffBranchAddress,
+		&i.DeclinedReason,
+		&i.PriceBreakdown,
+		&i.PriceVersionUsed,
+		&i.FailedDeliveryFeeMinor,
 	)
 	return i, err
 }
@@ -243,13 +247,15 @@ SELECT
   c.year_established,
   c.photo_urls,
   c.verified_at,
+  c.status AS company_status,
+  c.founding_partner,
   c.accepted_item_categories,
   c.prohibited_item_categories,
   COALESCE(cs.currency, 'NGN') AS currency
 FROM booking_pages bp
 JOIN companies c ON c.id = bp.company_id
   AND c.deleted_at IS NULL
-  AND c.status = 'verified'
+  AND c.status IN ('verified', 'suspended')
 LEFT JOIN company_branding b ON b.company_id = c.id
 LEFT JOIN company_subdomains s ON s.company_id = c.id
 LEFT JOIN company_settings cs ON cs.company_id = c.id
@@ -284,6 +290,8 @@ type GetPublicBookingPageRow struct {
 	YearEstablished          pgtype.Int4 `json:"year_established"`
 	PhotoUrls                []string    `json:"photo_urls"`
 	VerifiedAt               *time.Time  `json:"verified_at"`
+	CompanyStatus            string      `json:"company_status"`
+	FoundingPartner          bool        `json:"founding_partner"`
 	AcceptedItemCategories   []string    `json:"accepted_item_categories"`
 	ProhibitedItemCategories []string    `json:"prohibited_item_categories"`
 	Currency                 string      `json:"currency"`
@@ -320,6 +328,8 @@ func (q *Queries) GetPublicBookingPage(ctx context.Context, slug string) (GetPub
 		&i.YearEstablished,
 		&i.PhotoUrls,
 		&i.VerifiedAt,
+		&i.CompanyStatus,
+		&i.FoundingPartner,
 		&i.AcceptedItemCategories,
 		&i.ProhibitedItemCategories,
 		&i.Currency,

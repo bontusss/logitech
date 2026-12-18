@@ -31,14 +31,15 @@ func TestCalculateZoneRoutePriceChargesAdditionalKilograms(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if result.AdditionalWeightKg != 1.2 {
-		t.Fatalf("expected 1.2 additional kg, got %v", result.AdditionalWeightKg)
+	// Chargeable weight rounds up to 6.5 kg, so 1.5 kg is billed.
+	if result.AdditionalWeightKg != 1.5 {
+		t.Fatalf("expected 1.5 additional kg, got %v", result.AdditionalWeightKg)
 	}
-	if result.AdditionalChargesMinor != 12_000 {
-		t.Fatalf("expected 12,000 minor additional, got %d", result.AdditionalChargesMinor)
+	if result.AdditionalChargesMinor != 15_000 {
+		t.Fatalf("expected 15,000 minor additional, got %d", result.AdditionalChargesMinor)
 	}
-	if result.TotalMinor != 512_000 {
-		t.Fatalf("expected 512,000 total, got %d", result.TotalMinor)
+	if result.TotalMinor != 515_000 {
+		t.Fatalf("expected 515,000 total, got %d", result.TotalMinor)
 	}
 }
 

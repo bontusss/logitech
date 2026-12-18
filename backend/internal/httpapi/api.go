@@ -183,6 +183,8 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	admin.GET("/emails/settings", api.adminEmailSettings)
 	admin.POST("/emails/retry/:id", api.retryEmailJob)
 	admin.POST("/providers/:id/approve", api.approveProvider)
+	admin.GET("/settings", api.adminGetSettings)
+	admin.PUT("/settings", api.adminUpdateSettings)
 	admin.GET("/settlements", api.adminSettlements)
 	admin.POST("/payouts/run", api.runPayoutsNow)
 	admin.POST("/payouts/:id/retry", api.retryProviderPayout)

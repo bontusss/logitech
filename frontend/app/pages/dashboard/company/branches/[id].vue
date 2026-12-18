@@ -3,7 +3,7 @@ import { ArrowLeft, CircleAlert, Loader2 } from 'lucide-vue-next'
 import type { Branch, BranchInput, BranchStaff, StaffMember } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
-useSeoMeta({ title: 'Branch details' })
+useSeoMeta({ title: 'Hub details' })
 
 const route = useRoute()
 const { api } = useApi()
@@ -35,7 +35,7 @@ async function fetchBranch() {
       members.value = data.members
     }
   } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not load this branch. It may not exist or you may not have access.')
+    error.value = apiErrorMessage(err, 'Could not load this hub. It may not exist or you may not have access.')
     branch.value = null
   } finally {
     loading.value = false
@@ -47,11 +47,11 @@ async function saveBranch(payload: BranchInput) {
   error.value = ''
   try {
     await api(`/companies/me/branches/${branchID.value}`, { method: 'PATCH', body: payload })
-    notify('Branch updated.')
+    notify('Hub updated.')
     editing.value = false
     await fetchBranch()
   } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not update the branch.')
+    error.value = apiErrorMessage(err, 'Could not update the hub.')
   } finally {
     saving.value = false
   }
@@ -61,10 +61,10 @@ async function toggleStatus() {
   if (!branch.value) return
   const deactivating = branch.value.status === 'active'
   const approved = await confirm({
-    title: deactivating ? 'Deactivate this branch?' : 'Activate this branch?',
+    title: deactivating ? 'Deactivate this hub?' : 'Activate this hub?',
     message: deactivating
-      ? 'The branch will remain in records but stop accepting new staff assignments.'
-      : 'The branch will become available for staff assignments again.',
+      ? 'The hub will remain in records but stop accepting new drop-offs.'
+      : 'The hub will accept drop-offs again.',
     confirmLabel: deactivating ? 'Deactivate' : 'Activate',
     danger: deactivating,
   })
@@ -75,10 +75,10 @@ async function toggleStatus() {
       method: 'POST',
       body: {},
     })
-    notify(deactivating ? 'Branch deactivated.' : 'Branch activated.')
+    notify(deactivating ? 'Hub deactivated.' : 'Hub activated.')
     await fetchBranch()
   } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not change the branch status.')
+    error.value = apiErrorMessage(err, 'Could not change the hub status.')
   } finally {
     saving.value = false
   }
@@ -91,7 +91,7 @@ async function assignStaff(memberIDs: string[]) {
       method: 'PUT',
       body: { member_ids: memberIDs },
     })
-    notify('Branch staff assignments saved.')
+    notify('Hub staff assignments saved.')
     await fetchBranch()
   } catch (err) {
     error.value = apiErrorMessage(err, 'Could not save staff assignments.')
@@ -107,11 +107,11 @@ async function assignStaff(memberIDs: string[]) {
       to="/dashboard/company/branches"
       class="inline-flex items-center gap-1.5 rounded-full border border-ink-900/10 bg-white/80 px-3 py-1.5 text-[11.5px] font-medium text-ink-900/50 shadow-sm transition hover:-translate-x-0.5 hover:text-ink-900 dark:bg-white/5"
     >
-      <ArrowLeft :size="13" /> All branches
+      <ArrowLeft :size="13" /> All hubs
     </NuxtLink>
 
     <div v-if="loading" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading branch…
+      <Loader2 :size="15" class="animate-spin" /> Loading hub…
     </div>
 
     <p v-else-if="error && !branch" role="alert" class="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-[12.5px] text-red-700">

@@ -53,6 +53,17 @@
   --color-success-500: #10b981;
   --color-success-600: #0e9e6e;
   --color-success-700: #0a7d57;
+
+  /* Chart surfaces and series. Used by admin analytics charts and their exports. */
+  --chart-surface: #ffffff;
+  --chart-ink: #0b1f44;
+  --chart-muted: #5b6b85;
+  --chart-grid: #dbe4f1;
+  --chart-brand: #0b1f44;
+  --chart-accent: #ff7a00;
+  --chart-success: #0e9e6e;
+  --chart-slate: #4e6e96;
+  --chart-light: #bccce0;
 }
 
 html {
@@ -97,6 +108,16 @@ html.dark {
   --color-success-500: #10b981;
   --color-success-600: #34d399;
   --color-success-700: #6ee7b7;
+
+  --chart-surface: #0c1a31;
+  --chart-ink: #e8eef8;
+  --chart-muted: #a9bcd3;
+  --chart-grid: #22405f;
+  --chart-brand: #94b4dd;
+  --chart-accent: #ff9326;
+  --chart-success: #34d399;
+  --chart-slate: #7e9cc2;
+  --chart-light: #3b587d;
 }
 
 html:not(.dark) {

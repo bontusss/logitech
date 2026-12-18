@@ -56,7 +56,7 @@ async function dismissTwoFactorPrompt() {
 }
 
 const links = computed(() => [
-  { label: 'Branches', description: 'Locations, managers and staff assignments', to: '/dashboard/company/branches', icon: MapPin, permission: 'branches.view', iconClass: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' },
+  { label: 'Hubs', description: 'Drop-off locations, managers and staff assignments', to: '/dashboard/company/branches', icon: MapPin, permission: 'branches.view', iconClass: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' },
   { label: 'Staff', description: 'Invite, assign and suspend team members', to: '/dashboard/company/staff', icon: Users, permission: 'staff.view', iconClass: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' },
   { label: 'Roles & permissions', description: 'Granular access for every company function', to: '/dashboard/company/roles', icon: ShieldCheck, permission: 'staff.roles.manage', iconClass: 'bg-success-100 text-success-700 dark:bg-success-500/15 dark:text-success-200' },
   { label: 'Booking page', description: 'A public page where customers can reach you', to: '/dashboard/company/booking', icon: CalendarCheck, permission: 'bookings.manage', iconClass: 'bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' },

@@ -35,9 +35,9 @@ function managerName(branch: Branch) {
   <div class="dash-panel overflow-hidden rounded-xl border">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink-900/8 bg-brand-50 px-4 py-3.5 sm:px-5">
       <div>
-        <h2 class="text-[14px] font-semibold">Branches</h2>
+        <h2 class="text-[14px] font-semibold">Hubs</h2>
         <p class="mt-0.5 text-[10.5px] text-ink-900/40">
-          {{ branches.length }} {{ branches.length === 1 ? 'branch' : 'branches' }}
+          {{ branches.length }} {{ branches.length === 1 ? 'hub' : 'hubs' }}
         </p>
       </div>
       <button
@@ -46,21 +46,21 @@ function managerName(branch: Branch) {
         class="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[12px] font-semibold text-white shadow-sm shadow-accent-500/20 transition hover:bg-accent-400"
         @click="$emit('create')"
       >
-        <Plus :size="14" /> Add branch
+        <Plus :size="14" /> Add hub
       </button>
     </div>
 
     <div v-if="loading" class="flex items-center gap-2 px-5 py-10 text-[12.5px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading branches…
+      <Loader2 :size="15" class="animate-spin" /> Loading hubs…
     </div>
 
     <div v-else-if="branches.length === 0" class="px-5 py-12 text-center">
       <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:text-brand-200">
         <Building2 :size="19" />
       </span>
-      <p class="mt-3 text-[13px] font-semibold">No branches yet</p>
+      <p class="mt-3 text-[13px] font-semibold">No hubs yet</p>
       <p class="mx-auto mt-1 max-w-sm text-[11.5px] leading-relaxed text-ink-900/45">
-        Add the first location so staff can be assigned and shipments can be routed through it.
+        Add a drop-off location so customers can bring parcels to you.
       </p>
       <button
         v-if="canCreate"
@@ -68,7 +68,7 @@ function managerName(branch: Branch) {
         class="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-[12px] font-medium transition hover:bg-slate-50"
         @click="$emit('create')"
       >
-        <Plus :size="13" /> Add your first branch
+        <Plus :size="13" /> Add your first hub
       </button>
     </div>
 

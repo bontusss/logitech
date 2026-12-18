@@ -141,6 +141,11 @@ SELECT
   r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
   r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
   r.restricted_items, r.capacity_per_day,
+  r.pickup_fee_minor, r.hub_dropoff_discount_minor, r.size_tiers,
+  r.volumetric_weight_enabled, r.distance_km,
+  r.pickup_window_unit, r.delivery_window_unit,
+  r.cod_fee_type, r.cod_fee_minor, r.cod_fee_percent,
+  r.return_fee_minor, r.effective_from,
   r.created_at, r.updated_at
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
@@ -162,14 +167,24 @@ INSERT INTO pricing_zone_rates (
   pickup_available, dropoff_available,
   estimated_pickup_hours, estimated_delivery_hours, dropoff_branch_id,
   max_weight_kg, max_length_cm, max_width_cm, max_height_cm,
-  restricted_items, capacity_per_day
+  restricted_items, capacity_per_day,
+  pickup_fee_minor, hub_dropoff_discount_minor, size_tiers,
+  volumetric_weight_enabled, distance_km,
+  pickup_window_unit, delivery_window_unit,
+  cod_fee_type, cod_fee_minor, cod_fee_percent,
+  return_fee_minor, effective_from
 )
 SELECT sqlc.arg(company_id), NULL, sqlc.arg(from_zone_id), sqlc.arg(to_zone_id),
   sqlc.arg(price_minor), sqlc.arg(included_weight_kg), sqlc.arg(additional_weight_fee_minor), sqlc.arg(status),
   sqlc.arg(pickup_available), sqlc.arg(dropoff_available),
   sqlc.narg(estimated_pickup_hours), sqlc.narg(estimated_delivery_hours), sqlc.narg(dropoff_branch_id),
   sqlc.narg(max_weight_kg), sqlc.narg(max_length_cm), sqlc.narg(max_width_cm), sqlc.narg(max_height_cm),
-  sqlc.arg(restricted_items)::text[], sqlc.arg(capacity_per_day)
+  sqlc.arg(restricted_items)::text[], sqlc.arg(capacity_per_day),
+  sqlc.arg(pickup_fee_minor), sqlc.arg(hub_dropoff_discount_minor), sqlc.arg(size_tiers)::jsonb,
+  sqlc.arg(volumetric_weight_enabled), sqlc.narg(distance_km),
+  sqlc.arg(pickup_window_unit), sqlc.arg(delivery_window_unit),
+  sqlc.arg(cod_fee_type), sqlc.arg(cod_fee_minor), sqlc.arg(cod_fee_percent),
+  sqlc.arg(return_fee_minor), sqlc.narg(effective_from)
 WHERE EXISTS (
   SELECT 1 FROM service_zones WHERE id = sqlc.arg(from_zone_id) AND company_id = sqlc.arg(company_id)
 )
@@ -241,6 +256,18 @@ SET from_zone_id = sqlc.arg(from_zone_id),
     max_height_cm = sqlc.narg(max_height_cm),
     restricted_items = sqlc.arg(restricted_items)::text[],
     capacity_per_day = sqlc.arg(capacity_per_day),
+    pickup_fee_minor = sqlc.arg(pickup_fee_minor),
+    hub_dropoff_discount_minor = sqlc.arg(hub_dropoff_discount_minor),
+    size_tiers = sqlc.arg(size_tiers)::jsonb,
+    volumetric_weight_enabled = sqlc.arg(volumetric_weight_enabled),
+    distance_km = sqlc.narg(distance_km),
+    pickup_window_unit = sqlc.arg(pickup_window_unit),
+    delivery_window_unit = sqlc.arg(delivery_window_unit),
+    cod_fee_type = sqlc.arg(cod_fee_type),
+    cod_fee_minor = sqlc.arg(cod_fee_minor),
+    cod_fee_percent = sqlc.arg(cod_fee_percent),
+    return_fee_minor = sqlc.arg(return_fee_minor),
+    effective_from = sqlc.narg(effective_from),
     updated_at = now()
 WHERE r.company_id = sqlc.arg(company_id) AND r.id = sqlc.arg(id)
   AND EXISTS (
@@ -278,7 +305,14 @@ SELECT
   tg.state AS to_state, tg.lga AS to_lga,
   r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
   r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
-  r.restricted_items, r.capacity_per_day
+  r.restricted_items, r.capacity_per_day,
+  r.pickup_fee_minor, r.hub_dropoff_discount_minor, r.size_tiers,
+  r.volumetric_weight_enabled, r.distance_km,
+  r.pickup_window_unit, r.delivery_window_unit,
+  r.cod_fee_type, r.cod_fee_minor, r.cod_fee_percent,
+  r.return_fee_minor, r.effective_from,
+  r.insurance_rate_percent, r.failed_delivery_fee_minor, r.price_rounding_minor,
+  r.size_tier_overflow, r.after_cutoff_action
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
 JOIN service_zones tz ON tz.id = r.to_zone_id
@@ -299,7 +333,14 @@ SELECT
   tg.state AS to_state, tg.lga AS to_lga,
   r.dropoff_branch_id, b.name AS dropoff_branch_name, b.address AS dropoff_branch_address,
   r.max_weight_kg, r.max_length_cm, r.max_width_cm, r.max_height_cm,
-  r.restricted_items, r.capacity_per_day
+  r.restricted_items, r.capacity_per_day,
+  r.pickup_fee_minor, r.hub_dropoff_discount_minor, r.size_tiers,
+  r.volumetric_weight_enabled, r.distance_km,
+  r.pickup_window_unit, r.delivery_window_unit,
+  r.cod_fee_type, r.cod_fee_minor, r.cod_fee_percent,
+  r.return_fee_minor, r.effective_from,
+  r.insurance_rate_percent, r.failed_delivery_fee_minor, r.price_rounding_minor,
+  r.size_tier_overflow, r.after_cutoff_action
 FROM pricing_zone_rates r
 JOIN service_zones fz ON fz.id = r.from_zone_id
 JOIN service_zones tz ON tz.id = r.to_zone_id
@@ -343,9 +384,23 @@ SELECT
   r.dropoff_available,
   r.estimated_pickup_hours,
   r.estimated_delivery_hours,
-  r.dropoff_branch_id,
-  hub.name AS dropoff_branch_name,
+    r.dropoff_branch_id, hub.name AS dropoff_branch_name,
   hub.address AS dropoff_branch_address,
+  r.pickup_fee_minor, r.hub_dropoff_discount_minor, r.size_tiers,
+  r.volumetric_weight_enabled, r.distance_km,
+  r.pickup_window_unit, r.delivery_window_unit,
+  r.cod_fee_type, r.cod_fee_minor, r.cod_fee_percent,
+  r.return_fee_minor, r.effective_from,
+  CASE
+    WHEN fz.geo_zone_id = sqlc.arg(origin_zone_id) THEN 3
+    WHEN fg.parent_id IS NOT NULL THEN 2
+    ELSE 1
+  END::int AS origin_specificity,
+  CASE
+    WHEN tz.geo_zone_id = sqlc.arg(destination_zone_id) THEN 3
+    WHEN tg.parent_id IS NOT NULL THEN 2
+    ELSE 1
+  END::int AS destination_specificity,
   fz.id AS from_zone_id,
   fz.name AS from_zone_name,
   fg.state AS from_state,

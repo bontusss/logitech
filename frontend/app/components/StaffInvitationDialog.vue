@@ -110,7 +110,7 @@ function submit() {
           </label>
 
           <div>
-            <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Branch access</span>
+            <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Hub access</span>
             <div v-if="branches.length" class="grid gap-1.5 sm:grid-cols-2">
               <label
                 v-for="branch in branches"
@@ -129,7 +129,7 @@ function submit() {
               </label>
             </div>
             <p v-else class="rounded-lg border border-dashed border-ink-900/12 px-3 py-2 text-[11px] text-ink-900/40">
-              No branches yet. The member can be assigned later.
+              No hubs yet. The member can be assigned later.
             </p>
           </div>
         </div>

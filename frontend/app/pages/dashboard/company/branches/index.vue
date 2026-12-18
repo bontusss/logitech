@@ -12,7 +12,7 @@ import {
 import type { Branch, BranchInput, StaffMember } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
-useSeoMeta({ title: 'Branches' })
+useSeoMeta({ title: 'Hubs' })
 
 const { api } = useApi()
 const { detail, load, can, notify, confirm } = useWorkspace()
@@ -42,7 +42,7 @@ async function fetchData() {
       members.value = staff.members
     }
   } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not load branches.')
+    error.value = apiErrorMessage(err, 'Could not load hubs.')
   } finally {
     loading.value = false
   }
@@ -66,11 +66,11 @@ async function createBranch(payload: BranchInput) {
   error.value = ''
   try {
     await api('/companies/me/branches', { method: 'POST', body: payload })
-    notify('Branch created.')
+    notify('Hub created.')
     formOpen.value = false
     await fetchData()
   } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not create the branch.')
+    error.value = apiErrorMessage(err, 'Could not create the hub.')
   } finally {
     saving.value = false
   }
@@ -79,10 +79,10 @@ async function createBranch(payload: BranchInput) {
 async function toggleBranch(branch: Branch) {
   const deactivating = branch.status === 'active'
   const approved = await confirm({
-    title: deactivating ? 'Deactivate branch?' : 'Activate branch?',
+    title: deactivating ? 'Deactivate hub?' : 'Activate hub?',
     message: deactivating
-      ? `${branch.name} will stop accepting new assignments. Existing records are kept and the branch can be reactivated.`
-      : `${branch.name} will become available for assignments again.`,
+      ? `${branch.name} will stop accepting new drop-offs. Existing records are kept and the hub can be reactivated.`
+      : `${branch.name} will accept drop-offs again.`,
     confirmLabel: deactivating ? 'Deactivate' : 'Activate',
     danger: deactivating,
   })
@@ -92,10 +92,10 @@ async function toggleBranch(branch: Branch) {
       method: 'POST',
       body: {},
     })
-    notify(deactivating ? 'Branch deactivated.' : 'Branch activated.')
+    notify(deactivating ? 'Hub deactivated.' : 'Hub activated.')
     await fetchData()
   } catch (err) {
-    error.value = apiErrorMessage(err, 'Could not change the branch status.')
+    error.value = apiErrorMessage(err, 'Could not change the hub status.')
   }
 }
 </script>
@@ -105,10 +105,10 @@ async function toggleBranch(branch: Branch) {
     <header class="dash-hero rounded-xl border p-5 sm:p-6">
       <div class="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Branches</h1>
+          <h1 class="text-[clamp(1.45rem,2.5vw,1.8rem)] leading-tight font-semibold tracking-[-0.04em]">Hubs</h1>
           <p class="mt-1.5 max-w-xl text-[12px] leading-relaxed text-ink-900/65">
-            Manage locations, assign managers and control which branches each staff member can
-            access. Branches are deactivated, never deleted, so records stay intact.
+            Drop-off locations where customers bring parcels. Add the name, state, city and address,
+            then choose a hub on your drop-off routes.
           </p>
         </div>
         <div class="flex items-center gap-2">
@@ -119,7 +119,7 @@ async function toggleBranch(branch: Branch) {
             class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent-500 px-4 py-2.5 text-[12px] font-semibold text-white shadow-sm shadow-accent-500/20 transition hover:-translate-y-0.5 hover:bg-accent-400"
             @click="formOpen = true"
           >
-            <Plus :size="14" /> Add branch
+            <Plus :size="14" /> Add hub
           </button>
         </div>
       </div>
@@ -129,10 +129,10 @@ async function toggleBranch(branch: Branch) {
       <CircleAlert :size="14" class="mt-0.5 shrink-0" /> {{ error }}
     </p>
 
-    <section class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Branch summary">
+    <section class="mt-4 grid gap-3 sm:grid-cols-3" aria-label="Hub summary">
       <article class="dash-stat dash-stat--brand rounded-xl border p-4">
         <div class="flex items-center justify-between gap-2">
-          <p class="text-[10px] font-semibold text-ink-900/50">Total branches</p>
+          <p class="text-[10px] font-semibold text-ink-900/50">Total hubs</p>
           <span class="flex size-6 items-center justify-center rounded-lg bg-white/80 text-brand-700 dark:bg-white/10 dark:text-brand-200"><Building2 :size="12" /></span>
         </div>
         <p class="mt-2 text-[22px] leading-none font-semibold tracking-tight">{{ branches.length }}</p>
@@ -190,7 +190,7 @@ async function toggleBranch(branch: Branch) {
     </div>
 
     <div v-if="loading && !branches.length" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading branches…
+      <Loader2 :size="15" class="animate-spin" /> Loading hubs…
     </div>
 
     <BranchList
@@ -207,7 +207,7 @@ async function toggleBranch(branch: Branch) {
     />
 
     <div v-if="detail && !can('branches.create')" class="mt-4 rounded-xl border border-accent-200/70 bg-accent-50/60 p-4 text-[11px] leading-relaxed text-accent-800/70 dark:border-accent-400/20 dark:bg-accent-400/5 dark:text-accent-200">
-      Your role can view and operate assigned branches. Creating, deactivating or reassigning branches
+      Your role can view and operate assigned hubs. Creating, deactivating or reassigning hubs
       requires an administrator permission.
     </div>
   </div>

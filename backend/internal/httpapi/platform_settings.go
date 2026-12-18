@@ -1,0 +1,154 @@
+package httpapi
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/bol-platform/backend/internal/service"
+)
+
+// platformSettings is the single row of commission terms the admin dashboard
+// edits. Basis points are 1/100th of a percent (250 = 2.5%).
+type platformSettings struct {
+	PlatformCommissionBPS        int        `json:"platform_commission_bps"`
+	FoundingPartnerCommissionBPS int        `json:"founding_partner_commission_bps"`
+	FoundingPartnerMonths        int        `json:"founding_partner_months"`
+	UpdatedAt                    *time.Time `json:"updated_at"`
+}
+
+// formatCommissionBPS turns basis points into a short percentage label such as
+// "2.5%" or "5%".
+func formatCommissionBPS(bps int) string {
+	return strconv.FormatFloat(float64(bps)/100, 'f', -1, 64) + "%"
+}
+
+func (a *API) loadPlatformSettings(ctx context.Context) (platformSettings, error) {
+	var settings platformSettings
+	err := a.svc.DB.QueryRow(ctx, `
+		SELECT platform_commission_bps, founding_partner_commission_bps,
+		       founding_partner_months, updated_at
+		FROM platform_settings WHERE id = true`).Scan(
+		&settings.PlatformCommissionBPS,
+		&settings.FoundingPartnerCommissionBPS,
+		&settings.FoundingPartnerMonths,
+		&settings.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return platformSettings{PlatformCommissionBPS: a.cfg.PlatformCommissionBPS}, nil
+	}
+	if err != nil {
+		return platformSettings{}, err
+	}
+	return settings, nil
+}
+
+// effectiveCommissionBPS returns the commission rate that applies to a
+// company at the given time. Founding partners pay the founding rate until
+// their term ends, then move to the standard platform rate.
+func (a *API) effectiveCommissionBPS(ctx context.Context, companyID uuid.UUID, at time.Time) int {
+	var bps int
+	err := a.svc.DB.QueryRow(ctx, `
+		SELECT CASE
+		         WHEN c.founding_partner
+		           AND c.founding_partner_until IS NOT NULL
+		           AND $2 < c.founding_partner_until
+		         THEN ps.founding_partner_commission_bps
+		         ELSE ps.platform_commission_bps
+		       END
+		FROM companies c
+		CROSS JOIN platform_settings ps
+		WHERE c.id = $1 AND ps.id = true`, companyID, at).Scan(&bps)
+	if err != nil {
+		a.log.Warn("could not load the commission rate, using the configured default", "company_id", companyID, "error", err)
+		return a.cfg.PlatformCommissionBPS
+	}
+	return bps
+}
+
+func (a *API) adminGetSettings(c *gin.Context) {
+	settings, err := a.loadPlatformSettings(c.Request.Context())
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"settings": settings})
+}
+
+func (a *API) adminUpdateSettings(c *gin.Context) {
+	if !requireAdminWrite(c) {
+		return
+	}
+	var req struct {
+		PlatformCommissionBPS        *int `json:"platform_commission_bps"`
+		FoundingPartnerCommissionBPS *int `json:"founding_partner_commission_bps"`
+		FoundingPartnerMonths        *int `json:"founding_partner_months"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, http.StatusBadRequest, "invalid_input", "Enter commission rates and a founding partner duration.")
+		return
+	}
+	if req.PlatformCommissionBPS == nil || req.FoundingPartnerCommissionBPS == nil || req.FoundingPartnerMonths == nil {
+		fail(c, http.StatusBadRequest, "invalid_input", "Send the platform rate, founding partner rate and founding partner months.")
+		return
+	}
+	if *req.PlatformCommissionBPS < 0 || *req.PlatformCommissionBPS > 10000 ||
+		*req.FoundingPartnerCommissionBPS < 0 || *req.FoundingPartnerCommissionBPS > 10000 {
+		fail(c, http.StatusBadRequest, "invalid_commission", "A commission rate must be between 0% and 100%.")
+		return
+	}
+	if *req.FoundingPartnerMonths < 0 || *req.FoundingPartnerMonths > 120 {
+		fail(c, http.StatusBadRequest, "invalid_duration", "The founding partner term must be between 0 and 120 months.")
+		return
+	}
+
+	var updatedBy *uuid.UUID
+	if user, ok := currentUser(c); ok {
+		updatedBy = &user.ID
+	}
+	var settings platformSettings
+	err := a.svc.DB.QueryRow(c.Request.Context(), `
+		INSERT INTO platform_settings
+			(id, platform_commission_bps, founding_partner_commission_bps,
+			 founding_partner_months, updated_at, updated_by)
+		VALUES (true, $1, $2, $3, now(), $4)
+		ON CONFLICT (id) DO UPDATE SET
+			platform_commission_bps = EXCLUDED.platform_commission_bps,
+			founding_partner_commission_bps = EXCLUDED.founding_partner_commission_bps,
+			founding_partner_months = EXCLUDED.founding_partner_months,
+			updated_at = now(),
+			updated_by = EXCLUDED.updated_by
+		RETURNING platform_commission_bps, founding_partner_commission_bps,
+		          founding_partner_months, updated_at`,
+		*req.PlatformCommissionBPS, *req.FoundingPartnerCommissionBPS,
+		*req.FoundingPartnerMonths, updatedBy,
+	).Scan(
+		&settings.PlatformCommissionBPS,
+		&settings.FoundingPartnerCommissionBPS,
+		&settings.FoundingPartnerMonths,
+		&settings.UpdatedAt,
+	)
+	if err != nil {
+		a.handleServiceError(c, err)
+		return
+	}
+
+	a.svc.Audit(c.Request.Context(), service.AuditEntry{
+		ActorID:   actorID(c),
+		Action:    "admin.platform_settings_updated",
+		IP:        c.ClientIP(),
+		UserAgent: c.Request.UserAgent(),
+		Metadata: map[string]any{
+			"platform_commission_bps":         settings.PlatformCommissionBPS,
+			"founding_partner_commission_bps": settings.FoundingPartnerCommissionBPS,
+			"founding_partner_months":         settings.FoundingPartnerMonths,
+		},
+	})
+	c.JSON(http.StatusOK, gin.H{"settings": settings})
+}

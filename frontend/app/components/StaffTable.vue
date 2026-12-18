@@ -26,7 +26,7 @@ const branchNames = computed(() => {
 })
 
 function branchLabel(member: StaffMember) {
-  if (!member.branch_ids.length) return 'All branches'
+  if (!member.branch_ids.length) return 'All hubs'
   const names = member.branch_ids.map((id) => branchNames.value.get(id)).filter(Boolean)
   return names.length ? names.join(', ') : `${member.branch_ids.length} assigned`
 }
@@ -52,7 +52,7 @@ function isOwner(member: StaffMember) {
           <tr class="border-b border-ink-900/8 bg-brand-50 text-[9px] text-ink-900/40">
             <th class="px-4 py-2.5 font-semibold">Staff member</th>
             <th class="px-3 py-2.5 font-semibold">Role</th>
-            <th class="px-3 py-2.5 font-semibold">Branches</th>
+            <th class="px-3 py-2.5 font-semibold">Hubs</th>
             <th class="px-3 py-2.5 font-semibold">Status</th>
             <th class="px-4 py-2.5 text-right font-semibold">Actions</th>
           </tr>

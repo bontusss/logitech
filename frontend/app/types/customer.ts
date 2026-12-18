@@ -47,6 +47,7 @@ export interface CustomerBooking {
   original_price_minor: number
   revised_price_minor: number | null
   quote_note: string | null
+  declined_reason?: string | null
   provider_response_deadline: string | null
   payment_deadline: string | null
   payment_status: string

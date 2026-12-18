@@ -19,7 +19,7 @@ SET status = 'verified',
     verified_at = COALESCE(verified_at, now()),
     updated_at = now()
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until
 `
 
 func (q *Queries) ApproveCompany(ctx context.Context, id uuid.UUID) (Company, error) {
@@ -55,6 +55,8 @@ func (q *Queries) ApproveCompany(ctx context.Context, id uuid.UUID) (Company, er
 		&i.LinkedinUrl,
 		&i.YearEstablished,
 		&i.PhotoUrls,
+		&i.FoundingPartner,
+		&i.FoundingPartnerUntil,
 	)
 	return i, err
 }
@@ -300,6 +302,8 @@ SELECT
   c.onboarding_status,
   c.verified_at,
   c.created_at,
+  c.founding_partner,
+  c.founding_partner_until,
   u.id AS owner_id,
   u.full_name AS owner_name,
   u.email AS owner_email,
@@ -329,6 +333,8 @@ type ListProviderCompaniesRow struct {
 	OnboardingStatus     string     `json:"onboarding_status"`
 	VerifiedAt           *time.Time `json:"verified_at"`
 	CreatedAt            time.Time  `json:"created_at"`
+	FoundingPartner      bool       `json:"founding_partner"`
+	FoundingPartnerUntil *time.Time `json:"founding_partner_until"`
 	OwnerID              uuid.UUID  `json:"owner_id"`
 	OwnerName            string     `json:"owner_name"`
 	OwnerEmail           string     `json:"owner_email"`
@@ -356,6 +362,8 @@ func (q *Queries) ListProviderCompanies(ctx context.Context) ([]ListProviderComp
 			&i.OnboardingStatus,
 			&i.VerifiedAt,
 			&i.CreatedAt,
+			&i.FoundingPartner,
+			&i.FoundingPartnerUntil,
 			&i.OwnerID,
 			&i.OwnerName,
 			&i.OwnerEmail,
@@ -381,7 +389,7 @@ SET status = $1,
     END,
     updated_at = now()
 WHERE id = $3 AND deleted_at IS NULL
-RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until
 `
 
 type SetCompanyStatusParams struct {
@@ -423,6 +431,8 @@ func (q *Queries) SetCompanyStatus(ctx context.Context, arg SetCompanyStatusPara
 		&i.LinkedinUrl,
 		&i.YearEstablished,
 		&i.PhotoUrls,
+		&i.FoundingPartner,
+		&i.FoundingPartnerUntil,
 	)
 	return i, err
 }

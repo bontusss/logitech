@@ -1,71 +1,228 @@
 package service
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
 	"time"
 )
 
+// SizeTier is an optional package-size band. A tier matches when every max
+// dimension it sets is at least the package dimension. Tiers are evaluated in
+// the order the provider saved them (normally Small, Medium, Large).
+type SizeTier struct {
+	Label            string   `json:"label"`
+	ExtraChargeMinor int64    `json:"extra_charge_minor"`
+	MaxLengthCM      *float64 `json:"max_length_cm,omitempty"`
+	MaxWidthCM       *float64 `json:"max_width_cm,omitempty"`
+	MaxHeightCM      *float64 `json:"max_height_cm,omitempty"`
+}
+
+// ParseSizeTiers reads the jsonb size_tiers column into tier definitions.
+func ParseSizeTiers(raw []byte) []SizeTier {
+	if len(raw) == 0 {
+		return nil
+	}
+	var tiers []SizeTier
+	if err := json.Unmarshal(raw, &tiers); err != nil {
+		return nil
+	}
+	return tiers
+}
+
 // ZoneRoutePricing is one directional provider rate between two service zones.
 // The route price covers IncludedWeightKg; every additional kilogram is billed
-// at AdditionalWeightFeeMinor.
+// at AdditionalWeightFeeMinor. All optional fees default to zero.
 type ZoneRoutePricing struct {
 	BasePriceMinor           int64
 	IncludedWeightKg         float64
 	AdditionalWeightFeeMinor int64
+	PickupFeeMinor           int64
+	HubDropoffDiscountMinor  int64
+	SizeTiers                []SizeTier
+	VolumetricWeightEnabled  bool
+	CodFeeType               string
+	CodFeeMinor              int64
+	CodFeePercent            float64
+	InsuranceRatePercent     float64
+	FailedDeliveryFeeMinor   int64
 }
 
 // ZoneRoutePriceResult is the server-calculated price for a parcel.
 type ZoneRoutePriceResult struct {
 	BasePriceMinor         int64        `json:"base_price_minor"`
 	ChargeableWeightKg     float64      `json:"chargeable_weight_kg"`
+	VolumetricWeightKg     float64      `json:"volumetric_weight_kg,omitempty"`
 	IncludedWeightKg       float64      `json:"included_weight_kg"`
 	AdditionalWeightKg     float64      `json:"additional_weight_kg"`
+	SizeTierLabel          string       `json:"size_tier_label,omitempty"`
+	SizeTierExtraMinor     int64        `json:"size_tier_extra_minor,omitempty"`
+	ModeFeeMinor           int64        `json:"mode_fee_minor,omitempty"`
+	CodFeeMinor            int64        `json:"cod_fee_minor,omitempty"`
+	DiscountMinor          int64        `json:"discount_minor,omitempty"`
 	AdditionalChargesMinor int64        `json:"additional_charges_minor"`
 	TotalMinor             int64        `json:"total_minor"`
 	Breakdown              []RateCharge `json:"breakdown"`
 }
 
-// CalculateZoneRoutePrice applies the provider's included-weight allowance and
-// per-kilogram fee. Fractions of a kilogram are rounded up so a provider is
-// never underpaid for a partial kilogram.
+// CalculateZoneRoutePrice applies the included-weight allowance and per-kg fee
+// without package dimensions or a service mode. Existing callers keep working.
 func CalculateZoneRoutePrice(pricing ZoneRoutePricing, weightKg float64) (ZoneRoutePriceResult, error) {
-	if pricing.BasePriceMinor < 0 || pricing.AdditionalWeightFeeMinor < 0 || pricing.IncludedWeightKg < 0 {
+	return CalculateZoneRoutePriceForPackage(pricing, MarketplacePackage{WeightKg: weightKg, Category: "other"}, "pickup", 0)
+}
+
+// CalculateZoneRoutePriceForPackage adapts the legacy marketplace pricing
+// input to PriceBooking so every price goes through the same ordered engine.
+func CalculateZoneRoutePriceForPackage(pricing ZoneRoutePricing, pkg MarketplacePackage, mode string, declaredValueMinor int64) (ZoneRoutePriceResult, error) {
+	if pricing.BasePriceMinor < 0 || pricing.AdditionalWeightFeeMinor < 0 || pricing.IncludedWeightKg < 0 ||
+		pricing.PickupFeeMinor < 0 || pricing.HubDropoffDiscountMinor < 0 {
 		return ZoneRoutePriceResult{}, ErrNoRateConfigured
 	}
-	if weightKg <= 0 || math.IsNaN(weightKg) || math.IsInf(weightKg, 0) {
+	if pkg.WeightKg <= 0 || math.IsNaN(pkg.WeightKg) || math.IsInf(pkg.WeightKg, 0) {
 		return ZoneRoutePriceResult{}, ErrInvalidWeight
 	}
 
-	additionalKg := math.Max(0, weightKg-pricing.IncludedWeightKg)
-	// Round partial kilograms up, with a small tolerance for float noise
-	// such as 6.2 - 5 = 1.2000000000000002.
-	additionalKg = math.Ceil(additionalKg*100-1e-9) / 100
-	additionalMinor := int64(math.Ceil(additionalKg*float64(pricing.AdditionalWeightFeeMinor) - 1e-9))
+	tierLabel := ""
+	selectedTier := ""
+	if tier, ok := matchSizeTier(pricing.SizeTiers, pkg); ok {
+		tierLabel = tier.Label
+		selectedTier = tier.Label
+	}
+	version := PricingVersion{
+		ID:                       "current",
+		EffectiveDate:            time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC),
+		BasePriceMinor:           pricing.BasePriceMinor,
+		IncludedWeightKg:         pricing.IncludedWeightKg,
+		AdditionalWeightFeeMinor: pricing.AdditionalWeightFeeMinor,
+		PickupFeeMinor:           pricing.PickupFeeMinor,
+		HubDropoffDiscountMinor:  pricing.HubDropoffDiscountMinor,
+		SizeTiers:                pricing.SizeTiers,
+		VolumetricEnabled:        pricing.VolumetricWeightEnabled,
+		CodFeeType:               pricing.CodFeeType,
+		CodFeeMinor:              pricing.CodFeeMinor,
+		CodFeePercent:            pricing.CodFeePercent,
+	}
+	codEnabled := pricing.CodFeeMinor > 0 || pricing.CodFeePercent > 0
+	handover := "rider_pickup"
+	if mode == "dropoff" {
+		handover = "hub_dropoff"
+	}
+	route := PricingRoute{
+		ID:               "route",
+		Active:           true,
+		PickupAvailable:  true,
+		DropoffAvailable: true,
+		SameCity:         true,
+		Versions:         []PricingVersion{version},
+	}
+	booking := PricingBooking{
+		ActualWeightKg:     pkg.WeightKg,
+		LengthCM:           pkg.LengthCM,
+		WidthCM:            pkg.WidthCM,
+		HeightCM:           pkg.HeightCM,
+		SizeTier:           selectedTier,
+		ServiceLevel:       "standard",
+		HandoverMethod:     handover,
+		CodEnabled:         codEnabled,
+		CodAmountMinor:     pricing.BasePriceMinor,
+		InsuranceEnabled:   declaredValueMinor > 0 && pricing.InsuranceRatePercent > 0,
+		DeclaredValueMinor: declaredValueMinor,
+		Category:           pkg.Category,
+		BookingDate:        time.Date(2000, 1, 1, 9, 0, 0, 0, time.UTC),
+	}
+	paid, err := PriceBooking(PricingRequest{Routes: []PricingRoute{route}, RouteID: route.ID, Booking: booking})
+	if err != nil {
+		return ZoneRoutePriceResult{}, err
+	}
 
+	volumetricKg := 0.0
+	if pricing.VolumetricWeightEnabled && pkg.LengthCM > 0 && pkg.WidthCM > 0 && pkg.HeightCM > 0 {
+		volumetricKg = pkg.LengthCM * pkg.WidthCM * pkg.HeightCM / 5000
+	}
+	additionalKg := math.Max(0, paid.ChargeableWeight-pricing.IncludedWeightKg)
+	modeFee := maxInt64(0, paid.HandoverAdjustment)
+	discount := maxInt64(0, -paid.HandoverAdjustment)
 	breakdown := []RateCharge{{
 		Name:        "Route price",
 		Description: fmt.Sprintf("Covers up to %s kg", formatKg(pricing.IncludedWeightKg)),
-		AmountMinor: pricing.BasePriceMinor,
+		AmountMinor: paid.Base,
 	}}
-	if additionalMinor > 0 {
-		breakdown = append(breakdown, RateCharge{
-			Name:        "Additional weight",
-			Description: fmt.Sprintf("%s kg beyond the included allowance", formatKg(additionalKg)),
-			AmountMinor: additionalMinor,
-		})
+	if volumetricKg > pkg.WeightKg {
+		breakdown[0].Description += fmt.Sprintf("; %s kg volumetric", formatKg(volumetricKg))
 	}
+	if paid.WeightCharge > 0 {
+		breakdown = append(breakdown, RateCharge{Name: "Additional weight", Description: fmt.Sprintf("%s kg beyond the included allowance", formatKg(additionalKg)), AmountMinor: paid.WeightCharge})
+	}
+	if paid.SizeCharge > 0 {
+		breakdown = append(breakdown, RateCharge{Name: "Size tier", Description: tierLabel, AmountMinor: paid.SizeCharge})
+	}
+	if paid.ServiceSurcharge > 0 {
+		breakdown = append(breakdown, RateCharge{Name: "Service surcharge", Description: "Faster service option", AmountMinor: paid.ServiceSurcharge})
+	}
+	if modeFee > 0 {
+		breakdown = append(breakdown, RateCharge{Name: "Pickup fee", Description: "Rider collection from the sender", AmountMinor: modeFee})
+	}
+	if discount > 0 {
+		breakdown = append(breakdown, RateCharge{Name: "Hub drop-off discount", Description: "Discount for bringing the parcel to a hub", AmountMinor: -discount})
+	}
+	if paid.CodFee > 0 {
+		breakdown = append(breakdown, RateCharge{Name: "Cash on delivery fee", Description: "Fee for collecting payment on delivery", AmountMinor: paid.CodFee})
+	}
+	if paid.InsuranceFee > 0 {
+		breakdown = append(breakdown, RateCharge{Name: "Insurance", Description: "Declared value cover", AmountMinor: paid.InsuranceFee})
+	}
+	if paid.Rounding != 0 {
+		breakdown = append(breakdown, RateCharge{Name: "Rounding", Description: "Rounded to the nearest price step", AmountMinor: paid.Rounding})
+	}
+	additionalCharges := paid.WeightCharge + paid.SizeCharge + paid.ServiceSurcharge + modeFee + paid.CodFee + paid.InsuranceFee + paid.Rounding
 
 	return ZoneRoutePriceResult{
-		BasePriceMinor:         pricing.BasePriceMinor,
-		ChargeableWeightKg:     weightKg,
+		BasePriceMinor:         paid.Base,
+		ChargeableWeightKg:     paid.ChargeableWeight,
+		VolumetricWeightKg:     volumetricKg,
 		IncludedWeightKg:       pricing.IncludedWeightKg,
 		AdditionalWeightKg:     additionalKg,
-		AdditionalChargesMinor: additionalMinor,
-		TotalMinor:             pricing.BasePriceMinor + additionalMinor,
+		SizeTierLabel:          tierLabel,
+		SizeTierExtraMinor:     paid.SizeCharge,
+		ModeFeeMinor:           modeFee,
+		CodFeeMinor:            paid.CodFee,
+		DiscountMinor:          discount,
+		AdditionalChargesMinor: additionalCharges,
+		TotalMinor:             paid.Total,
 		Breakdown:              breakdown,
 	}, nil
+}
+
+func maxInt64(a, b int64) int64 {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func matchSizeTier(tiers []SizeTier, pkg MarketplacePackage) (SizeTier, bool) {
+	for _, tier := range tiers {
+		if tier.Label == "" {
+			continue
+		}
+		if tier.MaxLengthCM != nil || tier.MaxWidthCM != nil || tier.MaxHeightCM != nil {
+			if pkg.LengthCM <= 0 || pkg.WidthCM <= 0 || pkg.HeightCM <= 0 {
+				continue
+			}
+		}
+		if tier.MaxLengthCM != nil && pkg.LengthCM > *tier.MaxLengthCM {
+			continue
+		}
+		if tier.MaxWidthCM != nil && pkg.WidthCM > *tier.MaxWidthCM {
+			continue
+		}
+		if tier.MaxHeightCM != nil && pkg.HeightCM > *tier.MaxHeightCM {
+			continue
+		}
+		return tier, true
+	}
+	return SizeTier{}, false
 }
 
 func formatKg(value float64) string {
@@ -157,7 +314,7 @@ func BuildZoneRouteQuote(provider ZoneRouteProvider, req MarketplaceRouteRequest
 	if !ItemCategoryAllowed(req.Package.Category, provider.AcceptedCategories, provider.ProhibitedCategories) {
 		return MarketplaceQuote{}, ErrCategoryNotAllowed
 	}
-	price, err := CalculateZoneRoutePrice(provider.Pricing, req.Package.WeightKg)
+	price, err := CalculateZoneRoutePriceForPackage(provider.Pricing, req.Package, mode, 0)
 	if err != nil {
 		return MarketplaceQuote{}, err
 	}
@@ -167,11 +324,9 @@ func BuildZoneRouteQuote(provider ZoneRouteProvider, req MarketplaceRouteRequest
 	// available option. The chips let the shipper choose another speed.
 	options := make([]MarketplaceServiceOption, 0, len(provider.ServiceOptions))
 	for _, option := range provider.ServiceOptions {
-		optionTotal, calcErr := CalculateZoneRoutePrice(ZoneRoutePricing{
-			BasePriceMinor:           option.PriceMinor,
-			IncludedWeightKg:         provider.Pricing.IncludedWeightKg,
-			AdditionalWeightFeeMinor: provider.Pricing.AdditionalWeightFeeMinor,
-		}, req.Package.WeightKg)
+		optionPricing := provider.Pricing
+		optionPricing.BasePriceMinor = option.PriceMinor
+		optionTotal, calcErr := CalculateZoneRoutePriceForPackage(optionPricing, req.Package, mode, 0)
 		if calcErr != nil {
 			continue
 		}
@@ -203,11 +358,9 @@ func BuildZoneRouteQuote(provider ZoneRouteProvider, req MarketplaceRouteRequest
 	if chosen == nil {
 		chosen = &options[0]
 	}
-	price, err = CalculateZoneRoutePrice(ZoneRoutePricing{
-		BasePriceMinor:           chosen.PriceMinor,
-		IncludedWeightKg:         provider.Pricing.IncludedWeightKg,
-		AdditionalWeightFeeMinor: provider.Pricing.AdditionalWeightFeeMinor,
-	}, req.Package.WeightKg)
+	chosenPricing := provider.Pricing
+	chosenPricing.BasePriceMinor = chosen.PriceMinor
+	price, err = CalculateZoneRoutePriceForPackage(chosenPricing, req.Package, mode, 0)
 	if err != nil {
 		return MarketplaceQuote{}, err
 	}
@@ -263,6 +416,7 @@ func BuildZoneRouteQuote(provider ZoneRouteProvider, req MarketplaceRouteRequest
 		BasePriceMinor:          price.BasePriceMinor,
 		ChargeableWeightKg:      price.ChargeableWeightKg,
 		AdditionalChargesMinor:  price.AdditionalChargesMinor,
+		DiscountMinor:           price.DiscountMinor,
 		TotalPriceMinor:         price.TotalMinor,
 		Currency:                "NGN",
 		EstimatedDelivery:       estimatedDelivery,

@@ -1108,26 +1108,31 @@ func (s *Service) EnsureSuperAdmin(ctx context.Context, email, password string) 
 }
 
 type PlatformAdminInput struct {
-	Email    string
-	FullName string
-	Password string
-	Role     string
+	Email string
+	Role  string
 }
 
+// CreatePlatformAdmin creates an invited admin account. The account has no
+// usable password until the invitee sets one from the invitation email.
 func (s *Service) CreatePlatformAdmin(ctx context.Context, input PlatformAdminInput) (db.User, error) {
 	role := strings.TrimSpace(input.Role)
 	if role != "admin" && role != "support" {
 		return db.User{}, ErrInvalidPlatformRole
 	}
-	hash, err := auth.HashPassword(input.Password)
+	email := normalizeEmail(input.Email)
+	unusablePassword, _, err := auth.GenerateOpaqueToken()
+	if err != nil {
+		return db.User{}, err
+	}
+	hash, err := auth.HashPassword(unusablePassword)
 	if err != nil {
 		return db.User{}, err
 	}
 	now := time.Now()
 	user, err := s.Q.CreateUser(ctx, db.CreateUserParams{
-		Email:           normalizeEmail(input.Email),
+		Email:           email,
 		PasswordHash:    hash,
-		FullName:        strings.TrimSpace(input.FullName),
+		FullName:        adminNameFromEmail(email),
 		AccountType:     "platform",
 		PlatformRole:    &role,
 		EmailVerifiedAt: &now,
@@ -1139,7 +1144,43 @@ func (s *Service) CreatePlatformAdmin(ctx context.Context, input PlatformAdminIn
 		}
 		return db.User{}, err
 	}
+
+	rawToken, tokenHash, err := auth.GenerateOpaqueToken()
+	if err != nil {
+		return user, nil
+	}
+	if _, err := s.Q.CreatePasswordReset(ctx, db.CreatePasswordResetParams{
+		UserID:    user.ID,
+		TokenHash: tokenHash,
+		ExpiresAt: time.Now().Add(7 * 24 * time.Hour),
+	}); err != nil {
+		s.Log.Warn("could not create admin invitation token", "user_id", user.ID, "error", err)
+		return user, nil
+	}
+	if err := s.Mailer.SendAdminInvitation(ctx, user.Email, role, rawToken); err != nil {
+		s.Log.Warn("could not send admin invitation email", "user_id", user.ID, "error", err)
+	}
 	return user, nil
+}
+
+func adminNameFromEmail(email string) string {
+	local := email
+	if at := strings.Index(local, "@"); at > 0 {
+		local = local[:at]
+	}
+	local = strings.NewReplacer(".", " ", "_", " ", "-", " ").Replace(local)
+	parts := strings.Fields(local)
+	for i, part := range parts {
+		if part == "" {
+			continue
+		}
+		parts[i] = strings.ToUpper(part[:1]) + part[1:]
+	}
+	name := strings.Join(parts, " ")
+	if name == "" {
+		return "BOL Admin"
+	}
+	return name
 }
 
 // ---------------------------------------------------------------------------

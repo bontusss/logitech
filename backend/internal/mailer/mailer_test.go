@@ -62,6 +62,7 @@ func TestPlunkMailerUsesBrandedTemplatesAndCategorySenders(t *testing.T) {
 	require.NoError(t, plunk.SendPasswordReset(ctx, "person@example.com", "reset-token"))
 	require.NoError(t, plunk.SendInvitation(ctx, "person@example.com", "Aba Freight", "invite-token"))
 	require.NoError(t, plunk.SendProviderApproved(ctx, "person@example.com", "Ada Obi", "Aba Freight"))
+	require.NoError(t, plunk.SendFoundingPartnerApproved(ctx, "person@example.com", "Ada Obi", "Aba Freight", "2.5%", "12 months, from 1 January 2026 to 1 January 2027"))
 	require.NoError(t, plunk.SendProviderSuspended(ctx, "person@example.com", "Ada Obi", "Aba Freight"))
 	require.NoError(t, plunk.SendProviderReactivated(ctx, "person@example.com", "Ada Obi", "Aba Freight"))
 	require.NoError(t, plunk.SendDriverWelcome(ctx, "driver@example.com", "David Driver", "Aba Freight", "https://bol.example/rider/private-token"))
@@ -90,7 +91,7 @@ func TestPlunkMailerUsesBrandedTemplatesAndCategorySenders(t *testing.T) {
 	require.NoError(t, plunk.StartProviderOnboarding(ctx, "person@example.com", "Ada Obi", "Aba Freight"))
 	require.NoError(t, plunk.CompleteProviderOnboarding(ctx, "person@example.com"))
 
-	require.Len(t, sent, 11)
+	require.Len(t, sent, 12)
 	for _, message := range sent {
 		require.Contains(t, message.Body, BrandNavy)
 		require.Contains(t, message.Body, BrandOrange)
@@ -118,6 +119,13 @@ func TestPlunkMailerUsesBrandedTemplatesAndCategorySenders(t *testing.T) {
 
 	approved := bySubject["Aba Freight is approved on BOL"]
 	require.Equal(t, SupportEmail, approved.From.Email)
+
+	founding := bySubject["Welcome to the BOL founding partners, Aba Freight"]
+	require.Equal(t, SupportEmail, founding.From.Email)
+	require.Contains(t, founding.Body, "Thank you for trusting us")
+	require.Contains(t, founding.Body, "2.5%")
+	require.Contains(t, founding.Body, "12 months, from 1 January 2026 to 1 January 2027")
+	require.Contains(t, founding.Body, "standard platform commission")
 
 	suspended := bySubject["Aba Freight has been suspended on BOL"]
 	require.Equal(t, SupportEmail, suspended.From.Email)

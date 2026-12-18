@@ -424,7 +424,15 @@ func (a *API) declineBookingRequest(c *gin.Context) {
 	var req struct {
 		Reason string `json:"reason" binding:"max=500"`
 	}
-	_ = c.ShouldBindJSON(&req)
+	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
+		fail(c, http.StatusBadRequest, "invalid_input", "Choose a reason for declining this request.")
+		return
+	}
+	reason := strings.TrimSpace(req.Reason)
+	if reason == "" {
+		fail(c, http.StatusBadRequest, "reason_required", "Choose a reason for declining this request.")
+		return
+	}
 
 	ctx := c.Request.Context()
 	err = pgx.BeginFunc(ctx, a.svc.DB, func(tx pgx.Tx) error {
@@ -441,15 +449,13 @@ func (a *API) declineBookingRequest(c *gin.Context) {
 		if row.IsPaid {
 			return errCannotDeclinePaid
 		}
-		note := "Booking request declined"
-		if reason := strings.TrimSpace(req.Reason); reason != "" {
-			note += ": " + reason
-		}
+		note := "Booking request declined: " + reason
 		_, err = tx.Exec(ctx, `
 			UPDATE deliveries
 			SET request_status = 'declined', status = 'cancelled', declined_at = now(),
+			    declined_reason = $3,
 			    provider_response_deadline = NULL, payment_deadline = NULL, updated_at = now()
-			WHERE id = $1 AND company_id = $2`, id, tenant.CompanyID)
+			WHERE id = $1 AND company_id = $2`, id, tenant.CompanyID, reason)
 		if err != nil {
 			return err
 		}
@@ -465,7 +471,7 @@ func (a *API) declineBookingRequest(c *gin.Context) {
 		Action: "company.booking_declined", EntityType: "delivery", EntityID: &id,
 		IP: c.ClientIP(), UserAgent: c.Request.UserAgent(),
 	})
-	a.notifyBookingEvent(ctx, id, "declined", nil)
+	a.notifyBookingEvent(ctx, id, "declined", map[string]string{"note": reason})
 	c.JSON(http.StatusOK, gin.H{"declined": true, "request_status": requestDeclined})
 }
 

@@ -49,30 +49,32 @@ type companySetupRequest struct {
 }
 
 type companyDTO struct {
-	ID               uuid.UUID       `json:"id"`
-	Name             string          `json:"name"`
-	Slug             string          `json:"slug"`
-	BusinessEmail    string          `json:"business_email"`
-	Phone            string          `json:"phone"`
-	CACBusinessName  *string         `json:"cac_business_name"`
-	Country          string          `json:"country"`
-	State            *string         `json:"state"`
-	City             *string         `json:"city"`
-	Address          *string         `json:"address"`
-	Status           string          `json:"status"`
-	OnboardingStatus string          `json:"onboarding_status"`
-	VerifiedAt       *time.Time      `json:"verified_at"`
-	CreatedAt        time.Time       `json:"created_at"`
-	Description      *string         `json:"description"`
-	CoverImageURL    *string         `json:"cover_image_url"`
-	OperatingHours   json.RawMessage `json:"operating_hours"`
-	WebsiteURL       *string         `json:"website_url"`
-	InstagramURL     *string         `json:"instagram_url"`
-	FacebookURL      *string         `json:"facebook_url"`
-	TwitterURL       *string         `json:"twitter_url"`
-	LinkedInURL      *string         `json:"linkedin_url"`
-	YearEstablished  *int32          `json:"year_established"`
-	PhotoURLs        []string        `json:"photo_urls"`
+	ID                   uuid.UUID       `json:"id"`
+	Name                 string          `json:"name"`
+	Slug                 string          `json:"slug"`
+	BusinessEmail        string          `json:"business_email"`
+	Phone                string          `json:"phone"`
+	CACBusinessName      *string         `json:"cac_business_name"`
+	Country              string          `json:"country"`
+	State                *string         `json:"state"`
+	City                 *string         `json:"city"`
+	Address              *string         `json:"address"`
+	Status               string          `json:"status"`
+	OnboardingStatus     string          `json:"onboarding_status"`
+	VerifiedAt           *time.Time      `json:"verified_at"`
+	CreatedAt            time.Time       `json:"created_at"`
+	FoundingPartner      bool            `json:"founding_partner"`
+	FoundingPartnerUntil *time.Time      `json:"founding_partner_until"`
+	Description          *string         `json:"description"`
+	CoverImageURL        *string         `json:"cover_image_url"`
+	OperatingHours       json.RawMessage `json:"operating_hours"`
+	WebsiteURL           *string         `json:"website_url"`
+	InstagramURL         *string         `json:"instagram_url"`
+	FacebookURL          *string         `json:"facebook_url"`
+	TwitterURL           *string         `json:"twitter_url"`
+	LinkedInURL          *string         `json:"linkedin_url"`
+	YearEstablished      *int32          `json:"year_established"`
+	PhotoURLs            []string        `json:"photo_urls"`
 }
 
 func toCompanyDTO(company db.Company) companyDTO {
@@ -82,30 +84,32 @@ func toCompanyDTO(company db.Company) companyDTO {
 		yearEstablished = &year
 	}
 	return companyDTO{
-		ID:               company.ID,
-		Name:             company.Name,
-		Slug:             company.Slug,
-		BusinessEmail:    company.BusinessEmail,
-		Phone:            company.Phone,
-		CACBusinessName:  company.CacBusinessName,
-		Country:          company.Country,
-		State:            company.State,
-		City:             company.City,
-		Address:          company.Address,
-		Status:           company.Status,
-		OnboardingStatus: company.OnboardingStatus,
-		VerifiedAt:       company.VerifiedAt,
-		CreatedAt:        company.CreatedAt,
-		Description:      company.Description,
-		CoverImageURL:    company.CoverImageUrl,
-		OperatingHours:   json.RawMessage(company.OperatingHours),
-		WebsiteURL:       company.WebsiteUrl,
-		InstagramURL:     company.InstagramUrl,
-		FacebookURL:      company.FacebookUrl,
-		TwitterURL:       company.TwitterUrl,
-		LinkedInURL:      company.LinkedinUrl,
-		YearEstablished:  yearEstablished,
-		PhotoURLs:        nonNilStrings(company.PhotoUrls),
+		ID:                   company.ID,
+		Name:                 company.Name,
+		Slug:                 company.Slug,
+		BusinessEmail:        company.BusinessEmail,
+		Phone:                company.Phone,
+		CACBusinessName:      company.CacBusinessName,
+		Country:              company.Country,
+		State:                company.State,
+		City:                 company.City,
+		Address:              company.Address,
+		Status:               company.Status,
+		OnboardingStatus:     company.OnboardingStatus,
+		VerifiedAt:           company.VerifiedAt,
+		CreatedAt:            company.CreatedAt,
+		FoundingPartner:      company.FoundingPartner,
+		FoundingPartnerUntil: company.FoundingPartnerUntil,
+		Description:          company.Description,
+		CoverImageURL:        company.CoverImageUrl,
+		OperatingHours:       json.RawMessage(company.OperatingHours),
+		WebsiteURL:           company.WebsiteUrl,
+		InstagramURL:         company.InstagramUrl,
+		FacebookURL:          company.FacebookUrl,
+		TwitterURL:           company.TwitterUrl,
+		LinkedInURL:          company.LinkedinUrl,
+		YearEstablished:      yearEstablished,
+		PhotoURLs:            nonNilStrings(company.PhotoUrls),
 	}
 }
 

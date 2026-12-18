@@ -49,7 +49,9 @@ type Mailer interface {
 	SendLoginCode(ctx context.Context, to, code string, expiresMinutes int) error
 	SendPasswordReset(ctx context.Context, to, token string) error
 	SendInvitation(ctx context.Context, to, companyName, token string) error
+	SendAdminInvitation(ctx context.Context, to, role, token string) error
 	SendProviderApproved(ctx context.Context, to, fullName, companyName string) error
+	SendFoundingPartnerApproved(ctx context.Context, to, fullName, companyName, commissionRate, period string) error
 	SendProviderSuspended(ctx context.Context, to, fullName, companyName string) error
 	SendProviderReactivated(ctx context.Context, to, fullName, companyName string) error
 	SendDriverWelcome(ctx context.Context, to, fullName, companyName, portalURL string) error
@@ -97,8 +99,24 @@ func (m *LogMailer) SendInvitation(_ context.Context, to, companyName, token str
 	return nil
 }
 
+func (m *LogMailer) SendAdminInvitation(_ context.Context, to, role, token string) error {
+	base := strings.TrimRight(m.AppURL, "/")
+	m.Logger.Info("admin invitation created",
+		"to", to,
+		"role", role,
+		"login_link", base+"/admin/login",
+		"set_password_link", base+"/forgot-password?token="+token,
+	)
+	return nil
+}
+
 func (m *LogMailer) SendProviderApproved(_ context.Context, to, fullName, companyName string) error {
 	m.Logger.Info("provider approval email", "to", to, "name", fullName, "company", companyName)
+	return nil
+}
+
+func (m *LogMailer) SendFoundingPartnerApproved(_ context.Context, to, fullName, companyName, commissionRate, period string) error {
+	m.Logger.Info("founding partner approval email", "to", to, "name", fullName, "company", companyName, "commission", commissionRate, "period", period)
 	return nil
 }
 
@@ -242,6 +260,13 @@ func (m *PlunkMailer) SendInvitation(ctx context.Context, to, companyName, token
 	}, "invitation")
 }
 
+func (m *PlunkMailer) SendAdminInvitation(ctx context.Context, to, role, token string) error {
+	return m.send(ctx, to, EmailData{
+		Role: role,
+		Link: m.AppURL + "/forgot-password?token=" + token,
+	}, "admin_invitation")
+}
+
 func (m *PlunkMailer) SendProviderApproved(ctx context.Context, to, fullName, companyName string) error {
 	return m.send(ctx, to, EmailData{
 		FullName:    fullName,
@@ -249,6 +274,17 @@ func (m *PlunkMailer) SendProviderApproved(ctx context.Context, to, fullName, co
 		CompanyName: companyName,
 		Link:        m.AppURL + "/dashboard/company",
 	}, "provider_approved")
+}
+
+func (m *PlunkMailer) SendFoundingPartnerApproved(ctx context.Context, to, fullName, companyName, commissionRate, period string) error {
+	return m.send(ctx, to, EmailData{
+		FullName:       fullName,
+		FirstName:      FirstName(fullName),
+		CompanyName:    companyName,
+		CommissionRate: commissionRate,
+		FoundingPeriod: period,
+		Link:           m.AppURL + "/dashboard/company",
+	}, "founding_partner_approved")
 }
 
 func (m *PlunkMailer) SendProviderSuspended(ctx context.Context, to, fullName, companyName string) error {

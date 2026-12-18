@@ -50,13 +50,15 @@ SELECT
   c.year_established,
   c.photo_urls,
   c.verified_at,
+  c.status AS company_status,
+  c.founding_partner,
   c.accepted_item_categories,
   c.prohibited_item_categories,
   COALESCE(cs.currency, 'NGN') AS currency
 FROM booking_pages bp
 JOIN companies c ON c.id = bp.company_id
   AND c.deleted_at IS NULL
-  AND c.status = 'verified'
+  AND c.status IN ('verified', 'suspended')
 LEFT JOIN company_branding b ON b.company_id = c.id
 LEFT JOIN company_subdomains s ON s.company_id = c.id
 LEFT JOIN company_settings cs ON cs.company_id = c.id

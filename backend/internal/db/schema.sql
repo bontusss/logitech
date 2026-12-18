@@ -1272,3 +1272,72 @@ ALTER TABLE deliveries
 ALTER TABLE deliveries
   ADD CONSTRAINT deliveries_service_mode_check
     CHECK (service_mode IS NULL OR service_mode IN ('pickup', 'dropoff'));
+
+-- Platform commission settings and founding partner providers.
+CREATE TABLE IF NOT EXISTS platform_settings (
+  id boolean PRIMARY KEY DEFAULT true CHECK (id),
+  platform_commission_bps integer NOT NULL DEFAULT 0
+    CHECK (platform_commission_bps BETWEEN 0 AND 10000),
+  founding_partner_commission_bps integer NOT NULL DEFAULT 0
+    CHECK (founding_partner_commission_bps BETWEEN 0 AND 10000),
+  founding_partner_months integer NOT NULL DEFAULT 0
+    CHECK (founding_partner_months BETWEEN 0 AND 120),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  updated_by uuid REFERENCES users (id) ON DELETE SET NULL
+);
+
+ALTER TABLE companies
+  ADD COLUMN IF NOT EXISTS founding_partner boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS founding_partner_until timestamptz;
+
+-- Reasons a provider declines a booking request.
+ALTER TABLE deliveries
+  ADD COLUMN IF NOT EXISTS declined_reason text;
+
+-- Optional pricing controls on directional routes (migration 000054).
+ALTER TABLE pricing_zone_rates
+  ADD COLUMN IF NOT EXISTS pickup_fee_minor bigint NOT NULL DEFAULT 0
+    CHECK (pickup_fee_minor >= 0),
+  ADD COLUMN IF NOT EXISTS hub_dropoff_discount_minor bigint NOT NULL DEFAULT 0
+    CHECK (hub_dropoff_discount_minor >= 0),
+  ADD COLUMN IF NOT EXISTS size_tiers jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS volumetric_weight_enabled boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS distance_km numeric(10,2)
+    CHECK (distance_km IS NULL OR distance_km >= 0),
+  ADD COLUMN IF NOT EXISTS pickup_window_unit text NOT NULL DEFAULT 'hours'
+    CHECK (pickup_window_unit IN ('hours', 'days', 'business_days')),
+  ADD COLUMN IF NOT EXISTS delivery_window_unit text NOT NULL DEFAULT 'hours'
+    CHECK (delivery_window_unit IN ('hours', 'days', 'business_days')),
+  ADD COLUMN IF NOT EXISTS cod_fee_type text NOT NULL DEFAULT 'flat'
+    CHECK (cod_fee_type IN ('flat', 'percent')),
+  ADD COLUMN IF NOT EXISTS cod_fee_minor bigint NOT NULL DEFAULT 0
+    CHECK (cod_fee_minor >= 0),
+  ADD COLUMN IF NOT EXISTS cod_fee_percent numeric(6,2) NOT NULL DEFAULT 0
+    CHECK (cod_fee_percent >= 0 AND cod_fee_percent <= 100),
+  ADD COLUMN IF NOT EXISTS return_fee_minor bigint NOT NULL DEFAULT 0
+    CHECK (return_fee_minor >= 0),
+  ADD COLUMN IF NOT EXISTS effective_from timestamptz;
+
+ALTER TABLE route_service_options
+  ADD COLUMN IF NOT EXISTS surcharge_type text NOT NULL DEFAULT 'flat'
+    CHECK (surcharge_type IN ('flat', 'percent')),
+  ADD COLUMN IF NOT EXISTS surcharge_value numeric(14,2) NOT NULL DEFAULT 0;
+
+-- Pricing engine settings and booking price snapshots (migration 000055).
+ALTER TABLE pricing_zone_rates
+  ADD COLUMN IF NOT EXISTS insurance_rate_percent numeric(6,3) NOT NULL DEFAULT 0
+    CHECK (insurance_rate_percent >= 0 AND insurance_rate_percent <= 100),
+  ADD COLUMN IF NOT EXISTS failed_delivery_fee_minor bigint NOT NULL DEFAULT 0
+    CHECK (failed_delivery_fee_minor >= 0),
+  ADD COLUMN IF NOT EXISTS price_rounding_minor bigint NOT NULL DEFAULT 1000
+    CHECK (price_rounding_minor >= 0),
+  ADD COLUMN IF NOT EXISTS size_tier_overflow text NOT NULL DEFAULT 'reject'
+    CHECK (size_tier_overflow IN ('reject', 'bump')),
+  ADD COLUMN IF NOT EXISTS after_cutoff_action text NOT NULL DEFAULT 'reject'
+    CHECK (after_cutoff_action IN ('reject', 'next_day'));
+
+ALTER TABLE deliveries
+  ADD COLUMN IF NOT EXISTS price_breakdown jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS price_version_used text NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS failed_delivery_fee_minor bigint NOT NULL DEFAULT 0
+    CHECK (failed_delivery_fee_minor >= 0);
