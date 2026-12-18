@@ -557,10 +557,27 @@ html.dark .dash-page .dash-stat--neutral {
   font-size: 0.9375rem !important;
 }
 
-.dash-page .dash-modal {
-  border-color: var(--dash-border);
-  background: var(--dash-soft);
+.dash-page .dash-modal,
+.dash-modal {
+  border-color: var(--dash-border, rgb(11 31 68 / 9%));
+  background: var(--dash-soft, #f5f7fa);
   color: var(--color-ink-900);
+}
+
+html.dark .dash-page .dash-modal,
+html.dark .dash-modal {
+  border-color: var(--dash-border, rgb(232 238 248 / 12%));
+  background: var(--dash-soft, #0f1e35);
+}
+
+html.dark .dash-page .dash-modal input,
+html.dark .dash-page .dash-modal select,
+html.dark .dash-page .dash-modal textarea,
+html.dark .dash-modal input,
+html.dark .dash-modal select,
+html.dark .dash-modal textarea {
+  border-color: rgb(232 238 248 / 12%);
+  background-color: #0c1a31;
 }
 
 .dash-page .dash-modal input,

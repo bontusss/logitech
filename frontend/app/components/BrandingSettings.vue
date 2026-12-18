@@ -128,20 +128,30 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
           </label>
 
           <div class="grid gap-3 sm:grid-cols-2">
-            <label class="block">
-              <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Primary colour</span>
-              <div class="flex items-center gap-2">
-                <input v-model="form.primary_color" type="color" :disabled="!canManage" class="size-9 cursor-pointer rounded border border-slate-300 bg-white p-1 disabled:opacity-50" />
-                <input v-model="form.primary_color" :disabled="!canManage" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-[11.5px] focus:border-brand-500 disabled:bg-slate-50" />
+            <div>
+              <label for="branding-primary-color" class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Primary colour</label>
+              <div class="relative">
+                <div class="flex items-center gap-2 opacity-55">
+                  <input id="branding-primary-color" v-model="form.primary_color" type="color" disabled class="size-9 rounded border border-slate-300 bg-white p-1" />
+                  <input v-model="form.primary_color" disabled aria-label="Primary colour hex value" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-[11.5px] disabled:bg-slate-50" />
+                </div>
+                <div class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/65 backdrop-blur-[1px] dark:bg-slate-950/55">
+                  <span class="rounded-full border border-ink-900/10 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-ink-900/70 shadow-sm dark:border-white/10 dark:bg-slate-900/85 dark:text-white/75">Coming soon</span>
+                </div>
               </div>
-            </label>
-            <label class="block">
-              <span class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Secondary colour</span>
-              <div class="flex items-center gap-2">
-                <input v-model="form.secondary_color" type="color" :disabled="!canManage" class="size-9 cursor-pointer rounded border border-slate-300 bg-white p-1 disabled:opacity-50" />
-                <input v-model="form.secondary_color" :disabled="!canManage" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-[11.5px] focus:border-brand-500 disabled:bg-slate-50" />
+            </div>
+            <div>
+              <label for="branding-secondary-color" class="mb-1.5 block text-[11px] font-medium text-ink-900/55">Secondary colour</label>
+              <div class="relative">
+                <div class="flex items-center gap-2 opacity-55">
+                  <input id="branding-secondary-color" v-model="form.secondary_color" type="color" disabled class="size-9 rounded border border-slate-300 bg-white p-1" />
+                  <input v-model="form.secondary_color" disabled aria-label="Secondary colour hex value" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-mono text-[11.5px] disabled:bg-slate-50" />
+                </div>
+                <div class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/65 backdrop-blur-[1px] dark:bg-slate-950/55">
+                  <span class="rounded-full border border-ink-900/10 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-ink-900/70 shadow-sm dark:border-white/10 dark:bg-slate-900/85 dark:text-white/75">Coming soon</span>
+                </div>
               </div>
-            </label>
+            </div>
           </div>
         </div>
 
@@ -177,22 +187,36 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
               preview-class="size-12 rounded-lg object-cover"
               @uploaded="onUpload"
             />
-            <ImageUploadField
-              v-model="form.cover_image_url"
-              kind="banner"
-              label="Banner"
-              hint="Wide image for the public page header, up to 8 MB, optional"
-              preview-class="h-12 w-24 rounded-lg object-cover"
-              @uploaded="onUpload"
-            />
-            <ImageUploadField
-              v-model="form.favicon_url"
-              kind="favicon"
-              label="Favicon"
-              hint="Square icon for the browser tab, up to 1 MB, optional"
-              preview-class="size-10 rounded-lg object-cover"
-              @uploaded="onUpload"
-            />
+            <div class="relative">
+              <ImageUploadField
+                v-model="form.cover_image_url"
+                kind="banner"
+                label="Banner"
+                hint="Wide image for the public page header, up to 8 MB, optional"
+                preview-class="h-12 w-24 rounded-lg object-cover"
+                disabled
+                class="pointer-events-none opacity-55"
+                @uploaded="onUpload"
+              />
+              <div class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/65 backdrop-blur-[1px] dark:bg-slate-950/55">
+                <span class="rounded-full border border-ink-900/10 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-ink-900/70 shadow-sm dark:border-white/10 dark:bg-slate-900/85 dark:text-white/75">Coming soon</span>
+              </div>
+            </div>
+            <div class="relative">
+              <ImageUploadField
+                v-model="form.favicon_url"
+                kind="favicon"
+                label="Favicon"
+                hint="Square icon for the browser tab, up to 1 MB, optional"
+                preview-class="size-10 rounded-lg object-cover"
+                disabled
+                class="pointer-events-none opacity-55"
+                @uploaded="onUpload"
+              />
+              <div class="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-white/65 backdrop-blur-[1px] dark:bg-slate-950/55">
+                <span class="rounded-full border border-ink-900/10 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-ink-900/70 shadow-sm dark:border-white/10 dark:bg-slate-900/85 dark:text-white/75">Coming soon</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -210,10 +234,17 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
       </div>
     </form>
 
-    <SubdomainSettings
-      :subdomain="subdomain"
-      :can-manage="canManage"
-      @updated="emit('subdomain-updated', $event)"
-    />
+    <div class="relative">
+      <div inert aria-hidden="true" class="pointer-events-none select-none opacity-55">
+        <SubdomainSettings
+          :subdomain="subdomain"
+          :can-manage="canManage"
+          @updated="emit('subdomain-updated', $event)"
+        />
+      </div>
+      <div class="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/60 backdrop-blur-[1px] dark:bg-slate-950/55">
+        <span class="rounded-full border border-ink-900/10 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-ink-900/70 shadow-sm dark:border-white/10 dark:bg-slate-900/85 dark:text-white/75">Coming soon</span>
+      </div>
+    </div>
   </div>
 </template>

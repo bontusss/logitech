@@ -19,6 +19,7 @@ import {
   Palette,
   Search,
   Settings,
+  ShieldCheck,
   Star,
   Truck,
   UserRound,
@@ -146,6 +147,9 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
       items: [
         { label: 'Profile', to: '/dashboard/company', icon: Building2, permission: 'company.view' },
         { label: 'Branding', to: '/dashboard/company/branding', icon: Palette, permission: 'branding.manage' },
+        { label: 'Staff', to: '/dashboard/company/staff', icon: Users, permission: 'staff.view' },
+        { label: 'Roles & permissions', to: '/dashboard/company/roles', icon: ShieldCheck, permission: 'staff.roles.manage' },
+        { label: 'Settings', to: '/dashboard/company/settings', icon: Settings, permission: 'company.settings.manage' },
       ],
     },
   ]
