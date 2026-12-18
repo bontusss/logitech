@@ -310,8 +310,9 @@ const isIntracity = computed(() => {
 })
 
 const labelClass = 'mb-1.5 block text-[11px] font-semibold text-ink-900/60'
-const fieldClass =
-  'w-full rounded-xl border border-ink-900/12 bg-canvas px-3.5 py-2.5 text-[13px] font-medium text-ink-900 transition placeholder:text-ink-900/35 hover:border-ink-900/25 focus:border-accent-500 disabled:cursor-not-allowed disabled:opacity-60'
+const fieldBaseClass =
+  'rounded-xl border border-ink-900/12 bg-canvas px-3.5 py-2.5 text-[13px] font-medium text-ink-900 transition placeholder:text-ink-900/35 hover:border-ink-900/25 focus:border-accent-500 disabled:cursor-not-allowed disabled:opacity-60'
+const fieldClass = `w-full ${fieldBaseClass}`
 
 function zoneLabel(zone: ServiceZone) {
   const place = zone.geo_name && zone.geo_name !== zone.lga ? `${zone.geo_name} (${zone.lga})` : zone.lga
@@ -1737,28 +1738,46 @@ onMounted(load)
         </div>
 
         <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
-          <label>
-            <span :class="labelClass">Pickup window</span>
-            <div class="flex gap-2">
-              <input v-model="routeForm.pickupHours" :class="fieldClass" type="number" min="0" step="0.5" placeholder="e.g. 2" inputmode="decimal" />
-              <select v-model="routeForm.pickupUnit" :class="fieldClass + ' w-[120px] shrink-0'">
+          <div class="min-w-0">
+            <label for="route-pickup-window" :class="labelClass">Pickup window</label>
+            <div class="flex min-w-0 items-center gap-2">
+              <input
+                id="route-pickup-window"
+                v-model="routeForm.pickupHours"
+                :class="fieldBaseClass + ' min-w-0 flex-1'"
+                type="number"
+                min="0"
+                step="0.5"
+                placeholder="e.g. 2"
+                inputmode="decimal"
+              />
+              <select v-model="routeForm.pickupUnit" :class="fieldBaseClass + ' shrink-0'" aria-label="Pickup window unit">
                 <option value="hours">Hours</option>
                 <option value="days">Days</option>
                 <option value="business_days">Business days</option>
               </select>
             </div>
-          </label>
-          <label>
-            <span :class="labelClass">Delivery window</span>
-            <div class="flex gap-2">
-              <input v-model="routeForm.deliveryHours" :class="fieldClass" type="number" min="0" step="0.5" placeholder="e.g. 48" inputmode="decimal" />
-              <select v-model="routeForm.deliveryUnit" :class="fieldClass + ' w-[120px] shrink-0'">
+          </div>
+          <div class="min-w-0">
+            <label for="route-delivery-window" :class="labelClass">Delivery window</label>
+            <div class="flex min-w-0 items-center gap-2">
+              <input
+                id="route-delivery-window"
+                v-model="routeForm.deliveryHours"
+                :class="fieldBaseClass + ' min-w-0 flex-1'"
+                type="number"
+                min="0"
+                step="0.5"
+                placeholder="e.g. 48"
+                inputmode="decimal"
+              />
+              <select v-model="routeForm.deliveryUnit" :class="fieldBaseClass + ' shrink-0'" aria-label="Delivery window unit">
                 <option value="hours">Hours</option>
                 <option value="days">Days</option>
                 <option value="business_days">Business days</option>
               </select>
             </div>
-          </label>
+          </div>
         </div>
         <p class="mt-1.5 text-[11px] leading-relaxed text-ink-900/55">
           Windows are saved in hours so sorting works the same across units. Leave blank if you do not want to promise one.
