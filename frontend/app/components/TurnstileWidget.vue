@@ -16,9 +16,15 @@ const config = useRuntimeConfig()
 const container = ref<HTMLElement | null>(null)
 const failed = ref(false)
 
+const authActions = new Set(['login', 'register_customer', 'register_company', 'forgot_password'])
+const isAuthAction = computed(() => authActions.has(props.action))
+const authTurnstileEnabled = useState<boolean>('turnstile-auth-enabled', () => true)
+const authSettingLoaded = useState<boolean>('turnstile-auth-setting-loaded', () => false)
+
 const siteKey = computed(
   () => props.siteKey || (config.public.turnstileSiteKey as string) || '',
 )
+const active = computed(() => Boolean(siteKey.value) && (!isAuthAction.value || authTurnstileEnabled.value))
 
 let widgetId: string | undefined
 
@@ -33,6 +39,17 @@ defineExpose({ reset })
 
 onMounted(async () => {
   if (!siteKey.value) return
+  if (isAuthAction.value && !authSettingLoaded.value) {
+    try {
+      const baseURL = (config.public.apiBase as string) || '/api/v1'
+      const result = await $fetch<{ turnstile?: { enabled?: boolean } }>('/public/config', { baseURL })
+      authTurnstileEnabled.value = result.turnstile?.enabled !== false
+    } catch {
+      authTurnstileEnabled.value = true
+    }
+    authSettingLoaded.value = true
+  }
+  if (!active.value) return
   try {
     await loadTurnstile()
     if (!container.value || !window.turnstile) return
@@ -71,7 +88,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="siteKey" class="min-h-[65px]">
+  <div v-if="active" class="min-h-[65px]">
     <div ref="container" />
     <p v-if="failed" class="mt-1 text-[11px] text-red-600">
       Verification could not load. Refresh the page and try again.

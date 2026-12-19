@@ -386,5 +386,11 @@ func (a *API) publicTracking(c *gin.Context) {
 			}
 		}
 	}
-	c.JSON(http.StatusOK, gin.H{"tracking_code": code, "status": row.Status, "request_status": row.RequestStatus, "pickup_address": row.PickupAddress, "dropoff_address": row.DropoffAddress, "updated_at": row.UpdatedAt, "timeline": timeline})
+	response := gin.H{"tracking_code": code, "status": row.Status, "request_status": row.RequestStatus, "pickup_address": row.PickupAddress, "dropoff_address": row.DropoffAddress, "updated_at": row.UpdatedAt, "timeline": timeline}
+	if shipment, err := a.shipmentTimelineForDelivery(c.Request.Context(), row.ID); err != nil {
+		a.log.Warn("could not build public shipment timeline", "delivery_id", row.ID, "error", err)
+	} else {
+		response["shipment"] = shipment
+	}
+	c.JSON(http.StatusOK, response)
 }

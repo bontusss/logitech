@@ -130,6 +130,19 @@ type MarketplaceQuote struct {
 	Breakdown               []RateCharge               `json:"breakdown"`
 	DistanceKm              float64                    `json:"distance_km"`
 	DepartureSchedule       string                     `json:"departure_schedule,omitempty"`
+	// IsMultiLeg marks a quote for a provider route that runs in several legs.
+	// Legs lists only city pairs before booking; carrier names stay private
+	// until the customer books the shipment.
+	IsMultiLeg bool                 `json:"is_multi_leg"`
+	Legs       []CustomerLegSummary `json:"legs,omitempty"`
+}
+
+// CustomerLegSummary is the customer-safe view of one leg before booking.
+// It never includes carrier names, costs or margins.
+type CustomerLegSummary struct {
+	Sequence int    `json:"sequence"`
+	From     string `json:"from"`
+	To       string `json:"to"`
 }
 
 var marketplaceServices = []struct {

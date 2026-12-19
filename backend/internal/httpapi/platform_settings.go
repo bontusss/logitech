@@ -20,6 +20,9 @@ type platformSettings struct {
 	PlatformCommissionBPS        int        `json:"platform_commission_bps"`
 	FoundingPartnerCommissionBPS int        `json:"founding_partner_commission_bps"`
 	FoundingPartnerMonths        int        `json:"founding_partner_months"`
+	PartnerCarriersEnabled       bool       `json:"partner_carriers_enabled"`
+	PartnerStaleGraceHours       int        `json:"partner_stale_grace_hours"`
+	TurnstileEnabled             bool       `json:"turnstile_enabled"`
 	UpdatedAt                    *time.Time `json:"updated_at"`
 }
 
@@ -33,15 +36,19 @@ func (a *API) loadPlatformSettings(ctx context.Context) (platformSettings, error
 	var settings platformSettings
 	err := a.svc.DB.QueryRow(ctx, `
 		SELECT platform_commission_bps, founding_partner_commission_bps,
-		       founding_partner_months, updated_at
+		       founding_partner_months, partner_carriers_enabled,
+		       partner_stale_grace_hours, turnstile_enabled, updated_at
 		FROM platform_settings WHERE id = true`).Scan(
 		&settings.PlatformCommissionBPS,
 		&settings.FoundingPartnerCommissionBPS,
 		&settings.FoundingPartnerMonths,
+		&settings.PartnerCarriersEnabled,
+		&settings.PartnerStaleGraceHours,
+		&settings.TurnstileEnabled,
 		&settings.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return platformSettings{PlatformCommissionBPS: a.cfg.PlatformCommissionBPS}, nil
+		return platformSettings{PlatformCommissionBPS: a.cfg.PlatformCommissionBPS, PartnerStaleGraceHours: 4, TurnstileEnabled: true}, nil
 	}
 	if err != nil {
 		return platformSettings{}, err
@@ -86,9 +93,12 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		return
 	}
 	var req struct {
-		PlatformCommissionBPS        *int `json:"platform_commission_bps"`
-		FoundingPartnerCommissionBPS *int `json:"founding_partner_commission_bps"`
-		FoundingPartnerMonths        *int `json:"founding_partner_months"`
+		PlatformCommissionBPS        *int  `json:"platform_commission_bps"`
+		FoundingPartnerCommissionBPS *int  `json:"founding_partner_commission_bps"`
+		FoundingPartnerMonths        *int  `json:"founding_partner_months"`
+		PartnerCarriersEnabled       *bool `json:"partner_carriers_enabled"`
+		PartnerStaleGraceHours       *int  `json:"partner_stale_grace_hours"`
+		TurnstileEnabled             *bool `json:"turnstile_enabled"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_input", "Enter commission rates and a founding partner duration.")
@@ -107,6 +117,10 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_duration", "The founding partner term must be between 0 and 120 months.")
 		return
 	}
+	if req.PartnerStaleGraceHours != nil && (*req.PartnerStaleGraceHours < 0 || *req.PartnerStaleGraceHours > 168) {
+		fail(c, http.StatusBadRequest, "invalid_grace_hours", "The partner stale grace period must be between 0 and 168 hours.")
+		return
+	}
 
 	var updatedBy *uuid.UUID
 	if user, ok := currentUser(c); ok {
@@ -116,22 +130,32 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 	err := a.svc.DB.QueryRow(c.Request.Context(), `
 		INSERT INTO platform_settings
 			(id, platform_commission_bps, founding_partner_commission_bps,
-			 founding_partner_months, updated_at, updated_by)
-		VALUES (true, $1, $2, $3, now(), $4)
+			 founding_partner_months, partner_carriers_enabled,
+			 partner_stale_grace_hours, turnstile_enabled, updated_at, updated_by)
+		VALUES (true, $1, $2, $3, COALESCE($4::boolean, false),
+		        COALESCE($5::integer, 4), COALESCE($6::boolean, true), now(), $7)
 		ON CONFLICT (id) DO UPDATE SET
 			platform_commission_bps = EXCLUDED.platform_commission_bps,
 			founding_partner_commission_bps = EXCLUDED.founding_partner_commission_bps,
 			founding_partner_months = EXCLUDED.founding_partner_months,
+			partner_carriers_enabled = COALESCE($4::boolean, platform_settings.partner_carriers_enabled),
+			partner_stale_grace_hours = COALESCE($5::integer, platform_settings.partner_stale_grace_hours),
+			turnstile_enabled = COALESCE($6::boolean, platform_settings.turnstile_enabled),
 			updated_at = now(),
 			updated_by = EXCLUDED.updated_by
 		RETURNING platform_commission_bps, founding_partner_commission_bps,
-		          founding_partner_months, updated_at`,
+		          founding_partner_months, partner_carriers_enabled,
+		          partner_stale_grace_hours, turnstile_enabled, updated_at`,
 		*req.PlatformCommissionBPS, *req.FoundingPartnerCommissionBPS,
-		*req.FoundingPartnerMonths, updatedBy,
+		*req.FoundingPartnerMonths, req.PartnerCarriersEnabled,
+		req.PartnerStaleGraceHours, req.TurnstileEnabled, updatedBy,
 	).Scan(
 		&settings.PlatformCommissionBPS,
 		&settings.FoundingPartnerCommissionBPS,
 		&settings.FoundingPartnerMonths,
+		&settings.PartnerCarriersEnabled,
+		&settings.PartnerStaleGraceHours,
+		&settings.TurnstileEnabled,
 		&settings.UpdatedAt,
 	)
 	if err != nil {
@@ -148,6 +172,9 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 			"platform_commission_bps":         settings.PlatformCommissionBPS,
 			"founding_partner_commission_bps": settings.FoundingPartnerCommissionBPS,
 			"founding_partner_months":         settings.FoundingPartnerMonths,
+			"partner_carriers_enabled":        settings.PartnerCarriersEnabled,
+			"partner_stale_grace_hours":       settings.PartnerStaleGraceHours,
+			"turnstile_enabled":               settings.TurnstileEnabled,
 		},
 	})
 	c.JSON(http.StatusOK, gin.H{"settings": settings})

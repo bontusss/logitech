@@ -19,7 +19,7 @@ SET status = 'verified',
     verified_at = COALESCE(verified_at, now()),
     updated_at = now()
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until, partner_carriers_enabled
 `
 
 func (q *Queries) ApproveCompany(ctx context.Context, id uuid.UUID) (Company, error) {
@@ -57,6 +57,7 @@ func (q *Queries) ApproveCompany(ctx context.Context, id uuid.UUID) (Company, er
 		&i.PhotoUrls,
 		&i.FoundingPartner,
 		&i.FoundingPartnerUntil,
+		&i.PartnerCarriersEnabled,
 	)
 	return i, err
 }
@@ -389,7 +390,7 @@ SET status = $1,
     END,
     updated_at = now()
 WHERE id = $3 AND deleted_at IS NULL
-RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until
+RETURNING id, name, slug, business_email, phone, cac_business_name, country, state, city, address, accepted_item_categories, prohibited_item_categories, status, onboarding_status, owner_user_id, verified_at, created_at, updated_at, deleted_at, description, cover_image_url, operating_hours, website_url, instagram_url, facebook_url, twitter_url, linkedin_url, year_established, photo_urls, founding_partner, founding_partner_until, partner_carriers_enabled
 `
 
 type SetCompanyStatusParams struct {
@@ -433,6 +434,7 @@ func (q *Queries) SetCompanyStatus(ctx context.Context, arg SetCompanyStatusPara
 		&i.PhotoUrls,
 		&i.FoundingPartner,
 		&i.FoundingPartnerUntil,
+		&i.PartnerCarriersEnabled,
 	)
 	return i, err
 }

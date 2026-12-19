@@ -86,6 +86,7 @@ type DeliveryUpdate struct {
 	Status         string
 	PickupAddress  string
 	DropoffAddress string
+	Note           string
 }
 
 // APIError is a non-2xx response from a provider API.

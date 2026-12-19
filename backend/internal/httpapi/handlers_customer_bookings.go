@@ -248,7 +248,13 @@ func (a *API) getCustomerBooking(c *gin.Context) {
 	}
 	booking := customerBookingDTOFromGetRow(row, a.cfg.AppURL)
 	a.revealDeliveryCode(c.Request.Context(), &booking)
-	c.JSON(http.StatusOK, gin.H{"booking": booking})
+	response := gin.H{"booking": booking}
+	if shipment, shipErr := a.shipmentTimelineForDelivery(c.Request.Context(), bookingID); shipErr != nil {
+		a.log.Warn("could not build customer shipment timeline", "delivery_id", bookingID, "error", shipErr)
+	} else {
+		response["shipment"] = shipment
+	}
+	c.JSON(http.StatusOK, response)
 }
 
 // revealDeliveryCode attaches the handover code to a paid booking. Bookings

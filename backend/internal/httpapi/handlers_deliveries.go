@@ -194,6 +194,11 @@ func (a *API) createDelivery(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
+	if snapErr := pgx.BeginFunc(c.Request.Context(), a.svc.DB, func(tx pgx.Tx) error {
+		return a.snapshotDeliveryLegs(c.Request.Context(), tx, tenant.CompanyID, delivery.ID, nil, company.Name, delivery.Status, "", nil)
+	}); snapErr != nil {
+		a.log.Warn("could not snapshot delivery legs", "error", snapErr, "delivery_id", delivery.ID)
+	}
 	a.svc.Audit(c.Request.Context(), service.AuditEntry{
 		ActorID:    actorID(c),
 		CompanyID:  &tenant.CompanyID,

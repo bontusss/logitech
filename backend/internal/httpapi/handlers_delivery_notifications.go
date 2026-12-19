@@ -383,7 +383,8 @@ func (a *API) notifyBookingEvent(ctx context.Context, deliveryID uuid.UUID, even
 	}
 	data := map[string]any{"delivery_id": deliveryID, "event": event, "tracking_code": code}
 
-	if customerID != nil {
+	skipCustomer := extra["skip_customer"] == "1"
+	if customerID != nil && !skipCustomer {
 		a.createNotification(ctx, *customerID, notifications.Input{
 			Kind: "booking", Title: title, Body: body,
 			URL: "/dashboard/customer/shipments?booking=" + deliveryID.String(), Data: data,

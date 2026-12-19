@@ -164,6 +164,7 @@ onMounted(async () => {
 
 const route = useRoute()
 const detailOpenId = ref<string>(String(route.query.id || ''))
+const legsOpenId = ref<string>('')
 const timeline = ref<Array<{ status: string; note: string | null; created_at: string }>>([])
 
 watch(detailOpenId, async (id) => {
@@ -716,6 +717,7 @@ function paymentLabel(delivery: Delivery) {
             <a :href="whatsappHref(delivery.sender_phone, `Hello ${delivery.sender_name}, here is an update for your delivery ${deliveryReference(delivery.id)}.`)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg border border-success-200 px-2.5 py-2 text-[10.5px] font-semibold text-success-700"><MessageCircle :size="12" />Sender</a>
             <a :href="whatsappHref(delivery.receiver_phone, `Hello ${delivery.receiver_name}, here is an update for your delivery ${deliveryReference(delivery.id)}.`)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg border border-success-200 px-2.5 py-2 text-[10.5px] font-semibold text-success-700"><MessageCircle :size="12" />Receiver</a>
             <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-ink-900/10 px-2.5 py-2 text-[10.5px] font-semibold" @click="detailOpenId=detailOpenId===delivery.id ? '' : delivery.id"><Clock3 :size="12" />Timeline</button>
+            <button v-if="can('shipments.view')" type="button" class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-2 text-[10.5px] font-semibold" :class="legsOpenId===delivery.id ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-ink-900/10'" @click="legsOpenId=legsOpenId===delivery.id ? '' : delivery.id"><Truck :size="12" />Legs</button>
             <div v-if="delivery.tracking_url" class="flex w-full flex-wrap items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50/45 px-2.5 py-2 sm:w-auto dark:border-brand-400/20 dark:bg-brand-400/5">
               <span class="inline-flex items-center gap-1 text-[9.5px] font-semibold text-brand-700 dark:text-brand-200">
                 <Link :size="11" /> {{ delivery.tracking_code || 'Tracking link' }}
@@ -756,6 +758,9 @@ function paymentLabel(delivery: Delivery) {
                 Verify & complete
               </button>
             </div>
+          </div>
+          <div v-if="legsOpenId===delivery.id" class="mt-3">
+            <PartnerLegsPanel :delivery-id="delivery.id" @changed="fetchDeliveries()" />
           </div>
           <div v-if="detailOpenId===delivery.id" class="mt-3 rounded-xl border border-ink-900/8 bg-canvas p-3">
             <p class="text-[10.5px] font-semibold">Journey timeline</p>

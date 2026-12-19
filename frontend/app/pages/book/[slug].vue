@@ -133,6 +133,9 @@ interface RawZoneRoute {
   dropoff_branch_id?: string | null
   dropoff_branch_name?: string | null
   dropoff_branch_address?: string | null
+  is_multi_leg?: boolean
+  collection_point?: { name: string; address: string; hours?: string } | null
+  legs?: { sequence: number; from: string; to: string }[]
 }
 
 interface PublicRoute {
@@ -157,6 +160,9 @@ interface PublicRoute {
   estimated_pickup_hours: number | null
   estimated_delivery_hours: number | null
   service_options: RawServiceOption[]
+  is_multi_leg?: boolean
+  collection_point?: { name: string; address: string; hours?: string } | null
+  legs?: { sequence: number; from: string; to: string }[]
 }
 
 type BookingStep = 0 | 1 | 2 | 3 | 4
@@ -276,6 +282,9 @@ const routes = computed<PublicRoute[]>(() =>
     estimated_pickup_hours: route.estimated_pickup_hours ?? null,
     estimated_delivery_hours: route.estimated_delivery_hours ?? null,
     service_options: route.service_options ?? [],
+    is_multi_leg: route.is_multi_leg ?? false,
+    collection_point: route.collection_point ?? null,
+    legs: route.legs ?? [],
   })),
 )
 const branches = computed(() => data.value?.branches ?? [])
@@ -519,6 +528,7 @@ const form = reactive({
   senderPhone: '',
   receiverName: '',
   receiverPhone: '',
+  finalDeliveryMode: 'doorstep' as 'doorstep' | 'pickup_point',
 })
 
 const prefillWeight = Number(prefill.weightKg)
@@ -609,6 +619,13 @@ watch(signedIn, (value) => {
 })
 
 const routeSelected = computed(() => routes.value.find((item) => item.id === form.selectedRouteId) ?? null)
+const collectionPoint = computed(() => routeSelected.value?.collection_point ?? null)
+const isCollecting = computed(() =>
+  Boolean(routeSelected.value?.is_multi_leg && collectionPoint.value && form.finalDeliveryMode === 'pickup_point'),
+)
+watch(collectionPoint, (point) => {
+  if (!point) form.finalDeliveryMode = 'doorstep'
+})
 
 // The sender first picks a destination zone the provider actively serves. Each
 // destination may be reachable from more than one hub, so the matching routes
@@ -922,7 +939,7 @@ async function createBooking() {
           receiver_name: form.receiverName.trim(),
           receiver_phone: form.receiverPhone.trim(),
           pickup_address: pickupText.value,
-          dropoff_address: dropoffText.value,
+          dropoff_address: isCollecting.value && collectionPoint.value ? collectionPoint.value.address : dropoffText.value,
           package_category: form.category,
           declared_value_minor: declaredValueMinor.value,
           weight_kg: Number(form.weightKg),
@@ -930,8 +947,8 @@ async function createBooking() {
           package_photo_file_id: form.photoFileId || null,
           pickup_latitude: form.pickup?.latitude ?? null,
           pickup_longitude: form.pickup?.longitude ?? null,
-          dropoff_latitude: form.dropoff?.latitude ?? null,
-          dropoff_longitude: form.dropoff?.longitude ?? null,
+          dropoff_latitude: isCollecting.value ? null : form.dropoff?.latitude ?? null,
+          dropoff_longitude: isCollecting.value ? null : form.dropoff?.longitude ?? null,
           selected_zone_route_id: routes.value.length ? form.selectedRouteId : null,
           origin_zone_id: routes.value.length ? routeSelected.value?.origin_zone_id ?? null : null,
           destination_zone_id: routes.value.length ? routeSelected.value?.destination_zone_id ?? null : null,
@@ -941,6 +958,7 @@ async function createBooking() {
           delivery_speed: form.deliverySpeed,
           service_mode: prefill.serviceMode
             || (routeSelected.value?.pickup_available ? 'pickup' : routeSelected.value ? 'dropoff' : undefined),
+          final_delivery_mode: routeSelected.value?.is_multi_leg ? form.finalDeliveryMode : undefined,
         },
       },
     )
@@ -1482,6 +1500,10 @@ const bookingCode = computed(() => bookingReference.value
                     <span class="min-w-0 flex-1">
                       <span class="block text-[15px] font-semibold text-slate-900">
                         {{ prefill.serviceMode === 'dropoff' ? 'Hub at' : 'Pickup from' }} {{ hubLabel(providerRoute) }}
+                        <span v-if="providerRoute.is_multi_leg" class="ml-1.5 inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 align-middle text-[11px] font-semibold text-indigo-700">Multi-leg</span>
+                      </span>
+                      <span v-if="providerRoute.is_multi_leg && providerRoute.legs?.length" class="mt-1 block text-[13px] text-slate-500">
+                        {{ providerRoute.legs.map((leg) => `${leg.from} → ${leg.to}`).join(' · ') }}
                       </span>
                       <span v-if="providerRoute.dropoff_branch_name" class="mt-1 block text-[14px] font-medium text-slate-700">
                         {{ providerRoute.dropoff_branch_name }}<template v-if="providerRoute.dropoff_branch_address">, {{ providerRoute.dropoff_branch_address }}</template>
@@ -1499,6 +1521,10 @@ const bookingCode = computed(() => bookingReference.value
                 <div v-else-if="routeSelected" class="booking-soft mt-4 rounded-[6px] border p-3.5">
                   <p class="text-[15px] font-semibold text-slate-900">
                     {{ prefill.serviceMode === 'dropoff' ? 'Hub at' : 'Pickup from' }} {{ hubLabel(routeSelected) }}
+                    <span v-if="routeSelected.is_multi_leg" class="ml-1.5 inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 align-middle text-[11px] font-semibold text-indigo-700">Multi-leg</span>
+                  </p>
+                  <p v-if="routeSelected.is_multi_leg && routeSelected.legs?.length" class="mt-1 text-[13px] text-slate-500">
+                    {{ routeSelected.legs.map((leg) => `${leg.from} → ${leg.to}`).join(' · ') }}
                   </p>
                   <p v-if="routeSelected.dropoff_branch_name" class="mt-1 text-[14px] font-medium text-slate-700">
                     {{ routeSelected.dropoff_branch_name }}<template v-if="routeSelected.dropoff_branch_address">, {{ routeSelected.dropoff_branch_address }}</template>
@@ -1668,7 +1694,42 @@ const bookingCode = computed(() => bookingReference.value
                   <p class="mt-1 text-[14px] leading-[1.5] text-slate-600">Add a map pin if you have one. You can continue with the route city if not.</p>
                 </div>
                 <BookingLocationField v-model="form.pickup" label="Pickup address" allow-free-text />
-                <BookingLocationField v-model="form.dropoff" label="Delivery address" allow-free-text />
+                <div v-if="routeSelected?.is_multi_leg" class="rounded-[6px] border border-slate-200 bg-white p-3">
+                  <p class="text-[14px] font-semibold text-slate-800">How should we deliver it?</p>
+                  <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      class="rounded-[6px] border p-2.5 text-left text-[14px] transition"
+                      :class="form.finalDeliveryMode === 'doorstep' ? 'border-slate-900 bg-slate-50 font-semibold' : 'border-slate-300 bg-white'"
+                      :aria-pressed="form.finalDeliveryMode === 'doorstep'"
+                      @click="form.finalDeliveryMode = 'doorstep'"
+                    >
+                      Doorstep delivery
+                      <span class="mt-0.5 block text-[12.5px] font-normal text-slate-500">Bring the package to my address.</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-[6px] border p-2.5 text-left text-[14px] transition disabled:opacity-50"
+                      :class="form.finalDeliveryMode === 'pickup_point' ? 'border-slate-900 bg-slate-50 font-semibold' : 'border-slate-300 bg-white'"
+                      :disabled="!collectionPoint"
+                      :aria-pressed="form.finalDeliveryMode === 'pickup_point'"
+                      @click="form.finalDeliveryMode = 'pickup_point'"
+                    >
+                      Collect at pickup point
+                      <span class="mt-0.5 block text-[12.5px] font-normal text-slate-500">Pick up the package myself.</span>
+                    </button>
+                  </div>
+                  <p v-if="collectionPoint" class="mt-2 text-[13px] text-slate-600">
+                    Pickup point: {{ collectionPoint.address }}<template v-if="collectionPoint.hours"> · {{ collectionPoint.hours }}</template>
+                  </p>
+                  <p v-else class="mt-2 text-[13px] text-slate-500">This route has no pickup point. Doorstep delivery only.</p>
+                </div>
+                <BookingLocationField v-if="!isCollecting" v-model="form.dropoff" label="Delivery address" allow-free-text />
+                <div v-else-if="collectionPoint" class="rounded-[6px] border border-slate-200 bg-white p-3 text-[14px] text-slate-700">
+                  <p class="font-semibold text-slate-800">Collection point</p>
+                  <p class="mt-1">{{ collectionPoint.address }}</p>
+                  <p v-if="collectionPoint.hours" class="mt-1 text-slate-500">{{ collectionPoint.hours }}</p>
+                </div>
               </div>
 
               <div class="mt-5 grid gap-4 md:grid-cols-2">
@@ -1781,7 +1842,7 @@ const bookingCode = computed(() => bookingReference.value
                   <p class="text-[9px] font-bold text-brand-700/70 dark:text-brand-200/70">Route</p>
                   <div class="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
                     <p class="flex gap-2"><MapPin :size="13" class="mt-0.5 shrink-0 text-success-600" /><span><b>Pickup</b><br />{{ pickupText }}</span></p>
-                    <p class="flex gap-2"><MapPin :size="13" class="mt-0.5 shrink-0 text-red-600" /><span><b>Drop-off</b><br />{{ dropoffText }}</span></p>
+                    <p class="flex gap-2"><MapPin :size="13" class="mt-0.5 shrink-0 text-red-600" /><span><b>{{ isCollecting ? 'Pickup point' : 'Drop-off' }}</b><br />{{ isCollecting && collectionPoint ? collectionPoint.address : dropoffText }}</span></p>
                   </div>
                   <p v-if="form.pickup && form.dropoff" class="mt-2 text-[9px] font-medium text-success-700">Both locations have verified map pins.</p>
                 </section>

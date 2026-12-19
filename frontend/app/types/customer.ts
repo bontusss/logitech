@@ -165,6 +165,51 @@ export interface TrackingEvent {
   created_at: string
 }
 
+export interface ShipmentLeg {
+  sequence: number
+  from: string
+  to: string
+  operator: string
+  operator_type?: string
+  tracking_mode?: string
+  status: string
+  is_current: boolean
+  started_at?: string | null
+  expected_by?: string | null
+  completed_at?: string | null
+  stale?: boolean
+  waybill_reference?: string | null
+  tracking_url?: string | null
+  handed_over_at?: string | null
+}
+
+export interface ShipmentEvent {
+  status: string
+  note: string | null
+  created_at: string
+  custodian?: string | null
+  source?: string
+  leg_sequence?: number
+  waybill_reference?: string | null
+  tracking_url?: string | null
+  proof_attached?: boolean
+}
+
+export interface ShipmentTimeline {
+  current_status: string
+  request_status: RequestStatus
+  is_multi_leg: boolean
+  final_delivery_mode?: 'doorstep' | 'pickup_point' | null
+  pickup_point?: { name: string; address: string; hours?: string; operator?: string } | null
+  current_custodian: string
+  last_update_at: string
+  last_update_source: string
+  estimated_delivery?: string | null
+  stale: boolean
+  legs: ShipmentLeg[]
+  events: ShipmentEvent[]
+}
+
 export interface TrackingResult {
   tracking_code: string
   status: DeliveryStatus
@@ -173,6 +218,7 @@ export interface TrackingResult {
   dropoff_address: string
   updated_at: string
   timeline: TrackingEvent[]
+  shipment?: ShipmentTimeline
 }
 
 export interface CustomerFinancialSummary {

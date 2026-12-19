@@ -890,6 +890,11 @@ func (a *API) completeVerifiedDelivery(ctx context.Context, id uuid.UUID, compan
 		if err := markDeliveryCompleted(ctx, tx, id); err != nil {
 			return err
 		}
+		// Close the current leg of a partner-carrier shipment. Legacy or
+		// single-leg deliveries simply have one self leg; no leg is fine too.
+		if err := a.completeCurrentDeliveryLeg(ctx, tx, row.CompanyID, id); err != nil {
+			return err
+		}
 		if strings.TrimSpace(proofURL) != "" || strings.TrimSpace(recipient) != "" {
 			_, _ = tx.Exec(ctx, `
 				UPDATE deliveries SET proof_of_delivery_url = NULLIF($2, ''),
@@ -910,7 +915,7 @@ func (a *API) completeVerifiedDelivery(ctx context.Context, id uuid.UUID, compan
 			Action: "delivery.verified", EntityType: "delivery", EntityID: &id,
 			Metadata: map[string]any{"source": source},
 		})
-		a.notifyBookingEvent(ctx, id, "delivered", nil)
+		a.notifyDeliveredForShipment(ctx, id)
 	}
 	return result, nil
 }

@@ -471,6 +471,12 @@ func deliveryStatusCopy(status string) (string, string) {
 		return "Delivery attempt failed", "The provider could not complete this delivery. They may try again or contact you."
 	case "returned":
 		return "Package returned", "The package is being returned to the sender."
+	case "handed_to_partner":
+		return "Handed to a partner carrier", "Your package is now with a partner carrier. Use the tracking link for the latest progress."
+	case "arrived_destination":
+		return "Arrived in the destination city", "Your package reached the destination city and is moving to the last step."
+	case "ready_for_collection":
+		return "Ready for collection", "Your package is ready. Collect it at the pickup point with your collection code."
 	case "delivered":
 		return "Your package was delivered", "Your delivery has been completed. We would love to hear how it went."
 	case "cancelled":

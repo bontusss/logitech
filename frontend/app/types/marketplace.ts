@@ -143,6 +143,8 @@ export interface MarketplaceQuote {
   breakdown: { name: string; description?: string; amount_minor: number }[]
   distance_km: number
   departure_schedule?: string
+  is_multi_leg?: boolean
+  legs?: { sequence: number; from: string; to: string }[]
 }
 
 export interface MarketplaceFilters {

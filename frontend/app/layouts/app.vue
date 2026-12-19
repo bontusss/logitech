@@ -17,6 +17,8 @@ import {
   Menu,
   Package,
   Palette,
+  Handshake,
+  Wallet,
   Search,
   Settings,
   ShieldCheck,
@@ -140,6 +142,8 @@ const navigationGroups = computed<NavigationGroup[]>(() => {
         { label: 'Booking page', to: '/dashboard/company/booking', icon: CalendarCheck, permission: 'bookings.manage' },
         { label: 'Zones & Routes', to: '/dashboard/company/rates', icon: ClipboardList, permission: 'rates.view' },
         { label: 'Hubs', to: '/dashboard/company/branches', icon: MapPin, permission: 'branches.view' },
+        { label: 'Partners', to: '/dashboard/company/partners', icon: Handshake, permission: 'partners.view' },
+        { label: 'Settlements', to: '/dashboard/company/settlements', icon: Wallet, permission: 'partners.view' },
       ],
     },
     {

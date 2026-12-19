@@ -47,6 +47,9 @@ type authResponse struct {
 type testEnv struct {
 	router *gin.Engine
 	pool   *pgxpool.Pool
+	cfg    *config.Config
+	svc    *service.Service
+	log    *slog.Logger
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -68,6 +71,14 @@ func newTestEnv(t *testing.T) *testEnv {
 	// Delete tenant data only. TRUNCATE ... CASCADE would also wipe the global
 	// role templates that the seed migration installs once.
 	_, err = pool.Exec(t.Context(), `
+		DELETE FROM partner_leg_links;
+		DELETE FROM leg_exceptions;
+		DELETE FROM leg_settlements;
+		DELETE FROM shipment_notification_log;
+		DELETE FROM leg_handovers;
+		DELETE FROM delivery_legs;
+		DELETE FROM route_legs;
+		DELETE FROM company_partners;
 		DELETE FROM marketplace_search_logs;
 		DELETE FROM audit_logs;
 		DELETE FROM branch_members;
@@ -100,6 +111,9 @@ func newTestEnv(t *testing.T) *testEnv {
 		ExposeDevKeys: true,
 		APIPublicURL:  "http://localhost:8080",
 		AppDomain:     "localhost",
+		// Delivery code checks need real limits in tests that verify delivery.
+		DeliveryCodeTTL:      7 * 24 * time.Hour,
+		DeliveryCodeAttempts: 5,
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	manager := auth.NewManager(cfg.JWTSecret, cfg.AccessTTL)
@@ -108,6 +122,9 @@ func newTestEnv(t *testing.T) *testEnv {
 	return &testEnv{
 		router: httpapi.New(cfg, svc, manager, ratelimit.New(nil), logger),
 		pool:   pool,
+		cfg:    cfg,
+		svc:    svc,
+		log:    logger,
 	}
 }
 

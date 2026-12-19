@@ -116,6 +116,11 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	v1.POST("/public/riders/:token/location", api.rateLimit("driver-location", 120), api.updateDriverLocation)
 	v1.DELETE("/public/riders/:token/location", api.rateLimit("driver-location-stop", 30), api.stopDriverLocation)
 	v1.GET("/public/tracking/:code", api.rateLimit("public-tracking", 60), api.publicTracking)
+	// Partner leg link: token-only page, rate limited, no account. It shows
+	// only the leg cities, reference and waybill; no customer details.
+	v1.GET("/public/partner-leg/:token", api.rateLimit("public-partner-leg", 60), api.getPublicPartnerLeg)
+	v1.POST("/public/partner-leg/:token/received", api.rateLimit("public-partner-leg-received", 20), api.receivePublicPartnerLeg)
+	v1.POST("/public/partner-leg/:token/delivered", api.rateLimit("public-partner-leg-delivered", 20), api.deliverPublicPartnerLeg)
 	v1.GET("/invitations/:token", api.rateLimit("invitation-preview", 30), api.previewInvitation)
 	v1.POST("/invitations/:token/accept", api.rateLimit("invitation-accept", 10), api.acceptInvitation)
 
@@ -186,6 +191,7 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	admin.GET("/settings", api.adminGetSettings)
 	admin.PUT("/settings", api.adminUpdateSettings)
 	admin.GET("/settlements", api.adminSettlements)
+	admin.GET("/partner-carriers/stale", api.adminListStalePartnerLegs)
 	admin.POST("/payouts/run", api.runPayoutsNow)
 	admin.POST("/payouts/:id/retry", api.retryProviderPayout)
 	admin.POST("/bookings/:id/verify-delivery", api.adminVerifyDelivery)
@@ -230,6 +236,8 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	company.POST("/zone-routes", api.requirePermission("rates.create"), api.createProviderZoneRoute)
 	company.GET("/zone-routes/preview", api.requirePermission("rates.view"), api.previewProviderZoneRoute)
 	company.GET("/zone-routes/branches", api.requirePermission("rates.view"), api.listZoneRouteBranches)
+	company.GET("/zone-routes/:id/legs", api.requirePermission("rates.view"), api.getRouteLegs)
+	company.PUT("/zone-routes/:id/legs", api.requirePermission("rates.update"), api.putRouteLegs)
 	company.PUT("/zone-routes/:id", api.requirePermission("rates.update"), api.updateProviderZoneRoute)
 	company.PATCH("/zone-routes/:id/status", api.requirePermission("rates.update"), api.setProviderZoneRouteStatus)
 	company.DELETE("/zone-routes/:id", api.requirePermission("rates.update"), api.deleteProviderZoneRoute)
@@ -276,6 +284,27 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	company.PATCH("/deliveries/:id/status", api.requirePermission("shipments.update"), api.updateDeliveryStatus)
 	company.PATCH("/deliveries/:id/payment", api.requirePermission("shipments.update"), api.updateDeliveryPayment)
 	company.GET("/deliveries/:id/timeline", api.requirePermission("shipments.view"), api.getDeliveryTimeline)
+	// Partner carriers (phase 1): provider-private directory, route legs and
+	// provider-managed shipment legs. Each handler checks the feature gate.
+	company.GET("/partners", api.requirePermission("partners.view"), api.listPartners)
+	company.POST("/partners", api.requirePermission("partners.manage"), api.createPartner)
+	company.PUT("/partners/:id", api.requirePermission("partners.manage"), api.updatePartner)
+	company.PATCH("/partners/:id/status", api.requirePermission("partners.manage"), api.setPartnerStatus)
+	company.GET("/deliveries/:id/legs", api.requirePermission("shipments.view"), api.listDeliveryLegs)
+	company.POST("/deliveries/:id/legs/:legId/status", api.requirePermission("shipments.update"), api.updateDeliveryLegStatus)
+	company.POST("/deliveries/:id/legs/:legId/handover", api.requirePermission("shipments.update"), api.recordLegHandover)
+	company.PATCH("/deliveries/:id/legs/:legId/operator", api.requirePermission("shipments.update"), api.updateDeliveryLegOperator)
+	// Partner carriers (phase 3): optional partner link, settlement ledger,
+	// leg exceptions and partner analytics. Each handler checks the gate.
+	company.POST("/deliveries/:id/legs/:legId/link", api.requirePermission("partners.manage"), api.createPartnerLegLink)
+	company.DELETE("/deliveries/:id/legs/:legId/link", api.requirePermission("partners.manage"), api.revokePartnerLegLink)
+	company.GET("/settlements/legs", api.requirePermission("partners.view"), api.listLegSettlements)
+	company.POST("/settlements/legs", api.requirePermission("partners.manage"), api.createLegSettlement)
+	company.PATCH("/settlements/legs/:id", api.requirePermission("partners.manage"), api.updateLegSettlement)
+	company.GET("/deliveries/:id/exceptions", api.requirePermission("partners.view"), api.listDeliveryExceptions)
+	company.POST("/deliveries/:id/exceptions", api.requirePermission("partners.manage"), api.createDeliveryException)
+	company.PATCH("/deliveries/:id/exceptions/:exceptionId", api.requirePermission("partners.manage"), api.resolveDeliveryException)
+	company.GET("/partner-carriers/analytics", api.requirePermission("partners.view"), api.partnerAnalytics)
 	company.PATCH("/members/:id", api.requirePermission("staff.update"), api.updateMember)
 	company.PUT("/members/:id/branches", api.requirePermission("staff.update"), api.setMemberBranches)
 	company.PATCH("/members/:id/role", api.requirePermission("staff.roles.manage"), api.updateMemberRole)

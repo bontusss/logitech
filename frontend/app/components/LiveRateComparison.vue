@@ -558,6 +558,12 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
                       {{ quote.service_name }}
                     </span>
                     <span
+                      v-if="quote.is_multi_leg"
+                      class="rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[9.5px] font-semibold text-indigo-700"
+                    >
+                      Multi-leg
+                    </span>
+                    <span
                       v-if="responseLabel(quote.provider_response_minutes)"
                       class="rounded-full border border-ink-900/10 bg-canvas px-1.5 py-0.5 text-[9.5px] font-semibold text-ink-900/55"
                     >

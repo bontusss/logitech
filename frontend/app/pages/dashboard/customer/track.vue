@@ -161,6 +161,9 @@ function trackBooking(booking: CustomerBooking) {
           </div>
         </div>
 
+        <div class="mt-5 border-t border-ink-900/8 pt-4">
+          <ShipmentTimeline v-if="result.shipment" :shipment="result.shipment" />
+          <template v-else>
         <div class="mt-4 flex items-center justify-between gap-2">
           <h2 class="text-[12.5px] font-semibold">Shipment timeline</h2>
           <span class="text-[10px] text-ink-900/40">{{ result.timeline.length }} update{{ result.timeline.length === 1 ? '' : 's' }}</span>
@@ -183,6 +186,8 @@ function trackBooking(booking: CustomerBooking) {
         <p v-else class="mt-3 rounded-lg bg-canvas px-3 py-5 text-center text-[11.5px] text-ink-900/45">
           No timeline updates yet. Check back once the provider starts the pickup.
         </p>
+          </template>
+        </div>
 
         <div v-if="matchedBooking" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-900/8 bg-canvas/50 px-3.5 py-3">
           <div>

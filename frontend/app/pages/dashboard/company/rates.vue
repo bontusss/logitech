@@ -200,6 +200,305 @@ const routeForm = reactive({
   effectiveFrom: '',
 })
 
+interface PartnerOption {
+  id: string
+  name: string
+  partner_type: string
+  status: 'active' | 'inactive'
+  handover_address: string
+  handover_hours: string
+}
+
+interface RouteLegForm {
+  operator_type: 'self' | 'partner'
+  partner_id: string
+  to_state: string
+  to_geo_zone_id: string
+  to_label: string
+  agreed_cost: string
+  duration_hours: string
+  buffer_hours: string
+  tracking_mode: 'reference_only' | 'provider_reported'
+  pickup_address: string
+  pickup_hours: string
+}
+
+interface RouteLegsMeta {
+  originGeo: string
+  destGeo: string
+  originLabel: string
+  destLabel: string
+  margins: Array<{ speed: string; sell_price_minor: number; total_leg_cost_minor: number; margin_minor: number; negative: boolean }>
+  warnings: string[]
+  total_leg_cost_minor: number
+  delivery_window_hours: number
+}
+
+const partners = ref<PartnerOption[]>([])
+const partnersAvailable = ref(true)
+const legsEnabled = ref(false)
+const hadLegs = ref(false)
+const routeLegs = ref<RouteLegForm[]>([])
+const legsMeta = ref<RouteLegsMeta | null>(null)
+const pendingLegsBody = ref<Record<string, unknown> | null>(null)
+const legZonesByState = ref<Record<string, GeoZone[]>>({})
+const activePartners = computed(() => partners.value.filter((partner) => partner.status === 'active'))
+
+function blankLeg(overrides: Partial<RouteLegForm> = {}): RouteLegForm {
+  return {
+    operator_type: 'partner',
+    partner_id: '',
+    to_state: '',
+    to_geo_zone_id: '',
+    to_label: '',
+    agreed_cost: '',
+    duration_hours: '',
+    buffer_hours: '',
+    tracking_mode: 'provider_reported',
+    pickup_address: '',
+    pickup_hours: '',
+    ...overrides,
+  }
+}
+
+function originZoneForForm() {
+  return zones.value.find((zone) => zone.id === routeForm.from)
+}
+
+function destinationZoneForForm() {
+  return zones.value.find((zone) => zone.id === routeForm.to)
+}
+
+function originGeoId() {
+  return originZoneForForm()?.geo_zone_id ?? ''
+}
+
+function destGeoId() {
+  return destinationZoneForForm()?.geo_zone_id ?? ''
+}
+
+function destLabelForForm() {
+  const zone = destinationZoneForForm()
+  return zone ? `${zone.lga}, ${zone.state}` : 'Route destination'
+}
+
+function legStartLabel(index: number) {
+  if (index === 0) {
+    const origin = originZoneForForm()
+    return origin ? `${origin.lga}, ${origin.state}` : 'Route origin'
+  }
+  return routeLegs.value[index - 1]?.to_label || 'Previous leg end'
+}
+
+function legIsLast(index: number) {
+  return index === routeLegs.value.length - 1
+}
+
+async function fetchPartners() {
+  if (!can('partners.view')) {
+    partnersAvailable.value = false
+    return
+  }
+  try {
+    const response = await api<{ partners: PartnerOption[] }>('/companies/me/partners')
+    partners.value = response.partners ?? []
+    partnersAvailable.value = true
+  } catch (err) {
+    const message = apiErrorMessage(err, '')
+    if (/not enabled|permission/i.test(message)) partnersAvailable.value = false
+  }
+}
+
+async function ensureLegZones(state: string) {
+  if (!state || legZonesByState.value[state]) return
+  try {
+    const list = await geoZonesForState(state)
+    legZonesByState.value = { ...legZonesByState.value, [state]: list.filter((zone) => !zone.parent_id) }
+  } catch {
+    // Leave the list empty; the provider can pick another state.
+  }
+}
+
+function onLegStateSelect(index: number, event: Event) {
+  const leg = routeLegs.value[index]
+  if (!leg) return
+  leg.to_state = (event.target as HTMLSelectElement).value
+  leg.to_geo_zone_id = ''
+  leg.to_label = ''
+  void ensureLegZones(leg.to_state)
+}
+
+function onLegZoneChange(index: number) {
+  const leg = routeLegs.value[index]
+  if (!leg) return
+  const zone = (legZonesByState.value[leg.to_state] ?? []).find((item) => item.id === leg.to_geo_zone_id)
+  leg.to_label = zone ? `${zone.lga}, ${zone.state}` : ''
+}
+
+function syncLastLegDestination() {
+  const dest = destinationZoneForForm()
+  const last = routeLegs.value[routeLegs.value.length - 1]
+  if (last && dest) {
+    last.to_geo_zone_id = dest.geo_zone_id
+    last.to_label = `${dest.lga}, ${dest.state}`
+  }
+}
+
+function resetLegs() {
+  legsEnabled.value = false
+  hadLegs.value = false
+  routeLegs.value = []
+  legsMeta.value = null
+  pendingLegsBody.value = null
+}
+
+function enableLegs() {
+  const dest = destinationZoneForForm()
+  routeLegs.value = [
+    blankLeg({ operator_type: 'self', to_state: dest?.state ?? '', to_geo_zone_id: dest?.geo_zone_id ?? '', to_label: destLabelForForm() }),
+    blankLeg({ operator_type: 'partner', to_state: dest?.state ?? '', to_geo_zone_id: dest?.geo_zone_id ?? '', to_label: destLabelForForm() }),
+  ]
+  if (dest?.state) void ensureLegZones(dest.state)
+  legsEnabled.value = true
+  legsMeta.value = null
+}
+
+function toggleLegs(event: Event) {
+  const checked = (event.target as HTMLInputElement).checked
+  if (checked) enableLegs()
+  else {
+    legsEnabled.value = false
+    pendingLegsBody.value = null
+  }
+}
+
+function addLeg() {
+  const insertAt = Math.max(routeLegs.value.length - 1, 0)
+  const next = blankLeg({ operator_type: 'partner' })
+  routeLegs.value = [...routeLegs.value.slice(0, insertAt), next, ...routeLegs.value.slice(insertAt)]
+  syncLastLegDestination()
+}
+
+function removeLeg(index: number) {
+  if (routeLegs.value.length <= 2) return
+  routeLegs.value = routeLegs.value.filter((_, i) => i !== index)
+  syncLastLegDestination()
+}
+
+const legsTotalCostMinor = computed(() =>
+  routeLegs.value.reduce((sum, leg) => sum + (nairaToMinor(leg.agreed_cost) ?? 0), 0),
+)
+const legsWindowHours = computed(() =>
+  routeLegs.value.reduce((sum, leg) => {
+    const duration = Math.max(Number(leg.duration_hours) || 0, 0)
+    const buffer = Math.max(Number(leg.buffer_hours) || 0, 0)
+    return sum + duration + buffer
+  }, 0),
+)
+const legsBaseMarginMinor = computed(() => basePriceMinor.value - legsTotalCostMinor.value)
+
+async function loadRouteLegs(routeId: string) {
+  resetLegs()
+  if (!routeId || !partnersAvailable.value) return
+  try {
+    const payload = await api<{
+      route: { from_geo_zone_id: string; to_geo_zone_id: string; from_label: string; to_label: string }
+      is_multi_leg: boolean
+      legs: Array<{
+        sequence: number
+        operator_type: 'self' | 'partner'
+        partner_id: string | null
+        to_geo_zone_id: string | null
+        to_label: string
+        agreed_cost_minor: number
+        estimated_duration_hours: number
+        handover_buffer_hours: number
+        tracking_mode: 'reference_only' | 'provider_reported'
+        pickup_address: string
+        pickup_hours: string
+      }>
+      margins: RouteLegsMeta['margins']
+      warnings: string[]
+      total_leg_cost_minor: number
+      delivery_window_hours: number
+    }>(`/companies/me/zone-routes/${routeId}/legs`)
+    legsMeta.value = {
+      originGeo: payload.route.from_geo_zone_id ?? '',
+      destGeo: payload.route.to_geo_zone_id ?? '',
+      originLabel: payload.route.from_label ?? '',
+      destLabel: payload.route.to_label ?? '',
+      margins: payload.margins ?? [],
+      warnings: payload.warnings ?? [],
+      total_leg_cost_minor: payload.total_leg_cost_minor ?? 0,
+      delivery_window_hours: payload.delivery_window_hours ?? 0,
+    }
+    if (payload.is_multi_leg && (payload.legs ?? []).length) {
+      hadLegs.value = true
+      legsEnabled.value = true
+      routeLegs.value = payload.legs.map((leg) => {
+        const state = leg.to_label.includes(', ') ? (leg.to_label.split(', ').pop() ?? '') : ''
+        if (state) void ensureLegZones(state)
+        return blankLeg({
+          operator_type: leg.operator_type,
+          partner_id: leg.partner_id ?? '',
+          to_state: state,
+          to_geo_zone_id: leg.to_geo_zone_id ?? '',
+          to_label: leg.to_label ?? '',
+          agreed_cost: minorToNaira(leg.agreed_cost_minor ?? 0),
+          duration_hours: leg.estimated_duration_hours ? String(leg.estimated_duration_hours) : '',
+          buffer_hours: leg.handover_buffer_hours ? String(leg.handover_buffer_hours) : '',
+          tracking_mode: leg.tracking_mode ?? 'provider_reported',
+          pickup_address: leg.pickup_address ?? '',
+          pickup_hours: leg.pickup_hours ?? '',
+        })
+      })
+    } else if (payload.is_multi_leg) {
+      // Route marked multi-leg but empty: keep the toggle on with two blank legs.
+      legsEnabled.value = true
+      hadLegs.value = true
+      routeLegs.value = [
+        blankLeg({ operator_type: 'self', to_geo_zone_id: destGeoId(), to_label: destLabelForForm() }),
+        blankLeg({ operator_type: 'partner', to_geo_zone_id: destGeoId(), to_label: destLabelForForm() }),
+      ]
+    }
+  } catch {
+    // Feature disabled or no legs: the route stays a normal single-leg route.
+  }
+}
+
+function buildLegsPayload() {
+  if (!legsEnabled.value) return { legs: [] as Record<string, unknown>[] }
+  const legs = routeLegs.value
+  if (legs.length < 2) throw new Error('A multi-leg route needs at least two legs.')
+  const dest = destGeoId()
+  if (!dest) throw new Error('Choose the route origin and destination zones before adding legs.')
+  const payload = legs.map((leg, index) => {
+    const last = index === legs.length - 1
+    const toGeo = last ? dest : leg.to_geo_zone_id
+    if (!toGeo) throw new Error(`Choose the destination city for leg ${index + 1}.`)
+    if (leg.operator_type === 'partner' && !leg.partner_id) throw new Error(`Choose a partner for leg ${index + 1}.`)
+    if (last && leg.operator_type === 'self' && !leg.pickup_address.trim()) {
+      throw new Error('The final leg is run by your own fleet. Add a pickup address for customer collection.')
+    }
+    const cost = nonNegativeMoney(leg.agreed_cost || '0', `Leg ${index + 1} cost`)
+    const duration = nonNegativeNumber(leg.duration_hours || '0', `Leg ${index + 1} duration`, 0)
+    const buffer = nonNegativeNumber(leg.buffer_hours || '0', `Leg ${index + 1} handover buffer`, 0)
+    if (duration > 720 || buffer > 720) throw new Error(`Leg ${index + 1} time is too long.`)
+    return {
+      operator_type: leg.operator_type,
+      partner_id: leg.operator_type === 'partner' ? leg.partner_id : null,
+      to_geo_zone_id: toGeo,
+      agreed_cost_minor: cost,
+      estimated_duration_hours: duration,
+      handover_buffer_hours: buffer,
+      tracking_mode: leg.tracking_mode,
+      pickup_address: last ? leg.pickup_address.trim() : '',
+      pickup_hours: last ? leg.pickup_hours.trim() : '',
+    }
+  })
+  return { legs: payload }
+}
+
 const canCreate = computed(() => can('rates.create'))
 const canUpdate = computed(() => can('rates.update'))
 const activeRoutes = computed(() => routes.value.filter((route) => route.status === 'active').length)
@@ -913,6 +1212,7 @@ async function load() {
     routes.value = routesResponse.routes ?? []
     branches.value = branchesResponse.branches ?? []
     if (zoneForm.state) await loadLgas(zoneForm.state)
+    await fetchPartners()
     if (!routeForm.from) routeForm.from = zones.value[0]?.id ?? ''
     if (!routeForm.to) routeForm.to = zones.value[1]?.id ?? zones.value[0]?.id ?? ''
   } catch (cause) {
@@ -1039,6 +1339,7 @@ function resetRouteForm() {
     returnFee: '',
     effectiveFrom: '',
   })
+  resetLegs()
 }
 
 function applyRouteToForm(route: ZoneRoute, mode: 'edit' | 'duplicate' | 'reverse') {
@@ -1120,6 +1421,7 @@ function applyRouteToForm(route: ZoneRoute, mode: 'edit' | 'duplicate' | 'revers
 
 function editRoute(route: ZoneRoute) {
   applyRouteToForm(route, 'edit')
+  void loadRouteLegs(route.id)
 }
 
 function startNewRoute(fromId = zones.value[0]?.id ?? '', toId = zones.value[0]?.id ?? '') {
@@ -1132,11 +1434,13 @@ function startNewRoute(fromId = zones.value[0]?.id ?? '', toId = zones.value[0]?
 
 function duplicateRoute(route: ZoneRoute) {
   applyRouteToForm(route, 'duplicate')
+  resetLegs()
   notice.value = 'Route copied. Change the zones or price, then review and save.'
 }
 
 function reverseRoute(route: ZoneRoute) {
   applyRouteToForm(route, 'reverse')
+  resetLegs()
   notice.value = 'Reverse route prepared. Review the price and save.'
 }
 
@@ -1337,6 +1641,7 @@ function saveRoute() {
   notice.value = ''
   try {
     const { body, summary } = buildRoutePayload()
+    pendingLegsBody.value = buildLegsPayload()
     pendingRouteBody.value = body
     pendingRouteSummary.value = summary
     summaryOpen.value = true
@@ -1349,19 +1654,46 @@ async function confirmSaveRoute() {
   if (!pendingRouteBody.value) return
   savingRoute.value = true
   error.value = ''
+  const wasEditing = Boolean(routeForm.id)
   try {
+    let savedId = routeForm.id
     if (routeForm.id) {
       await api(`/companies/me/zone-routes/${routeForm.id}`, { method: 'PUT', body: pendingRouteBody.value })
-      notice.value = 'Route updated.'
     } else {
-      await api('/companies/me/zone-routes', { method: 'POST', body: pendingRouteBody.value })
-      notice.value = 'Route added.'
+      const created = await api<{ route: { id: string } }>('/companies/me/zone-routes', { method: 'POST', body: pendingRouteBody.value })
+      savedId = created.route?.id ?? ''
     }
+    // Legs are saved after the route exists. Turning the toggle off on a route
+    // that had legs clears them and returns it to a normal single-leg route.
+    const shouldSaveLegs = (legsEnabled.value || hadLegs.value) && savedId && partnersAvailable.value
+    if (shouldSaveLegs) {
+      try {
+        await api(`/companies/me/zone-routes/${savedId}/legs`, {
+          method: 'PUT',
+          body: pendingLegsBody.value ?? { legs: [] },
+        })
+      } catch (legCause) {
+        summaryOpen.value = false
+        pendingRouteBody.value = null
+        pendingLegsBody.value = null
+        if (!wasEditing) routeForm.id = savedId
+        const response = await api<{ routes: ZoneRoute[] }>('/companies/me/zone-routes')
+        routes.value = response.routes ?? []
+        await loadRouteLegs(savedId)
+        const savedRouteID = savedId
+        routeForm.id = savedRouteID
+        error.value = `The route was saved, but the legs were not: ${apiErrorMessage(legCause, 'check the legs and save again.')}`
+        return
+      }
+    }
+    if (legsEnabled.value && savedId) await loadRouteLegs(savedId)
+    notice.value = wasEditing ? 'Route updated.' : 'Route added.'
     summaryOpen.value = false
     pendingRouteBody.value = null
+    pendingLegsBody.value = null
     const response = await api<{ routes: ZoneRoute[] }>('/companies/me/zone-routes')
     routes.value = response.routes ?? []
-    if (routeForm.id) resetRouteForm()
+    if (wasEditing) resetRouteForm()
   } catch (cause) {
     summaryOpen.value = false
     error.value = apiErrorMessage(cause, 'Could not save that route.')
@@ -1965,6 +2297,132 @@ onMounted(load)
             </div>
           </div>
         </details>
+
+        <div class="mt-3 rounded-xl border border-ink-900/10 bg-canvas/40 p-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="text-[12px] font-semibold">Multi-leg route</p>
+              <p class="text-[11px] leading-relaxed text-ink-900/55">Hand parts of this route to partner carriers. Partner costs never change the customer price. After booking, the shipment keeps its own copy of these legs.</p>
+            </div>
+            <label v-if="partnersAvailable" class="inline-flex shrink-0 items-center gap-2 text-[11.5px] font-semibold">
+              <input type="checkbox" :checked="legsEnabled" class="size-4 accent-accent-500" @change="toggleLegs" />
+              Multi-leg
+            </label>
+            <span v-else class="shrink-0 text-[10.5px] text-ink-900/45">Partner carriers are not enabled.</span>
+          </div>
+
+          <template v-if="legsEnabled && partnersAvailable">
+            <p v-if="!routeForm.from || !routeForm.to" class="mt-2 rounded-lg border border-accent-200 bg-accent-50 px-2.5 py-2 text-[11px] text-accent-800">Choose the from and to zones first. Legs start at the origin and end at the destination.</p>
+            <div v-else class="mt-3 space-y-2.5">
+              <div v-for="(leg, index) in routeLegs" :key="index" class="rounded-lg border border-ink-900/10 bg-white p-3">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-[11.5px] font-semibold">
+                    Leg {{ index + 1 }}
+                    <span class="font-normal text-ink-900/50">· {{ legStartLabel(index) }} → {{ legIsLast(index) ? destLabelForForm() : (leg.to_label || 'Choose city') }}</span>
+                  </p>
+                  <button v-if="routeLegs.length > 2" type="button" class="flex size-8 shrink-0 items-center justify-center rounded-md text-ink-900/45 hover:bg-canvas" aria-label="Remove leg" @click="removeLeg(index)">
+                    <X :size="14" />
+                  </button>
+                </div>
+                <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                  <label>
+                    <span :class="labelClass">Starts at</span>
+                    <input :value="legStartLabel(index)" :class="fieldClass" type="text" disabled />
+                  </label>
+                  <label v-if="!legIsLast(index)">
+                    <span :class="labelClass">Destination state</span>
+                    <select :value="leg.to_state" :class="fieldClass" @change="onLegStateSelect(index, $event)">
+                      <option value="" disabled>State</option>
+                      <option v-for="state in states" :key="state" :value="state">{{ state }}</option>
+                    </select>
+                  </label>
+                  <label v-if="!legIsLast(index)">
+                    <span :class="labelClass">Destination city (LGA)</span>
+                    <select v-model="leg.to_geo_zone_id" :class="fieldClass" @change="onLegZoneChange(index)">
+                      <option value="" disabled>LGA</option>
+                      <option v-for="zone in (legZonesByState[leg.to_state] || [])" :key="zone.id" :value="zone.id">{{ zone.lga }}</option>
+                    </select>
+                  </label>
+                  <label v-else>
+                    <span :class="labelClass">Ends at</span>
+                    <input :value="destLabelForForm()" :class="fieldClass" type="text" disabled />
+                  </label>
+                  <label>
+                    <span :class="labelClass">Operator</span>
+                    <select v-model="leg.operator_type" :class="fieldClass" @change="leg.operator_type === 'self' ? (leg.partner_id = '') : null">
+                      <option value="self">Own fleet</option>
+                      <option value="partner">Partner carrier</option>
+                    </select>
+                  </label>
+                  <label v-if="leg.operator_type === 'partner'">
+                    <span :class="labelClass">Partner</span>
+                    <select v-model="leg.partner_id" :class="fieldClass">
+                      <option value="" disabled>Choose partner</option>
+                      <option v-for="partner in activePartners" :key="partner.id" :value="partner.id">{{ partner.name }}</option>
+                    </select>
+                    <span v-if="!activePartners.length" class="mt-1 block text-[10.5px] text-accent-700">No active partners yet. Add one on the Partners page first.</span>
+                  </label>
+                  <label>
+                    <span :class="labelClass">Agreed leg cost (₦)</span>
+                    <input v-model="leg.agreed_cost" :class="fieldClass" type="number" min="0" step="0.01" placeholder="0" inputmode="decimal" />
+                  </label>
+                  <label>
+                    <span :class="labelClass">Estimated duration (hours)</span>
+                    <input v-model="leg.duration_hours" :class="fieldClass" type="number" min="0" max="720" step="0.25" placeholder="e.g. 10" inputmode="decimal" />
+                  </label>
+                  <label>
+                    <span :class="labelClass">Handover buffer (hours)</span>
+                    <input v-model="leg.buffer_hours" :class="fieldClass" type="number" min="0" max="720" step="0.25" placeholder="e.g. 2" inputmode="decimal" />
+                  </label>
+                  <label>
+                    <span :class="labelClass">Tracking mode</span>
+                    <select v-model="leg.tracking_mode" :class="fieldClass">
+                      <option value="provider_reported">Provider reported (you enter updates)</option>
+                      <option value="reference_only">Reference only (partner waybill + link)</option>
+                    </select>
+                  </label>
+                  <template v-if="legIsLast(index)">
+                    <label>
+                      <span :class="labelClass">Pickup address (optional)</span>
+                      <input v-model="leg.pickup_address" :class="fieldClass" type="text" maxlength="300" placeholder="Leave blank to use the partner's handover address" />
+                    </label>
+                    <label>
+                      <span :class="labelClass">Pickup hours (optional)</span>
+                      <input v-model="leg.pickup_hours" :class="fieldClass" type="text" maxlength="120" placeholder="e.g. Mon–Sat, 8:00–18:00" />
+                    </label>
+                    <p class="text-[10.5px] leading-relaxed text-ink-900/50 sm:col-span-2">
+                      <template v-if="leg.operator_type === 'partner'">Collection point for this partner: its handover address, or the manual address above. A manual address is required for your own fleet on the final leg.</template>
+                      <template v-else>Your own fleet runs the final leg, so a pickup address is required.</template>
+                    </p>
+                  </template>
+                </div>
+              </div>
+
+              <button type="button" class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-ink-900/12 bg-white px-3 py-2 text-[11px] font-semibold text-ink-900/70 hover:border-ink-900/25 hover:text-ink-900" @click="addLeg">
+                <Plus :size="13" /> Add leg before the final leg
+              </button>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-900/10 bg-white px-3 py-2.5 text-[11.5px]">
+                <span>Total leg cost: <b>{{ formatMinor(legsTotalCostMinor) }}</b> · Delivery window: <b>{{ hoursLabel(legsWindowHours) }}</b></span>
+                <span :class="legsBaseMarginMinor < 0 ? 'font-semibold text-red-600' : 'text-ink-900/60'">Base price margin: {{ formatMinor(legsBaseMarginMinor) }}</span>
+              </div>
+              <p v-if="legsBaseMarginMinor < 0" class="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-red-700">
+                <CircleAlert :size="13" class="mt-0.5 shrink-0" />
+                Warning: negative margin. The base price is lower than the total leg cost. You can still save the route.
+              </p>
+              <p v-if="(legsMeta?.warnings || []).includes('negative_margin')" class="flex items-start gap-1.5 rounded-lg border border-accent-200 bg-accent-50 px-2.5 py-2 text-[11px] text-accent-800">
+                <CircleAlert :size="13" class="mt-0.5 shrink-0" />
+                Saved route warning: one or more service options sell for less than the total leg cost.
+              </p>
+              <div v-if="legsMeta?.margins?.length" class="overflow-hidden rounded-lg border border-ink-900/10 bg-white">
+                <div v-for="margin in legsMeta.margins" :key="margin.speed" class="flex items-center justify-between gap-2 border-b border-ink-900/8 px-3 py-1.5 text-[11px] last:border-b-0">
+                  <span class="capitalize">{{ margin.speed.replace('_', ' ') }}</span>
+                  <span :class="margin.negative ? 'font-semibold text-red-600' : 'font-medium'">Sell {{ formatMinor(margin.sell_price_minor) }} · Margin {{ formatMinor(margin.margin_minor) }}</span>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
 
         <div class="mt-3 flex flex-wrap items-end gap-2.5">
           <label class="min-w-[140px] flex-1">

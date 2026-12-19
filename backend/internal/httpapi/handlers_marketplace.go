@@ -822,6 +822,14 @@ func (a *API) runMarketplaceSearch(ctx context.Context, req service.MarketplaceR
 			}
 			continue
 		}
+		if routeID, parseErr := uuid.Parse(provider.RouteID); parseErr == nil {
+			if companyID, idErr := uuid.Parse(provider.CompanyID); idErr == nil {
+				if multi, legs := a.quoteLegSummary(ctx, companyID, routeID); multi {
+					quote.IsMultiLeg = true
+					quote.Legs = legs
+				}
+			}
+		}
 		quoteIndex[provider.CompanyID] = len(quotes)
 		quotes = append(quotes, quote)
 	}
@@ -1006,6 +1014,8 @@ func (a *API) persistMarketplaceQuote(ctx context.Context, searchID uuid.UUID, q
 		"estimated_pickup_hours":   quote.EstimatedPickupHours,
 		"estimated_delivery_hours": quote.EstimatedDeliveryHours,
 		"price_is_estimate":        quote.PriceConfirmationType == "estimated",
+		"is_multi_leg":             quote.IsMultiLeg,
+		"legs":                     quote.Legs,
 		"captured_at":              time.Now().UTC(),
 	})
 	if err != nil {
@@ -1156,6 +1166,14 @@ func quoteFromDB(row db.MarketplaceQuote) service.MarketplaceQuote {
 		quote.Conditions = *row.Conditions
 	}
 	_ = json.Unmarshal(row.PriceBreakdown, &quote.Breakdown)
+	var rateSnapshot struct {
+		IsMultiLeg bool                      `json:"is_multi_leg"`
+		Legs       []service.CustomerLegSummary `json:"legs"`
+	}
+	if json.Unmarshal(row.RateSnapshot, &rateSnapshot) == nil {
+		quote.IsMultiLeg = rateSnapshot.IsMultiLeg
+		quote.Legs = rateSnapshot.Legs
+	}
 	if quote.PriceConfirmationType == "estimated" {
 		quote.PriceConfirmationNote = "Estimated price. Final price will be confirmed by the logistics provider after package inspection."
 	}

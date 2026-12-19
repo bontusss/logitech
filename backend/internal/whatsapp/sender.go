@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 )
 
@@ -88,6 +89,9 @@ func (s *Sender) SendBookingConfirmation(ctx context.Context, phone string, mess
 
 func (s *Sender) SendDeliveryStatus(ctx context.Context, phone string, message DeliveryUpdate) error {
 	label, body := DeliveryStatusCopy(message.Status)
+	if strings.TrimSpace(message.Note) != "" {
+		body = body + " " + strings.TrimSpace(message.Note)
+	}
 	return s.send(ctx, Message{
 		To:       phone,
 		Template: TemplateDeliveryStatus,

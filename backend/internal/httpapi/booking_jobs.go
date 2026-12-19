@@ -39,6 +39,7 @@ func (a *API) runBookingJobs(ctx context.Context) {
 	a.reconcilePendingPayments(ctx)
 	a.reconcilePendingPayouts(ctx)
 	a.runScheduledPayouts(ctx)
+	a.flagStalePartnerLegs(ctx)
 }
 
 func (a *API) expireStaleBookings(ctx context.Context) {

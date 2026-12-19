@@ -134,6 +134,7 @@ type Company struct {
 	PhotoUrls                []string    `json:"photo_urls"`
 	FoundingPartner          bool        `json:"founding_partner"`
 	FoundingPartnerUntil     *time.Time  `json:"founding_partner_until"`
+	PartnerCarriersEnabled   bool        `json:"partner_carriers_enabled"`
 }
 
 type CompanyBookingRoute struct {
@@ -202,6 +203,24 @@ type CompanyMember struct {
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at"`
+}
+
+type CompanyPartner struct {
+	ID                 uuid.UUID  `json:"id"`
+	CompanyID          uuid.UUID  `json:"company_id"`
+	Name               string     `json:"name"`
+	PartnerType        string     `json:"partner_type"`
+	ContactPerson      string     `json:"contact_person"`
+	ContactPhone       string     `json:"contact_phone"`
+	CitiesServed       []string   `json:"cities_served"`
+	HandoverAddress    string     `json:"handover_address"`
+	HandoverHours      string     `json:"handover_hours"`
+	Notes              string     `json:"notes"`
+	VerificationStatus string     `json:"verification_status"`
+	Status             string     `json:"status"`
+	CreatedBy          *uuid.UUID `json:"created_by"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
 }
 
 type CompanyReview struct {
@@ -373,6 +392,10 @@ type Delivery struct {
 	PriceBreakdown           []byte         `json:"price_breakdown"`
 	PriceVersionUsed         string         `json:"price_version_used"`
 	FailedDeliveryFeeMinor   int64          `json:"failed_delivery_fee_minor"`
+	IsMultiLeg               bool           `json:"is_multi_leg"`
+	FinalDeliveryMode        *string        `json:"final_delivery_mode"`
+	PickupPointSnapshot      []byte         `json:"pickup_point_snapshot"`
+	CurrentLegID             *uuid.UUID     `json:"current_leg_id"`
 }
 
 type DeliveryIssue struct {
@@ -385,14 +408,47 @@ type DeliveryIssue struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
+type DeliveryLeg struct {
+	ID                      uuid.UUID      `json:"id"`
+	DeliveryID              uuid.UUID      `json:"delivery_id"`
+	CompanyID               uuid.UUID      `json:"company_id"`
+	Sequence                int32          `json:"sequence"`
+	OperatorType            string         `json:"operator_type"`
+	PartnerID               *uuid.UUID     `json:"partner_id"`
+	OperatorName            string         `json:"operator_name"`
+	FromLabel               string         `json:"from_label"`
+	ToLabel                 string         `json:"to_label"`
+	AgreedCostMinor         int64          `json:"agreed_cost_minor"`
+	EstimatedDurationHours  pgtype.Numeric `json:"estimated_duration_hours"`
+	HandoverBufferHours     pgtype.Numeric `json:"handover_buffer_hours"`
+	TrackingMode            string         `json:"tracking_mode"`
+	PickupAddress           string         `json:"pickup_address"`
+	PickupHours             string         `json:"pickup_hours"`
+	Status                  string         `json:"status"`
+	IsCurrent               bool           `json:"is_current"`
+	StartedAt               *time.Time     `json:"started_at"`
+	ExpectedBy              *time.Time     `json:"expected_by"`
+	CompletedAt             *time.Time     `json:"completed_at"`
+	ReportingStaleFlaggedAt *time.Time     `json:"reporting_stale_flagged_at"`
+	ReportingEscalatedAt    *time.Time     `json:"reporting_escalated_at"`
+	CreatedAt               time.Time      `json:"created_at"`
+	UpdatedAt               time.Time      `json:"updated_at"`
+}
+
 type DeliveryTimelineEvent struct {
-	ID         uuid.UUID  `json:"id"`
-	DeliveryID uuid.UUID  `json:"delivery_id"`
-	CompanyID  uuid.UUID  `json:"company_id"`
-	Status     string     `json:"status"`
-	Note       *string    `json:"note"`
-	CreatedBy  *uuid.UUID `json:"created_by"`
-	CreatedAt  time.Time  `json:"created_at"`
+	ID               uuid.UUID  `json:"id"`
+	DeliveryID       uuid.UUID  `json:"delivery_id"`
+	CompanyID        uuid.UUID  `json:"company_id"`
+	Status           string     `json:"status"`
+	Note             *string    `json:"note"`
+	CreatedBy        *uuid.UUID `json:"created_by"`
+	CreatedAt        time.Time  `json:"created_at"`
+	LegID            *uuid.UUID `json:"leg_id"`
+	Source           string     `json:"source"`
+	CustodianName    *string    `json:"custodian_name"`
+	ProofFileID      *uuid.UUID `json:"proof_file_id"`
+	WaybillReference *string    `json:"waybill_reference"`
+	TrackingUrl      *string    `json:"tracking_url"`
 }
 
 type DriverLocation struct {
@@ -497,6 +553,58 @@ type LastMileServiceArea struct {
 	UpdatedAt            time.Time      `json:"updated_at"`
 }
 
+type LegException struct {
+	ID            uuid.UUID   `json:"id"`
+	CompanyID     uuid.UUID   `json:"company_id"`
+	DeliveryID    uuid.UUID   `json:"delivery_id"`
+	LegID         uuid.UUID   `json:"leg_id"`
+	CustodianName string      `json:"custodian_name"`
+	ExceptionType string      `json:"exception_type"`
+	Note          string      `json:"note"`
+	PhotoFileIds  []uuid.UUID `json:"photo_file_ids"`
+	Status        string      `json:"status"`
+	FeeMinor      int32       `json:"fee_minor"`
+	ReportedBy    *uuid.UUID  `json:"reported_by"`
+	ResolvedBy    *uuid.UUID  `json:"resolved_by"`
+	ResolvedAt    *time.Time  `json:"resolved_at"`
+	CreatedAt     time.Time   `json:"created_at"`
+	UpdatedAt     time.Time   `json:"updated_at"`
+}
+
+type LegHandover struct {
+	ID                 uuid.UUID  `json:"id"`
+	DeliveryID         uuid.UUID  `json:"delivery_id"`
+	CompanyID          uuid.UUID  `json:"company_id"`
+	FromLegID          uuid.UUID  `json:"from_leg_id"`
+	ToLegID            uuid.UUID  `json:"to_leg_id"`
+	FromOperatorName   string     `json:"from_operator_name"`
+	ToOperatorName     string     `json:"to_operator_name"`
+	HandedOverAt       time.Time  `json:"handed_over_at"`
+	Location           string     `json:"location"`
+	WaybillReference   string     `json:"waybill_reference"`
+	PartnerTrackingUrl string     `json:"partner_tracking_url"`
+	ProofFileID        *uuid.UUID `json:"proof_file_id"`
+	RecordedBy         *uuid.UUID `json:"recorded_by"`
+	CreatedAt          time.Time  `json:"created_at"`
+}
+
+type LegSettlement struct {
+	ID           uuid.UUID  `json:"id"`
+	CompanyID    uuid.UUID  `json:"company_id"`
+	DeliveryID   uuid.UUID  `json:"delivery_id"`
+	LegID        uuid.UUID  `json:"leg_id"`
+	PartnerID    *uuid.UUID `json:"partner_id"`
+	AmountMinor  int32      `json:"amount_minor"`
+	Status       string     `json:"status"`
+	IsAdjustment bool       `json:"is_adjustment"`
+	Note         string     `json:"note"`
+	MarkedBy     *uuid.UUID `json:"marked_by"`
+	MarkedAt     *time.Time `json:"marked_at"`
+	PaidAt       *time.Time `json:"paid_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+}
+
 type LoginOtpChallenge struct {
 	ID         uuid.UUID  `json:"id"`
 	UserID     uuid.UUID  `json:"user_id"`
@@ -581,6 +689,22 @@ type MemberRole struct {
 	RoleID   uuid.UUID `json:"role_id"`
 }
 
+type PartnerLegLink struct {
+	ID          uuid.UUID  `json:"id"`
+	CompanyID   uuid.UUID  `json:"company_id"`
+	DeliveryID  uuid.UUID  `json:"delivery_id"`
+	LegID       uuid.UUID  `json:"leg_id"`
+	TokenHash   string     `json:"token_hash"`
+	ExpiresAt   time.Time  `json:"expires_at"`
+	RevokedAt   *time.Time `json:"revoked_at"`
+	UsedAt      *time.Time `json:"used_at"`
+	ReceivedAt  *time.Time `json:"received_at"`
+	DeliveredAt *time.Time `json:"delivered_at"`
+	CanReport   []string   `json:"can_report"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
 type PasswordReset struct {
 	ID         uuid.UUID  `json:"id"`
 	UserID     uuid.UUID  `json:"user_id"`
@@ -633,6 +757,8 @@ type PlatformSetting struct {
 	FoundingPartnerMonths        int32      `json:"founding_partner_months"`
 	UpdatedAt                    time.Time  `json:"updated_at"`
 	UpdatedBy                    *uuid.UUID `json:"updated_by"`
+	PartnerCarriersEnabled       bool       `json:"partner_carriers_enabled"`
+	PartnerStaleGraceHours       int32      `json:"partner_stale_grace_hours"`
 }
 
 type PricingZoneRate struct {
@@ -771,6 +897,27 @@ type RolePermission struct {
 	PermissionID uuid.UUID `json:"permission_id"`
 }
 
+type RouteLeg struct {
+	ID                     uuid.UUID      `json:"id"`
+	CompanyID              uuid.UUID      `json:"company_id"`
+	RouteID                uuid.UUID      `json:"route_id"`
+	Sequence               int32          `json:"sequence"`
+	OperatorType           string         `json:"operator_type"`
+	PartnerID              *uuid.UUID     `json:"partner_id"`
+	FromGeoZoneID          *uuid.UUID     `json:"from_geo_zone_id"`
+	FromLabel              string         `json:"from_label"`
+	ToGeoZoneID            *uuid.UUID     `json:"to_geo_zone_id"`
+	ToLabel                string         `json:"to_label"`
+	AgreedCostMinor        int64          `json:"agreed_cost_minor"`
+	EstimatedDurationHours pgtype.Numeric `json:"estimated_duration_hours"`
+	HandoverBufferHours    pgtype.Numeric `json:"handover_buffer_hours"`
+	TrackingMode           string         `json:"tracking_mode"`
+	PickupAddress          string         `json:"pickup_address"`
+	PickupHours            string         `json:"pickup_hours"`
+	CreatedAt              time.Time      `json:"created_at"`
+	UpdatedAt              time.Time      `json:"updated_at"`
+}
+
 type RouteServiceOption struct {
 	ID             uuid.UUID      `json:"id"`
 	CompanyID      uuid.UUID      `json:"company_id"`
@@ -800,6 +947,14 @@ type ServiceZone struct {
 	ParentZoneID   *uuid.UUID `json:"parent_zone_id"`
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+type ShipmentNotificationLog struct {
+	ID         uuid.UUID `json:"id"`
+	DeliveryID uuid.UUID `json:"delivery_id"`
+	CompanyID  uuid.UUID `json:"company_id"`
+	Milestone  string    `json:"milestone"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 type State struct {

@@ -45,6 +45,9 @@ func (a *API) publicConfig(c *gin.Context) {
 			"style":    a.cfg.GeoapifyMapStyle,
 		},
 		"uploads": uploads,
+		"turnstile": gin.H{
+			"enabled": a.authTurnstileEnabled(c.Request.Context()),
+		},
 	})
 }
 
@@ -419,9 +422,10 @@ func (a *API) publicBookingZoneRoutes(c *gin.Context) {
 			"status": option.Status,
 		})
 	}
+	partnerCarriersEnabled, _ := a.svc.Q.PartnerCarriersEnabledForCompany(c.Request.Context(), page.CompanyID)
 	items := make([]gin.H, 0, len(routes))
 	for _, route := range routes {
-		items = append(items, gin.H{
+		item := gin.H{
 			"id": route.ID, "price_minor": route.PriceMinor, "service_options": byRoute[route.ID],
 			"included_weight_kg":          numericToFloat64(route.IncludedWeightKg),
 			"additional_weight_fee_minor": route.AdditionalWeightFeeMinor,
@@ -434,7 +438,24 @@ func (a *API) publicBookingZoneRoutes(c *gin.Context) {
 			"dropoff_branch_id":           route.DropoffBranchID,
 			"dropoff_branch_name":         route.DropoffBranchName,
 			"dropoff_branch_address":      route.DropoffBranchAddress,
-		})
+		}
+		if partnerCarriersEnabled {
+			if multi, legs, point, infoErr := a.routeMultiLegInfo(c.Request.Context(), page.CompanyID, route.ID); infoErr == nil && multi {
+				item["is_multi_leg"] = true
+				item["legs"] = legs
+				item["doorstep_available"] = true
+				if point != nil {
+					// Hide the carrier name before booking. The customer sees
+					// only the provider and the collection address.
+					item["collection_point"] = gin.H{
+						"name": "Pickup point", "address": point.Address, "hours": point.Hours,
+					}
+				} else {
+					item["collection_point"] = nil
+				}
+			}
+		}
+		items = append(items, item)
 	}
 	c.JSON(http.StatusOK, gin.H{"routes": items})
 }
@@ -486,6 +507,7 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		DestinationGeoZoneID   string   `json:"destination_geo_zone_id" binding:"omitempty,uuid"`
 		DeliverySpeed          string   `json:"delivery_speed" binding:"omitempty,oneof=instant standard express same_day"`
 		ServiceMode            string   `json:"service_mode" binding:"omitempty,oneof=pickup dropoff"`
+		FinalDeliveryMode      string   `json:"final_delivery_mode" binding:"omitempty,oneof=doorstep pickup_point"`
 		SizeTier               string   `json:"size_tier" binding:"omitempty,max=40"`
 		CodEnabled             bool     `json:"cod_enabled"`
 		CodAmountMinor         int64    `json:"cod_amount_minor" binding:"omitempty,min=0"`
@@ -507,6 +529,8 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	}
 
 	var routeID *uuid.UUID
+	// Multi-leg routes snapshot their legs onto the new booking.
+	var selectedZoneRouteID *uuid.UUID
 	// The geo zone ids are kept so the provider can save this exact lane as a
 	// confirmed-price route after quoting it.
 	originGeoZoneID := optionalUUID(req.OriginGeoZoneID)
@@ -541,6 +565,7 @@ func (a *API) createPublicBooking(c *gin.Context) {
 			fail(c, http.StatusBadRequest, "invalid_route", "Choose a zone route offered by this provider.")
 			return
 		}
+		selectedZoneRouteID = &parsedID
 		selectedRoute, routeErr := a.svc.Q.GetPublicBookingZoneRoute(c.Request.Context(), db.GetPublicBookingZoneRouteParams{
 			CompanyID: page.CompanyID,
 			ID:        parsedID,
@@ -834,6 +859,39 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		return
 	}
 
+	// Multi-leg routes let the customer choose doorstep delivery or collection
+	// at the final leg's pickup point. Single-leg routes keep the old flow.
+	finalDeliveryMode := ""
+	var pickupPointSnapshotJSON []byte
+	if selectedZoneRouteID != nil {
+		multi, _, point, infoErr := a.routeMultiLegInfo(c.Request.Context(), page.CompanyID, *selectedZoneRouteID)
+		if infoErr != nil {
+			a.handleServiceError(c, infoErr)
+			return
+		}
+		if multi {
+			mode := strings.TrimSpace(req.FinalDeliveryMode)
+			if mode == "" {
+				mode = "doorstep"
+			}
+			if mode == "pickup_point" {
+				if point == nil {
+					fail(c, http.StatusUnprocessableEntity, "collection_point_unavailable", "This route has no collection point. Choose doorstep delivery.")
+					return
+				}
+				raw, _ := json.Marshal(point)
+				pickupPointSnapshotJSON = raw
+				req.DropoffAddress = point.Address
+				req.DropoffLatitude, req.DropoffLongitude = nil, nil
+			}
+			finalDeliveryMode = mode
+		}
+	}
+	if strings.TrimSpace(req.FinalDeliveryMode) == "pickup_point" && finalDeliveryMode != "pickup_point" {
+		fail(c, http.StatusUnprocessableEntity, "collection_point_unavailable", "Collection is only available on routes with a pickup point.")
+		return
+	}
+
 	photoURL := strings.TrimSpace(req.PackagePhotoURL)
 	if req.PackagePhotoFileID != "" {
 		fileID, parseErr := uuid.Parse(req.PackagePhotoFileID)
@@ -946,6 +1004,13 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		a.handleServiceError(c, err)
 		return
 	}
+	// Freeze the route legs (or one self leg for a normal route) on the
+	// booking. Later route or partner edits never change this shipment.
+	if snapErr := pgx.BeginFunc(c.Request.Context(), a.svc.DB, func(tx pgx.Tx) error {
+		return a.snapshotDeliveryLegs(c.Request.Context(), tx, page.CompanyID, delivery.ID, selectedZoneRouteID, page.PublicName, delivery.Status, finalDeliveryMode, pickupPointSnapshotJSON)
+	}); snapErr != nil {
+		a.log.Warn("could not snapshot delivery legs", "error", snapErr, "delivery_id", delivery.ID)
+	}
 	a.svc.Audit(c.Request.Context(), service.AuditEntry{
 		CompanyID:  &page.CompanyID,
 		Action:     "company.booking_requested",
@@ -971,6 +1036,16 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		"service_mode":           serviceMode,
 		"pickup_instructions":    pickupInstructions,
 		"dropoff_branch_address": dropoffBranchAddress,
+	}
+	if finalDeliveryMode != "" {
+		booking["is_multi_leg"] = true
+		booking["final_delivery_mode"] = finalDeliveryMode
+	}
+	if len(pickupPointSnapshotJSON) > 0 {
+		var point any
+		if json.Unmarshal(pickupPointSnapshotJSON, &point) == nil {
+			booking["pickup_point"] = point
+		}
 	}
 	if priceBreakdown.Total > 0 || priceVersionUsed != "" {
 		booking["price_breakdown"] = priceBreakdown

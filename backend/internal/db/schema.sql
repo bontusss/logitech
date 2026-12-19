@@ -1341,3 +1341,254 @@ ALTER TABLE deliveries
   ADD COLUMN IF NOT EXISTS price_version_used text NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS failed_delivery_fee_minor bigint NOT NULL DEFAULT 0
     CHECK (failed_delivery_fee_minor >= 0);
+
+-- Partner carriers phase 1 foundation (migration 000056).
+CREATE TABLE company_partners (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id          uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  name                text NOT NULL,
+  partner_type        text NOT NULL
+                      CHECK (partner_type IN ('interstate_carrier', 'destination_courier', 'motor_park', 'own_fleet')),
+  contact_person      text NOT NULL DEFAULT '',
+  contact_phone       text NOT NULL DEFAULT '',
+  cities_served       text[] NOT NULL DEFAULT '{}',
+  handover_address    text NOT NULL DEFAULT '',
+  handover_hours      text NOT NULL DEFAULT '',
+  notes               text NOT NULL DEFAULT '',
+  verification_status text NOT NULL DEFAULT 'unverified'
+                      CHECK (verification_status IN ('unverified', 'verified')),
+  status              text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  created_by          uuid REFERENCES users (id) ON DELETE SET NULL,
+  created_at          timestamptz NOT NULL DEFAULT now(),
+  updated_at          timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX company_partners_company_idx
+  ON company_partners (company_id, status, name);
+
+CREATE TRIGGER company_partners_set_updated_at
+BEFORE UPDATE ON company_partners
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE route_legs (
+  id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id               uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  route_id                 uuid NOT NULL REFERENCES pricing_zone_rates (id) ON DELETE CASCADE,
+  sequence                 integer NOT NULL CHECK (sequence >= 1),
+  operator_type            text NOT NULL CHECK (operator_type IN ('self', 'partner')),
+  partner_id               uuid REFERENCES company_partners (id) ON DELETE RESTRICT,
+  from_geo_zone_id         uuid REFERENCES geo_zones (id) ON DELETE SET NULL,
+  from_label               text NOT NULL DEFAULT '',
+  to_geo_zone_id           uuid REFERENCES geo_zones (id) ON DELETE SET NULL,
+  to_label                 text NOT NULL DEFAULT '',
+  agreed_cost_minor        bigint NOT NULL DEFAULT 0 CHECK (agreed_cost_minor >= 0),
+  estimated_duration_hours numeric(6,2) NOT NULL DEFAULT 0 CHECK (estimated_duration_hours >= 0),
+  handover_buffer_hours    numeric(6,2) NOT NULL DEFAULT 0 CHECK (handover_buffer_hours >= 0),
+  tracking_mode            text NOT NULL DEFAULT 'provider_reported'
+                           CHECK (tracking_mode IN ('reference_only', 'provider_reported')),
+  pickup_address           text NOT NULL DEFAULT '',
+  pickup_hours             text NOT NULL DEFAULT '',
+  created_at               timestamptz NOT NULL DEFAULT now(),
+  updated_at               timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (route_id, sequence),
+  CHECK ((operator_type = 'partner' AND partner_id IS NOT NULL) OR (operator_type = 'self' AND partner_id IS NULL))
+);
+
+CREATE INDEX route_legs_company_route_idx
+  ON route_legs (company_id, route_id, sequence);
+
+CREATE TRIGGER route_legs_set_updated_at
+BEFORE UPDATE ON route_legs
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE delivery_legs (
+  id                         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  delivery_id                uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  company_id                 uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  sequence                   integer NOT NULL CHECK (sequence >= 1),
+  operator_type              text NOT NULL CHECK (operator_type IN ('self', 'partner')),
+  partner_id                 uuid REFERENCES company_partners (id) ON DELETE SET NULL,
+  operator_name              text NOT NULL DEFAULT '',
+  from_label                 text NOT NULL DEFAULT '',
+  to_label                   text NOT NULL DEFAULT '',
+  agreed_cost_minor          bigint NOT NULL DEFAULT 0 CHECK (agreed_cost_minor >= 0),
+  estimated_duration_hours   numeric(6,2) NOT NULL DEFAULT 0 CHECK (estimated_duration_hours >= 0),
+  handover_buffer_hours      numeric(6,2) NOT NULL DEFAULT 0 CHECK (handover_buffer_hours >= 0),
+  tracking_mode              text NOT NULL DEFAULT 'provider_reported'
+                             CHECK (tracking_mode IN ('reference_only', 'provider_reported')),
+  pickup_address             text NOT NULL DEFAULT '',
+  pickup_hours               text NOT NULL DEFAULT '',
+  status                     text NOT NULL DEFAULT 'pending'
+                             CHECK (status IN (
+                               'pending', 'assigned', 'picked_up', 'in_transit',
+                               'arrived_at_hub', 'out_for_delivery', 'ready_for_collection',
+                               'delivered', 'exception', 'delivery_failed', 'returned', 'cancelled'
+                             )),
+  is_current                 boolean NOT NULL DEFAULT false,
+  started_at                 timestamptz,
+  expected_by                timestamptz,
+  completed_at               timestamptz,
+  reporting_stale_flagged_at timestamptz,
+  reporting_escalated_at     timestamptz,
+  created_at                 timestamptz NOT NULL DEFAULT now(),
+  updated_at                 timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (delivery_id, sequence)
+);
+
+CREATE UNIQUE INDEX delivery_legs_current_unique
+  ON delivery_legs (delivery_id) WHERE is_current;
+CREATE INDEX delivery_legs_company_idx
+  ON delivery_legs (company_id, delivery_id, sequence);
+CREATE INDEX delivery_legs_stale_idx
+  ON delivery_legs (expected_by)
+  WHERE is_current AND reporting_stale_flagged_at IS NULL AND completed_at IS NULL;
+
+CREATE TRIGGER delivery_legs_set_updated_at
+BEFORE UPDATE ON delivery_legs
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE leg_handovers (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  delivery_id          uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  company_id           uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  from_leg_id          uuid NOT NULL REFERENCES delivery_legs (id) ON DELETE CASCADE,
+  to_leg_id            uuid NOT NULL REFERENCES delivery_legs (id) ON DELETE CASCADE,
+  from_operator_name   text NOT NULL DEFAULT '',
+  to_operator_name     text NOT NULL DEFAULT '',
+  handed_over_at       timestamptz NOT NULL DEFAULT now(),
+  location             text NOT NULL DEFAULT '',
+  waybill_reference    text NOT NULL DEFAULT '',
+  partner_tracking_url text NOT NULL DEFAULT '',
+  proof_file_id        uuid,
+  recorded_by          uuid REFERENCES users (id) ON DELETE SET NULL,
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (delivery_id, to_leg_id)
+);
+
+CREATE INDEX leg_handovers_delivery_idx
+  ON leg_handovers (delivery_id, created_at);
+
+ALTER TABLE deliveries
+  ADD COLUMN IF NOT EXISTS is_multi_leg boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS final_delivery_mode text
+    CHECK (final_delivery_mode IS NULL OR final_delivery_mode IN ('doorstep', 'pickup_point')),
+  ADD COLUMN IF NOT EXISTS pickup_point_snapshot jsonb,
+  ADD COLUMN IF NOT EXISTS current_leg_id uuid REFERENCES delivery_legs (id) ON DELETE SET NULL;
+
+ALTER TABLE delivery_timeline_events
+  ADD COLUMN IF NOT EXISTS leg_id uuid REFERENCES delivery_legs (id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'provider'
+    CHECK (source IN ('provider', 'partner', 'system', 'customer')),
+  ADD COLUMN IF NOT EXISTS custodian_name text,
+  ADD COLUMN IF NOT EXISTS proof_file_id uuid,
+  ADD COLUMN IF NOT EXISTS waybill_reference text,
+  ADD COLUMN IF NOT EXISTS tracking_url text;
+
+CREATE INDEX delivery_timeline_leg_idx
+  ON delivery_timeline_events (leg_id, created_at) WHERE leg_id IS NOT NULL;
+
+ALTER TABLE deliveries DROP CONSTRAINT IF EXISTS deliveries_status_check;
+ALTER TABLE deliveries
+  ADD CONSTRAINT deliveries_status_check
+  CHECK (status IN (
+    'requested', 'created', 'assigned', 'picked_up', 'in_transit',
+    'out_for_delivery', 'delivered', 'delivery_failed', 'returned', 'cancelled',
+    'arrived_at_hub', 'ready_for_collection', 'exception'
+  ));
+
+ALTER TABLE platform_settings
+  ADD COLUMN IF NOT EXISTS partner_carriers_enabled boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS partner_stale_grace_hours integer NOT NULL DEFAULT 4
+    CHECK (partner_stale_grace_hours >= 0);
+
+ALTER TABLE companies
+  ADD COLUMN IF NOT EXISTS partner_carriers_enabled boolean NOT NULL DEFAULT false;
+
+
+CREATE TABLE IF NOT EXISTS shipment_notification_log (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  delivery_id uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  company_id uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  milestone text NOT NULL
+    CHECK (milestone IN (
+      'picked_up', 'handed_to_partner', 'arrived_destination',
+      'out_for_delivery', 'ready_for_collection', 'delivered'
+    )),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (delivery_id, milestone)
+);
+
+CREATE INDEX IF NOT EXISTS shipment_notification_log_delivery_idx
+  ON shipment_notification_log (delivery_id);
+
+-- Phase 3: manual settlement ledger, leg exceptions and optional partner links.
+
+CREATE TABLE IF NOT EXISTS leg_settlements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  delivery_id uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  leg_id uuid NOT NULL REFERENCES delivery_legs (id) ON DELETE CASCADE,
+  partner_id uuid REFERENCES company_partners (id) ON DELETE SET NULL,
+  amount_minor integer NOT NULL CHECK (amount_minor >= 0),
+  status text NOT NULL DEFAULT 'owed' CHECK (status IN ('owed', 'paid', 'disputed')),
+  is_adjustment boolean NOT NULL DEFAULT false,
+  note text NOT NULL DEFAULT '',
+  marked_by uuid REFERENCES users (id) ON DELETE SET NULL,
+  marked_at timestamptz,
+  paid_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS leg_settlements_primary_leg_idx
+  ON leg_settlements (leg_id) WHERE NOT is_adjustment;
+
+CREATE INDEX IF NOT EXISTS leg_settlements_company_idx
+  ON leg_settlements (company_id, status, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS leg_exceptions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  delivery_id uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  leg_id uuid NOT NULL REFERENCES delivery_legs (id) ON DELETE CASCADE,
+  custodian_name text NOT NULL DEFAULT '',
+  exception_type text NOT NULL
+    CHECK (exception_type IN ('delay', 'damage', 'loss', 'failed_delivery', 'return')),
+  note text NOT NULL DEFAULT '',
+  photo_file_ids uuid[] NOT NULL DEFAULT '{}',
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
+  fee_minor integer NOT NULL DEFAULT 0 CHECK (fee_minor >= 0),
+  reported_by uuid REFERENCES users (id) ON DELETE SET NULL,
+  resolved_by uuid REFERENCES users (id) ON DELETE SET NULL,
+  resolved_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS leg_exceptions_delivery_idx
+  ON leg_exceptions (delivery_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS leg_exceptions_company_idx
+  ON leg_exceptions (company_id, status);
+
+CREATE TABLE IF NOT EXISTS partner_leg_links (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  company_id uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  delivery_id uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  leg_id uuid NOT NULL UNIQUE REFERENCES delivery_legs (id) ON DELETE CASCADE,
+  token_hash text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz,
+  used_at timestamptz,
+  received_at timestamptz,
+  delivered_at timestamptz,
+  can_report text[] NOT NULL DEFAULT ARRAY['received', 'delivered']::text[],
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS partner_leg_links_delivery_idx
+  ON partner_leg_links (delivery_id);
+
+ALTER TABLE platform_settings
+  ADD COLUMN IF NOT EXISTS turnstile_enabled boolean NOT NULL DEFAULT true;
