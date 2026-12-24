@@ -35,6 +35,7 @@ const prohibitedItems = [
 <template>
   <LegalPage
     title="Terms of Use"
+    updated="24 December 2026"
     intro="These terms govern the BOL marketplace. They explain what BOL does, what shippers and logistics providers are responsible for, and how bookings, prices and disputes are handled."
     :summary="summary"
     :review-notes="reviewNotes"
