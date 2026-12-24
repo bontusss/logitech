@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Loader2, ShieldCheck } from 'lucide-vue-next'
+import { CircleAlert, ShieldCheck } from 'lucide-vue-next'
 import type { PermissionInfo, Role, RoleSavePayload } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
@@ -93,7 +93,7 @@ async function removeRole(role: Role) {
     </p>
 
     <div v-if="loading && !roles.length" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading roles…
+      <BolLoader :size="15" /> Loading roles…
     </div>
 
     <RolePermissionEditor

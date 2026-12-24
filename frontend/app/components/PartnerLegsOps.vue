@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertTriangle, Check, Copy, Link2, Loader2, RefreshCw, X } from 'lucide-vue-next'
+import { AlertTriangle, Check, Copy, Link2, RefreshCw, X } from 'lucide-vue-next'
 
 const props = defineProps<{
   deliveryId: string
@@ -237,7 +237,7 @@ watch(() => props.deliveryId, loadExceptions)
               :disabled="busyKey === `exc-${item.id}`"
               @click="setExceptionStatus(item, item.status === 'open' ? 'resolved' : 'open')"
             >
-              <Loader2 v-if="busyKey === `exc-${item.id}`" :size="10" class="animate-spin" />
+              <BolLoader v-if="busyKey === `exc-${item.id}`" :size="10" />
               <Check v-else :size="10" />
               {{ item.status === 'open' ? 'Mark resolved' : 'Reopen' }}
             </button>
@@ -269,7 +269,7 @@ watch(() => props.deliveryId, loadExceptions)
         </label>
         <div class="sm:col-span-2">
           <button type="submit" class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50" :disabled="busyKey === 'exception'">
-            <Loader2 v-if="busyKey === 'exception'" :size="12" class="animate-spin" />
+            <BolLoader v-if="busyKey === 'exception'" :size="12" />
             <AlertTriangle v-else :size="12" />
             Log exception
           </button>
@@ -297,7 +297,7 @@ watch(() => props.deliveryId, loadExceptions)
                 :disabled="linkBusy[leg.id] === 'create'"
                 @click="createLink(leg.id)"
               >
-                <Loader2 v-if="linkBusy[leg.id] === 'create'" :size="10" class="animate-spin" />
+                <BolLoader v-if="linkBusy[leg.id] === 'create'" :size="10" />
                 <Link2 v-else :size="10" />
                 {{ linkUrls[leg.id] ? 'Rotate link' : 'Create link' }}
               </button>

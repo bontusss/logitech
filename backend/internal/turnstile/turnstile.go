@@ -17,12 +17,13 @@ import (
 
 const (
 	// Action constants must match the data-action used by the widget.
-	ActionLogin            = "login"
-	ActionRegisterCustomer = "register_customer"
-	ActionRegisterCompany  = "register_company"
-	ActionForgotPassword   = "forgot_password"
-	ActionPublicBooking    = "public_booking"
-	ActionPublicReview     = "public_review"
+	ActionLogin              = "login"
+	ActionRegisterCustomer   = "register_customer"
+	ActionRegisterCompany    = "register_company"
+	ActionForgotPassword     = "forgot_password"
+	ActionPublicBooking      = "public_booking"
+	ActionPublicReview       = "public_review"
+	ActionPartnershipEnquiry = "partnership_enquiry"
 
 	siteverifyURL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 	maxTokenBytes = 2048

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, CheckCircle2, Clock3, Loader2, MapPin, Package, Truck } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Clock3, MapPin, Package, Truck } from 'lucide-vue-next'
 
 definePageMeta({ layout: false })
 useSeoMeta({ title: 'Partner leg update', robots: 'noindex, nofollow, noarchive' })
@@ -119,7 +119,7 @@ onMounted(loadLeg)
         </div>
 
         <div v-if="loading" class="mt-6 flex items-center gap-2 text-[12.5px] text-ink-900/50">
-          <Loader2 :size="15" class="animate-spin" /> Loading leg…
+          <BolLoader :size="15" /> Loading leg…
         </div>
 
         <div v-else-if="fatal" class="mt-5">
@@ -173,7 +173,7 @@ onMounted(loadLeg)
                 :disabled="busy === 'received'"
                 @click="markReceived"
               >
-                <Loader2 v-if="busy === 'received'" :size="14" class="animate-spin" />
+                <BolLoader v-if="busy === 'received'" :size="14" />
                 <Package v-else :size="14" />
                 Parcel received
               </button>
@@ -200,7 +200,7 @@ onMounted(loadLeg)
                   class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-accent-500 px-4 py-2.5 text-[12px] font-semibold text-white hover:bg-accent-400 disabled:opacity-50"
                   :disabled="busy === 'delivered'"
                 >
-                  <Loader2 v-if="busy === 'delivered'" :size="14" class="animate-spin" />
+                  <BolLoader v-if="busy === 'delivered'" :size="14" />
                   <CheckCircle2 v-else :size="14" />
                   Mark delivered
                 </button>

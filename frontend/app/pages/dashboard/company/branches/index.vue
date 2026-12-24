@@ -3,7 +3,6 @@ import {
   Building2,
   CheckCircle2,
   CircleAlert,
-  Loader2,
   Plus,
   Power,
   Search,
@@ -190,7 +189,7 @@ async function toggleBranch(branch: Branch) {
     </div>
 
     <div v-if="loading && !branches.length" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading hubs…
+      <BolLoader :size="15" /> Loading hubs…
     </div>
 
     <BranchList

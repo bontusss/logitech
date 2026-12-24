@@ -15,17 +15,18 @@ export default defineNuxtConfig({
       script: [
         {
           innerHTML:
-            "try{const t=localStorage.getItem('bol-theme');if(t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch{}",
+            "try{const d=localStorage.getItem('bol-theme');const dark=d==='dark'||(d!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);if(dark)document.documentElement.classList.add('dark');const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',dark?'#16171a':'#f1efea')}catch{}",
         },
       ],
       htmlAttrs: { lang: 'en' },
       title: 'BOL',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'color-scheme', content: 'light dark' },
         { name: 'theme-color', content: '#f1efea', id: 'theme-color' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
-        { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
         { name: 'apple-mobile-web-app-title', content: 'BOL' },
         {
           name: 'description',

@@ -6,7 +6,6 @@ import {
   ChartNoAxesColumnIncreasing,
   CircleAlert,
   ClipboardList,
-  Loader2,
   RefreshCw,
   ShieldCheck,
   Store,
@@ -640,7 +639,7 @@ onMounted(() => {
         </div>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-white/75 px-3 py-2 text-[12px] font-semibold shadow-sm backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:text-brand-700 disabled:translate-y-0 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-surface px-3 py-2 text-[12px] font-semibold shadow-sm backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:text-brand-700 disabled:translate-y-0 disabled:opacity-50"
           :disabled="loading"
           @click="load"
         >
@@ -699,7 +698,7 @@ onMounted(() => {
       </div>
 
       <span class="ml-auto text-[11.5px] font-medium text-ink-900/50">{{ periodLabel }}</span>
-      <Loader2 v-if="loading" :size="14" class="animate-spin text-ink-900/35" />
+      <BolLoader v-if="loading" :size="14" class="text-ink-900/35" />
     </div>
     <p v-if="rangeError" role="alert" class="mt-2 text-[11.5px] text-red-600">{{ rangeError }}</p>
 
@@ -708,7 +707,7 @@ onMounted(() => {
     </p>
 
     <div v-if="loading && !overview" class="mt-8 flex items-center gap-2 text-[13px] text-ink-900/40">
-      <Loader2 :size="16" class="animate-spin" /> Loading the marketplace…
+      <BolLoader :size="16" /> Loading the marketplace…
     </div>
 
     <template v-else-if="overview">
@@ -745,7 +744,7 @@ onMounted(() => {
         v-if="pendingProviders.length"
         type="button"
         class="mt-3 flex w-full items-center gap-3 rounded-xl border border-accent-200/80 bg-accent-50 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-accent-300 dark:border-accent-400/20 dark:bg-accent-400/10"
-        @click="navigateTo('/admin/providers')"
+        @click="navigateTo('/admin/businesses?status=pending')"
       >
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-ink-950 shadow-sm shadow-accent-500/25">
           <CircleAlert :size="16" />

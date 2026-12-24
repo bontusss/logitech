@@ -4,7 +4,6 @@ import {
   Check,
   Copy,
   ExternalLink,
-  Loader2,
   Pencil,
   Plus,
   Search,
@@ -354,7 +353,7 @@ async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
             :disabled="saving"
             class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-4 py-2.5 text-[11px] font-semibold text-ink-950 shadow-sm transition hover:bg-accent-400 disabled:opacity-50"
           >
-            <Loader2 v-if="saving" :size="14" class="animate-spin" />
+            <BolLoader v-if="saving" :size="14" />
             <UserRound v-else :size="14" />
             {{ editingDriverId ? 'Save changes' : 'Add driver' }}
           </button>
@@ -380,7 +379,7 @@ async function setDriverStatus(driver: Driver, nextStatus: Driver['status']) {
         </label>
       </div>
       <div v-if="loading" class="flex items-center gap-2 p-6 text-[12.5px] text-ink-900/50">
-        <Loader2 :size="15" class="animate-spin" /> Loading drivers…
+        <BolLoader :size="15" /> Loading drivers…
       </div>
       <div v-else-if="drivers.length === 0" class="p-8 text-center">
         <UserRound :size="21" class="mx-auto text-ink-900/25" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ImagePlus, Loader2, X } from 'lucide-vue-next'
+import { ImagePlus, X } from 'lucide-vue-next'
 import { UPLOAD_LIMITS } from '~/composables/useUploads'
 import type { CompleteResponse } from '~/composables/useUploads'
 
@@ -87,7 +87,7 @@ function clear() {
             class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink-900/15 bg-surface px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-accent-500/40 hover:bg-accent-50"
             :class="disabled || uploading ? 'pointer-events-none opacity-60' : ''"
           >
-            <Loader2 v-if="uploading" :size="13" class="animate-spin" />
+            <BolLoader v-if="uploading" :size="13" />
             <ImagePlus v-else :size="13" />
             {{ uploading ? 'Uploading…' : modelValue ? 'Replace' : 'Upload' }}
             <input

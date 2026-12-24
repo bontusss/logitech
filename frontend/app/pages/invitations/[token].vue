@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, CircleAlert, CircleCheck, Loader2, LogIn, MailCheck, ShieldCheck } from 'lucide-vue-next'
+import { Building2, CircleAlert, CircleCheck, LogIn, MailCheck, ShieldCheck } from 'lucide-vue-next'
 import type { PublicInvitation, SessionResponse } from '~/types/auth'
 
 definePageMeta({ layout: 'auth' })
@@ -79,7 +79,7 @@ async function useAnotherAccount() {
 <template>
   <div>
     <div v-if="loading" class="flex items-center gap-2 rounded-xl border border-ink-900/10 bg-canvas p-6 text-[13px] text-ink-900/50 dark:border-white/10 dark:bg-white/5">
-      <Loader2 :size="16" class="animate-spin" /> Loading invitation…
+      <BolLoader :size="16" /> Loading invitation…
     </div>
 
     <div v-else-if="!preview" class="rounded-[18px] border border-ink-900/10 bg-canvas p-6 text-center dark:border-white/10 dark:bg-white/5">
@@ -142,7 +142,7 @@ async function useAnotherAccount() {
           class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[13px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
           @click="accept"
         >
-          <Loader2 v-if="accepting" :size="15" class="animate-spin" />
+          <BolLoader v-if="accepting" :size="15" />
           <CircleCheck v-else :size="15" />
           Accept invitation
         </button>
@@ -194,7 +194,7 @@ async function useAnotherAccount() {
           :disabled="accepting"
           class="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[13px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
         >
-          <Loader2 v-if="accepting" :size="15" class="animate-spin" />
+          <BolLoader v-if="accepting" :size="15" />
           <CircleCheck v-else :size="15" />
           Accept invitation
         </button>

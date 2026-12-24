@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, ExternalLink, Loader2, Palette } from 'lucide-vue-next'
+import { CircleAlert, ExternalLink, Palette } from 'lucide-vue-next'
 import type { CompanyBranding } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
@@ -40,7 +40,7 @@ function updateSubdomain(subdomain: string) {
     </header>
 
     <div v-if="loading && !detail" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[13px] text-ink-900/50">
-      <Loader2 :size="16" class="animate-spin" /> Loading branding…
+      <BolLoader :size="16" /> Loading branding…
     </div>
 
     <p v-else-if="error" role="alert" class="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-[12.5px] text-red-700">

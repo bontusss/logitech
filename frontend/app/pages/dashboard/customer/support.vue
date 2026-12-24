@@ -4,7 +4,6 @@ import {
   CircleAlert,
   Clock3,
   LifeBuoy,
-  Loader2,
   Mail,
   MessageSquareWarning,
   Package,
@@ -110,7 +109,7 @@ onMounted(load)
         </div>
 
         <div v-if="loading" class="flex items-center justify-center gap-2 p-10 text-[12px] text-ink-900/45">
-          <Loader2 :size="15" class="animate-spin" /> Loading your reports…
+          <BolLoader :size="15" /> Loading your reports…
         </div>
 
         <div v-else-if="!issues.length" class="p-8 text-center">

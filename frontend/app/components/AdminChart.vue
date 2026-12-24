@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Loader2 } from 'lucide-vue-next'
+import { Download } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
 type ChartType = 'bar' | 'line' | 'pie' | 'barh'
@@ -319,7 +319,7 @@ async function downloadPNG() {
         :aria-label="`Export ${title} as PNG`"
         @click="downloadPNG"
       >
-        <Loader2 v-if="exporting" :size="12" class="animate-spin" />
+        <BolLoader v-if="exporting" :size="12" />
         <Download v-else :size="12" />
         PNG
       </button>

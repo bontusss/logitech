@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -48,7 +49,24 @@ func (a *API) publicConfig(c *gin.Context) {
 		"turnstile": gin.H{
 			"enabled": a.authTurnstileEnabled(c.Request.Context()),
 		},
+		"booking": gin.H{
+			"customer_account_required": a.customerBookingAccountRequired(c.Request.Context()),
+		},
 	})
+}
+
+// customerBookingAccountRequired reports whether visitors must sign in before a
+// booking is created. It defaults to true when the settings row is missing.
+func (a *API) customerBookingAccountRequired(ctx context.Context) bool {
+	var required bool
+	err := a.svc.DB.QueryRow(ctx, `SELECT customer_booking_account_required FROM platform_settings WHERE id = true`).Scan(&required)
+	if err != nil {
+		if !errors.Is(err, pgx.ErrNoRows) {
+			a.log.Warn("could not load the booking account setting", "error", err)
+		}
+		return true
+	}
+	return required
 }
 
 func validateBookingPageSlug(value string) (string, string) {
@@ -918,14 +936,17 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	}
 	trackingCode = "TRK-" + strings.ToUpper(trackingCode[:12])
 
-	// Registration is part of the booking flow: a booking is never persisted
-	// for an anonymous visitor, and the customer account owns it immediately.
-	customer, ok := currentUser(c)
-	if !ok {
+	// A signed-in customer account owns the booking immediately. When the
+	// platform does not require an account, a guest can still book and keep the
+	// public tracking link.
+	customer, signedIn := currentUser(c)
+	var customerID *uuid.UUID
+	if signedIn {
+		customerID = &customer.ID
+	} else if a.customerBookingAccountRequired(c.Request.Context()) {
 		fail(c, http.StatusUnauthorized, "sign_in_required", "Create an account or sign in to complete this booking.")
 		return
 	}
-	customerID := &customer.ID
 
 	delivery, err := a.svc.Q.CreatePublicBookingDelivery(c.Request.Context(), db.CreatePublicBookingDeliveryParams{
 		CompanyID:              page.CompanyID,
@@ -1020,7 +1041,9 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		IP:         c.ClientIP(),
 		UserAgent:  c.Request.UserAgent(),
 	})
-	a.notifyBookingCreated(c.Request.Context(), customer.ID, customer.Email, stringValue(customer.Phone), customer.FullName, page.PublicName, delivery, page.Currency)
+	if signedIn {
+		a.notifyBookingCreated(c.Request.Context(), customer.ID, customer.Email, stringValue(customer.Phone), customer.FullName, page.PublicName, delivery, page.Currency)
+	}
 	a.notifyProviderBookingRequest(c.Request.Context(), page.BusinessEmail, page.PublicName, delivery, page.Currency)
 	booking := gin.H{
 		"reference":              delivery.ID,

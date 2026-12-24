@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Loader2, PackageCheck, Search, Truck, Warehouse } from 'lucide-vue-next'
+import { ArrowRight, PackageCheck, Search, Truck, Warehouse } from 'lucide-vue-next'
 import type { MarketplaceRoutePreview, MarketplaceSearchPayload } from '~/types/marketplace'
 import type { CustomerSavedAddress } from '~/types/customer'
 import type { SearchGeoZone, SearchLocationValue } from '~/components/SearchLocationPicker.vue'
@@ -606,7 +606,6 @@ function submitSearch() {
       </details>
       </template>
 
-
       <p
         v-if="savedNotice"
         class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] font-medium text-amber-800"
@@ -627,7 +626,7 @@ function submitSearch() {
         :disabled="loading || zonesLoading || !routeReady"
         class="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-4 py-3.5 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-55"
       >
-        <Loader2 v-if="loading" :size="16" class="animate-spin" />
+        <BolLoader v-if="loading" :size="16" />
         <Search v-else :size="16" />
         {{ loading ? 'Checking companies…' : 'Show me prices' }}
         <ArrowRight :size="15" />

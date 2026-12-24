@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, CircleAlert, Loader2, Save } from 'lucide-vue-next'
+import { Building2, CircleAlert, Save } from 'lucide-vue-next'
 import type { Company, OperatingHours } from '~/types/auth'
 import { isValidNigerianPhone } from '~/utils/nigeria'
 
@@ -273,7 +273,7 @@ async function save() {
         :disabled="saving"
         class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60"
       >
-        <Loader2 v-if="saving" :size="14" class="animate-spin" />
+        <BolLoader v-if="saving" :size="14" />
         <Save v-else :size="14" />
         Save profile
       </button>

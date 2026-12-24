@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Loader2, Palette, Save } from 'lucide-vue-next'
+import { CircleAlert, Palette, Save } from 'lucide-vue-next'
 import type { CompanyBranding } from '~/types/auth'
 
 const props = withDefaults(
@@ -227,7 +227,7 @@ function onUpload(payload: { file: { kind: string }; branding?: CompanyBranding 
 
       <div v-if="canManage" class="mt-5 flex justify-end">
         <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
-          <Loader2 v-if="saving" :size="14" class="animate-spin" />
+          <BolLoader v-if="saving" :size="14" />
           <Save v-else :size="14" />
           Save branding
         </button>

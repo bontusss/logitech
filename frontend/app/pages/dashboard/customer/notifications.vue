@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   CircleAlert,
   Clock3,
-  Loader2,
   MessageSquareWarning,
   Package,
   RefreshCw,
@@ -239,7 +238,7 @@ onMounted(async () => {
     </p>
 
     <div v-if="loading" class="mt-4 flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-12 text-[12px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading your updates…
+      <BolLoader :size="15" /> Loading your updates…
     </div>
 
     <div v-else-if="!items.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">

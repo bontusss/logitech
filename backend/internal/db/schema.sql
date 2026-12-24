@@ -1592,3 +1592,356 @@ CREATE INDEX IF NOT EXISTS partner_leg_links_delivery_idx
 
 ALTER TABLE platform_settings
   ADD COLUMN IF NOT EXISTS turnstile_enabled boolean NOT NULL DEFAULT true;
+
+ALTER TABLE platform_settings
+  ADD COLUMN IF NOT EXISTS provider_login_otp_enabled boolean NOT NULL DEFAULT true;
+
+ALTER TABLE platform_settings
+  ADD COLUMN IF NOT EXISTS customer_booking_account_required boolean NOT NULL DEFAULT true;
+-- Shipment-specific ephemeral chat. One conversation per shipment (delivery),
+-- kept separate from BOL's general support chat. History stays with the
+-- shipment record and is never deleted automatically.
+
+ALTER TABLE platform_settings
+  ADD COLUMN IF NOT EXISTS shipment_chat_grace_hours integer NOT NULL DEFAULT 24
+    CHECK (shipment_chat_grace_hours BETWEEN 0 AND 720);
+
+CREATE TABLE shipment_conversations (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  delivery_id   uuid NOT NULL UNIQUE REFERENCES deliveries (id) ON DELETE CASCADE,
+  company_id    uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  customer_id   uuid REFERENCES users (id) ON DELETE SET NULL,
+  status        text NOT NULL DEFAULT 'open'
+                CHECK (status IN ('open', 'grace', 'read_only')),
+  closed_at     timestamptz,
+  read_only_at  timestamptz,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX shipment_conversations_company_idx ON shipment_conversations (company_id, updated_at DESC);
+CREATE INDEX shipment_conversations_customer_idx ON shipment_conversations (customer_id, updated_at DESC);
+
+CREATE TABLE shipment_messages (
+  id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id          uuid NOT NULL REFERENCES shipment_conversations (id) ON DELETE CASCADE,
+  sender_user_id           uuid REFERENCES users (id) ON DELETE SET NULL,
+  sender_driver_id         uuid REFERENCES driver_profiles (id) ON DELETE SET NULL,
+  sender_role              text NOT NULL CHECK (sender_role IN ('customer', 'provider', 'driver', 'support')),
+  body                     text NOT NULL DEFAULT '',
+  attachment_url           text,
+  attachment_name          text,
+  attachment_content_type  text,
+  attachment_size_bytes    bigint,
+  created_at               timestamptz NOT NULL DEFAULT now(),
+  CHECK (length(btrim(body)) > 0 OR attachment_url IS NOT NULL),
+  CHECK (
+    (sender_role = 'driver' AND sender_driver_id IS NOT NULL)
+    OR (sender_role <> 'driver' AND sender_user_id IS NOT NULL)
+  )
+);
+
+CREATE INDEX shipment_messages_conversation_created_idx
+  ON shipment_messages (conversation_id, created_at, id);
+
+CREATE TABLE shipment_message_reads (
+  message_id  uuid NOT NULL REFERENCES shipment_messages (id) ON DELETE CASCADE,
+  user_id     uuid REFERENCES users (id) ON DELETE CASCADE,
+  driver_id   uuid REFERENCES driver_profiles (id) ON DELETE CASCADE,
+  read_at     timestamptz NOT NULL DEFAULT now(),
+  CHECK ((user_id IS NOT NULL) <> (driver_id IS NOT NULL))
+);
+
+CREATE UNIQUE INDEX shipment_message_reads_user_idx
+  ON shipment_message_reads (message_id, user_id) WHERE user_id IS NOT NULL;
+CREATE UNIQUE INDEX shipment_message_reads_driver_idx
+  ON shipment_message_reads (message_id, driver_id) WHERE driver_id IS NOT NULL;
+
+-- Create the conversation once a shipment is confirmed (provider accepted the
+-- booking, or the shipment moved to an active state with a customer account).
+CREATE OR REPLACE FUNCTION shipment_chat_ensure_conversation() RETURNS trigger AS $$
+BEGIN
+  IF NEW.customer_id IS NOT NULL
+     AND (NEW.request_status IN ('awaiting_payment', 'confirmed')
+          OR NEW.status IN ('assigned', 'picked_up', 'in_transit', 'out_for_delivery')) THEN
+    INSERT INTO shipment_conversations (delivery_id, company_id, customer_id)
+    VALUES (NEW.id, NEW.company_id, NEW.customer_id)
+    ON CONFLICT (delivery_id) DO UPDATE
+      SET customer_id = EXCLUDED.customer_id,
+          updated_at = now()
+    WHERE shipment_conversations.customer_id IS DISTINCT FROM EXCLUDED.customer_id;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS deliveries_shipment_chat_open ON deliveries;
+CREATE TRIGGER deliveries_shipment_chat_open
+AFTER INSERT OR UPDATE OF request_status, status, customer_id ON deliveries
+FOR EACH ROW EXECUTE FUNCTION shipment_chat_ensure_conversation();
+
+-- Close the conversation when the shipment is delivered or cancelled. Messages
+-- stay writable for the grace period, then the conversation becomes read-only.
+CREATE OR REPLACE FUNCTION shipment_chat_sync_closed() RETURNS trigger AS $$
+DECLARE
+  grace_hours integer;
+BEGIN
+  IF NEW.status IN ('delivered', 'cancelled', 'delivery_failed', 'returned') THEN
+    SELECT COALESCE(shipment_chat_grace_hours, 24) INTO grace_hours
+      FROM platform_settings WHERE id = true;
+    IF grace_hours IS NULL THEN
+      grace_hours := 24;
+    END IF;
+    UPDATE shipment_conversations
+    SET status = CASE
+          WHEN read_only_at IS NOT NULL AND read_only_at <= now() THEN 'read_only'
+          ELSE 'grace'
+        END,
+        closed_at = COALESCE(closed_at, now()),
+        read_only_at = COALESCE(read_only_at, now() + make_interval(hours => grace_hours)),
+        updated_at = now()
+    WHERE delivery_id = NEW.id;
+  ELSIF OLD.status IN ('delivered', 'cancelled', 'delivery_failed', 'returned')
+        AND NEW.status NOT IN ('delivered', 'cancelled', 'delivery_failed', 'returned') THEN
+    UPDATE shipment_conversations
+    SET status = 'open', closed_at = NULL, read_only_at = NULL, updated_at = now()
+    WHERE delivery_id = NEW.id;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS deliveries_shipment_chat_close ON deliveries;
+CREATE TRIGGER deliveries_shipment_chat_close
+AFTER UPDATE OF status ON deliveries
+FOR EACH ROW EXECUTE FUNCTION shipment_chat_sync_closed();
+-- Administrative controls and dispute resolution for shipment chat.
+-- Staff can flag messages or conversations, and every staff action and view
+-- is recorded in an audit trail. Messages are append-only evidence.
+
+CREATE TABLE shipment_chat_flags (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id   uuid NOT NULL REFERENCES shipment_conversations (id) ON DELETE CASCADE,
+  delivery_id       uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  message_id        uuid REFERENCES shipment_messages (id) ON DELETE CASCADE,
+  category          text NOT NULL DEFAULT 'other'
+                    CHECK (category IN ('delivery_issue', 'cancellation', 'payment', 'complaint', 'abuse', 'other')),
+  note              text NOT NULL DEFAULT '',
+  status            text NOT NULL DEFAULT 'open'
+                    CHECK (status IN ('open', 'resolved', 'dismissed')),
+  flagged_by        uuid REFERENCES users (id) ON DELETE SET NULL,
+  flagged_by_name   text NOT NULL DEFAULT '',
+  flagged_by_role   text NOT NULL DEFAULT '',
+  resolved_by       uuid REFERENCES users (id) ON DELETE SET NULL,
+  resolved_by_name  text NOT NULL DEFAULT '',
+  resolution_note   text NOT NULL DEFAULT '',
+  resolved_at       timestamptz,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX shipment_chat_flags_open_message_idx
+  ON shipment_chat_flags (message_id) WHERE message_id IS NOT NULL AND status = 'open';
+CREATE UNIQUE INDEX shipment_chat_flags_open_conversation_idx
+  ON shipment_chat_flags (delivery_id) WHERE message_id IS NULL AND status = 'open';
+CREATE INDEX shipment_chat_flags_delivery_idx
+  ON shipment_chat_flags (delivery_id, created_at DESC);
+CREATE INDEX shipment_chat_flags_status_idx
+  ON shipment_chat_flags (status, created_at DESC);
+
+CREATE TABLE shipment_chat_admin_events (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  delivery_id       uuid NOT NULL REFERENCES deliveries (id) ON DELETE CASCADE,
+  conversation_id   uuid REFERENCES shipment_conversations (id) ON DELETE CASCADE,
+  message_id        uuid REFERENCES shipment_messages (id) ON DELETE CASCADE,
+  flag_id           uuid REFERENCES shipment_chat_flags (id) ON DELETE CASCADE,
+  actor_user_id     uuid,
+  actor_name        text NOT NULL DEFAULT '',
+  actor_email       text NOT NULL DEFAULT '',
+  actor_role        text NOT NULL DEFAULT '',
+  action            text NOT NULL
+                    CHECK (action IN (
+                      'viewed', 'message_sent', 'flagged_message', 'flagged_conversation',
+                      'flag_resolved', 'flag_dismissed', 'flag_reopened'
+                    )),
+  note              text NOT NULL DEFAULT '',
+  metadata          jsonb NOT NULL DEFAULT '{}'::jsonb,
+  ip                text NOT NULL DEFAULT '',
+  user_agent        text NOT NULL DEFAULT '',
+  created_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX shipment_chat_admin_events_delivery_idx
+  ON shipment_chat_admin_events (delivery_id, created_at DESC);
+CREATE INDEX shipment_chat_admin_events_actor_idx
+  ON shipment_chat_admin_events (actor_user_id, created_at DESC);
+
+-- Dispute evidence must not change. Messages cannot be edited at all. A row may
+-- only be deleted when its parent conversation is already gone (cascade from a
+-- deleted shipment or account). The same rule applies to conversations.
+CREATE OR REPLACE FUNCTION shipment_chat_messages_immutable() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    RAISE EXCEPTION 'shipment messages are append-only and cannot be edited';
+  END IF;
+  IF TG_OP = 'DELETE' THEN
+    IF EXISTS (SELECT 1 FROM shipment_conversations WHERE id = OLD.conversation_id) THEN
+      RAISE EXCEPTION 'shipment messages cannot be deleted while the conversation exists';
+    END IF;
+  END IF;
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS shipment_messages_immutable ON shipment_messages;
+CREATE TRIGGER shipment_messages_immutable
+BEFORE UPDATE OR DELETE ON shipment_messages
+FOR EACH ROW EXECUTE FUNCTION shipment_chat_messages_immutable();
+
+CREATE OR REPLACE FUNCTION shipment_chat_conversations_protected() RETURNS trigger AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM deliveries WHERE id = OLD.delivery_id) THEN
+    RAISE EXCEPTION 'shipment conversations cannot be deleted while the shipment exists';
+  END IF;
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS shipment_conversations_protected ON shipment_conversations;
+CREATE TRIGGER shipment_conversations_protected
+BEFORE DELETE ON shipment_conversations
+FOR EACH ROW EXECUTE FUNCTION shipment_chat_conversations_protected();
+
+-- Read receipts are evidence too: no edits, and no deletes unless the message is
+-- already gone.
+CREATE OR REPLACE FUNCTION shipment_chat_reads_protected() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    RAISE EXCEPTION 'shipment read receipts cannot be edited';
+  END IF;
+  IF TG_OP = 'DELETE' THEN
+    IF EXISTS (SELECT 1 FROM shipment_messages WHERE id = OLD.message_id) THEN
+      RAISE EXCEPTION 'shipment read receipts cannot be deleted while the message exists';
+    END IF;
+  END IF;
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS shipment_message_reads_protected ON shipment_message_reads;
+CREATE TRIGGER shipment_message_reads_protected
+BEFORE UPDATE OR DELETE ON shipment_message_reads
+FOR EACH ROW EXECUTE FUNCTION shipment_chat_reads_protected();
+
+-- Admin events are append-only audit records. They may only be removed by a
+-- cascade when the shipment itself is gone.
+CREATE OR REPLACE FUNCTION shipment_chat_admin_events_immutable() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    RAISE EXCEPTION 'shipment chat admin events cannot be changed';
+  END IF;
+  IF TG_OP = 'DELETE' THEN
+    IF EXISTS (SELECT 1 FROM deliveries WHERE id = OLD.delivery_id) THEN
+      RAISE EXCEPTION 'shipment chat admin events cannot be deleted while the shipment exists';
+    END IF;
+  END IF;
+  RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS shipment_chat_admin_events_immutable ON shipment_chat_admin_events;
+CREATE TRIGGER shipment_chat_admin_events_immutable
+BEFORE UPDATE OR DELETE ON shipment_chat_admin_events
+FOR EACH ROW EXECUTE FUNCTION shipment_chat_admin_events_immutable();
+
+-- Flags may change status, but their core evidence fields stay fixed.
+CREATE OR REPLACE FUNCTION shipment_chat_flags_protected() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.conversation_id IS DISTINCT FROM OLD.conversation_id
+       OR NEW.delivery_id IS DISTINCT FROM OLD.delivery_id
+       OR NEW.message_id IS DISTINCT FROM OLD.message_id
+       OR NEW.category IS DISTINCT FROM OLD.category
+       OR NEW.note IS DISTINCT FROM OLD.note
+       OR NEW.flagged_by IS DISTINCT FROM OLD.flagged_by
+       OR NEW.flagged_by_name IS DISTINCT FROM OLD.flagged_by_name
+       OR NEW.flagged_by_role IS DISTINCT FROM OLD.flagged_by_role
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+      RAISE EXCEPTION 'shipment chat flag details cannot be changed';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS shipment_chat_flags_protected ON shipment_chat_flags;
+CREATE TRIGGER shipment_chat_flags_protected
+BEFORE UPDATE ON shipment_chat_flags
+FOR EACH ROW EXECUTE FUNCTION shipment_chat_flags_protected();
+
+-- Admin access and actions also go to the global audit log when possible.
+-- Homepage founding partners section. Admins can turn the public section on or
+-- off with platform_settings.show_founding_partners.
+ALTER TABLE platform_settings
+  ADD COLUMN IF NOT EXISTS show_founding_partners boolean NOT NULL DEFAULT true;
+
+CREATE INDEX IF NOT EXISTS companies_founding_partners_active_idx
+  ON companies (id)
+  WHERE founding_partner = true AND deleted_at IS NULL AND status = 'verified';
+-- Testimonials shown on the homepage. Admins create, edit, hide and delete
+-- them, and can turn the whole section on or off.
+
+ALTER TABLE platform_settings
+  ADD COLUMN IF NOT EXISTS show_testimonials boolean NOT NULL DEFAULT true;
+
+CREATE TABLE testimonials (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name         text NOT NULL CHECK (length(btrim(name)) > 0),
+  user_type    text NOT NULL CHECK (user_type IN ('shipper', 'partner')),
+  rating       smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  body         text NOT NULL CHECK (length(btrim(body)) > 0),
+  published    boolean NOT NULL DEFAULT true,
+  sort_order   integer NOT NULL DEFAULT 0,
+  created_by   uuid REFERENCES users (id) ON DELETE SET NULL,
+  updated_by   uuid REFERENCES users (id) ON DELETE SET NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX testimonials_order_idx ON testimonials (published, sort_order, created_at DESC);
+
+CREATE TRIGGER testimonials_set_updated_at
+BEFORE UPDATE ON testimonials
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+-- Partnership enquiries from the public partnerships page. Admins review
+-- them in the admin dashboard and move them through new -> in_review -> closed.
+CREATE TABLE partnership_enquiries (
+  id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  organisation_name  text NOT NULL CHECK (length(btrim(organisation_name)) BETWEEN 2 AND 160),
+  contact_name       text NOT NULL CHECK (length(btrim(contact_name)) BETWEEN 2 AND 120),
+  business_email     citext NOT NULL,
+  phone              text NOT NULL,
+  organisation_type  text NOT NULL CHECK (organisation_type IN (
+                       'company', 'association', 'government', 'ngo',
+                       'education', 'media', 'technology', 'other'
+                     )),
+  website            text,
+  partnership_category text NOT NULL CHECK (partnership_category IN (
+                       'ecommerce_retail', 'business_associations', 'logistics_infrastructure',
+                       'financial_insurance', 'technology', 'institutional', 'media_marketing'
+                     )),
+  message            text NOT NULL CHECK (length(btrim(message)) BETWEEN 20 AND 3000),
+  status             text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'in_review', 'closed')),
+  admin_note         text NOT NULL DEFAULT '',
+  ip                 text NOT NULL DEFAULT '',
+  user_agent         text NOT NULL DEFAULT '',
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  updated_at         timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX partnership_enquiries_status_idx ON partnership_enquiries (status, created_at DESC);
+CREATE INDEX partnership_enquiries_created_idx ON partnership_enquiries (created_at DESC);
+
+CREATE TRIGGER partnership_enquiries_set_updated_at
+BEFORE UPDATE ON partnership_enquiries
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, CircleAlert, Loader2 } from 'lucide-vue-next'
+import { ArrowLeft, CircleAlert } from 'lucide-vue-next'
 import type { Branch, BranchInput, BranchStaff, StaffMember } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
@@ -111,7 +111,7 @@ async function assignStaff(memberIDs: string[]) {
     </NuxtLink>
 
     <div v-if="loading" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading hub…
+      <BolLoader :size="15" /> Loading hub…
     </div>
 
     <p v-else-if="error && !branch" role="alert" class="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-[12.5px] text-red-700">

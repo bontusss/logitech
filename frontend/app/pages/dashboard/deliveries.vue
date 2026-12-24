@@ -6,7 +6,6 @@ import {
   CircleAlert,
   ClipboardList,
   Copy,
-  Loader2,
   MapPin,
   Plus,
   Search,
@@ -95,7 +94,40 @@ const searchQuery = ref('')
 const copiedTrackingId = ref('')
 const paymentSavingId = ref('')
 const paymentDrafts = reactive<Record<string, '' | 'cash' | 'pos' | 'bank_transfer'>>({})
+const chatDeliveryId = ref('')
+const chatCounterpart = ref('')
+const chatUnread = ref<Record<string, number>>({})
 const currency = computed(() => detail.value?.settings.currency || 'NGN')
+
+function unreadFor(id: string) {
+  return chatUnread.value[id] ?? 0
+}
+
+async function loadChatUnread() {
+  try {
+    chatUnread.value = (await api<{ unread: Record<string, number> }>('/shipments/chat/unread')).unread || {}
+  } catch {
+    // The badge is a hint. A failed load should not block the page.
+  }
+}
+
+function openChat(delivery: Delivery) {
+  chatCounterpart.value = delivery.sender_name
+  chatDeliveryId.value = delivery.id
+}
+
+function closeChat() {
+  chatDeliveryId.value = ''
+  void loadChatUnread()
+}
+
+function onChatRead(deliveryId: string) {
+  if (deliveryId in chatUnread.value) chatUnread.value[deliveryId] = 0
+}
+
+function onChatUnavailable() {
+  notify('Chat is only for shipments booked by a registered customer.')
+}
 
 const form = reactive({
   sender_name: '',
@@ -137,9 +169,7 @@ const filteredDeliveries = computed(() => {
     [
       delivery.id,
       delivery.sender_name,
-      delivery.sender_phone,
       delivery.receiver_name,
-      delivery.receiver_phone,
       delivery.pickup_address,
       delivery.dropoff_address,
       delivery.item_description,
@@ -155,10 +185,16 @@ const formDeclaredValueMinor = computed(() => toMinorUnits(form.declared_value))
 onMounted(async () => {
   await load()
   await Promise.all([fetchDeliveries(), fetchDrivers(), fetchBookingRequests()])
+  void loadChatUnread()
   if (detailOpenId.value) {
     try { timeline.value=(await api<{events:Array<{status:string;note:string|null;created_at:string}>}>(`/companies/me/deliveries/${detailOpenId.value}/timeline`)).events } catch { timeline.value=[] }
   }
   if (route.query.create === '1' && can('shipments.create')) formOpen.value = true
+  const chatID = typeof route.query.chat === 'string' ? route.query.chat : ''
+  if (chatID) {
+    const match = deliveries.value.find((delivery) => delivery.id === chatID)
+    if (match) openChat(match)
+  }
   window.addEventListener('keydown', onModalKeydown)
 })
 
@@ -196,11 +232,6 @@ function closeForm() {
 
 function onModalKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') closeForm()
-}
-
-function whatsappHref(phone: string, message: string) {
-  const digits = phone.replace(/[^0-9]/g, '').replace(/^0/, '234')
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
 
 async function copyTrackingLink(delivery: Delivery) {
@@ -494,7 +525,7 @@ function paymentLabel(delivery: Delivery) {
         </div>
 
         <div v-if="loading" class="flex items-center justify-center gap-2 p-10 text-[12px] text-ink-900/50">
-          <Loader2 :size="15" class="animate-spin" /> Loading dispatch board…
+          <BolLoader :size="15" /> Loading dispatch board…
         </div>
         <div
           v-else-if="dispatchStage === 'inbox' && pendingRequests.length === 0"
@@ -556,6 +587,18 @@ function paymentLabel(delivery: Delivery) {
                   <Share2 :size="10" /> Share
                 </button>
               </div>
+              <button
+                type="button"
+                class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-ink-900/15 bg-surface px-2.5 py-2 text-[10.5px] font-semibold transition hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none motion-reduce:transition-none"
+                :aria-label="unreadFor(delivery.id) ? `Chat with ${delivery.sender_name}, ${unreadFor(delivery.id)} unread` : `Chat with ${delivery.sender_name}`"
+                @click="openChat(delivery)"
+              >
+                <MessageCircle :size="12" /> Chat
+                <span
+                  v-if="unreadFor(delivery.id)"
+                  class="inline-flex min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[9.5px] font-semibold text-ink-950 tabular-nums"
+                >{{ unreadFor(delivery.id) }}</span>
+              </button>
               <button type="button" class="rounded-lg border border-brand-200 px-3 py-2 text-[10.5px] font-semibold text-brand-700" @click="activeTab = 'all'; detailOpenId = delivery.id">
                 Manage delivery
               </button>
@@ -601,7 +644,7 @@ function paymentLabel(delivery: Delivery) {
         </label>
       </div>
       <div v-if="loading" class="flex items-center gap-2 p-6 text-[12px] text-ink-900/50">
-        <Loader2 :size="15" class="animate-spin" /> Loading deliveries…
+        <BolLoader :size="15" /> Loading deliveries…
       </div>
       <div v-else-if="filteredDeliveries.length === 0" class="p-8 text-center">
         <ClipboardList :size="22" class="mx-auto text-ink-900/25" />
@@ -627,14 +670,14 @@ function paymentLabel(delivery: Delivery) {
             <div class="flex gap-2">
               <ArrowUpRight :size="14" class="mt-0.5 shrink-0 text-brand-600" />
               <div class="min-w-0">
-                <p class="font-medium">{{ delivery.sender_name }}, {{ delivery.sender_phone }}</p>
+                <p class="font-medium">{{ delivery.sender_name }}</p>
                 <p class="mt-0.5 break-words text-ink-900/45">{{ delivery.pickup_address }}</p>
               </div>
             </div>
             <div class="flex gap-2">
               <ArrowDownLeft :size="14" class="mt-0.5 shrink-0 text-red-600" />
               <div class="min-w-0">
-                <p class="font-medium">{{ delivery.receiver_name }}, {{ delivery.receiver_phone }}</p>
+                <p class="font-medium">{{ delivery.receiver_name }}</p>
                 <p class="mt-0.5 break-words text-ink-900/45">{{ delivery.dropoff_address }}</p>
               </div>
             </div>
@@ -663,7 +706,7 @@ function paymentLabel(delivery: Delivery) {
                     :disabled="paymentSavingId === delivery.id"
                     @click="recordPayment(delivery, true)"
                   >
-                    <Loader2 v-if="paymentSavingId === delivery.id" :size="10" class="animate-spin" />
+                    <BolLoader v-if="paymentSavingId === delivery.id" :size="10" />
                     <Check v-else :size="10" />
                     Record payment
                   </button>
@@ -685,7 +728,7 @@ function paymentLabel(delivery: Delivery) {
                     :disabled="paymentSavingId === delivery.id"
                     @click="recordPayment(delivery, true)"
                   >
-                    <Loader2 v-if="paymentSavingId === delivery.id" :size="10" class="animate-spin" />
+                    <BolLoader v-if="paymentSavingId === delivery.id" :size="10" />
                     <Check v-else :size="10" />
                     Update method
                   </button>
@@ -714,9 +757,19 @@ function paymentLabel(delivery: Delivery) {
             <select :value="delivery.status" :disabled="!can('shipments.update')" class="rounded-lg border border-ink-900/10 bg-white px-2.5 py-2 text-[10.5px]" @change="updateDeliveryStatus(delivery, ($event.target as HTMLSelectElement).value as Delivery['status'])">
               <option value="created">Created</option><option value="assigned">Assigned</option><option value="picked_up">Picked up</option><option value="in_transit">In transit</option><option value="out_for_delivery">Out for delivery</option><option value="delivery_failed">Delivery failed</option><option value="returned">Returned</option><option value="cancelled">Cancelled</option>
             </select>
-            <a :href="whatsappHref(delivery.sender_phone, `Hello ${delivery.sender_name}, here is an update for your delivery ${deliveryReference(delivery.id)}.`)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg border border-success-200 px-2.5 py-2 text-[10.5px] font-semibold text-success-700"><MessageCircle :size="12" />Sender</a>
-            <a :href="whatsappHref(delivery.receiver_phone, `Hello ${delivery.receiver_name}, here is an update for your delivery ${deliveryReference(delivery.id)}.`)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-lg border border-success-200 px-2.5 py-2 text-[10.5px] font-semibold text-success-700"><MessageCircle :size="12" />Receiver</a>
             <button type="button" class="inline-flex items-center gap-1 rounded-lg border border-ink-900/10 px-2.5 py-2 text-[10.5px] font-semibold" @click="detailOpenId=detailOpenId===delivery.id ? '' : delivery.id"><Clock3 :size="12" />Timeline</button>
+            <button
+              type="button"
+              class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-ink-900/15 bg-surface px-2.5 py-2 text-[10.5px] font-semibold transition hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none motion-reduce:transition-none"
+              :aria-label="unreadFor(delivery.id) ? `Chat with ${delivery.sender_name}, ${unreadFor(delivery.id)} unread` : `Chat with ${delivery.sender_name}`"
+              @click="openChat(delivery)"
+            >
+              <MessageCircle :size="12" /> Chat
+              <span
+                v-if="unreadFor(delivery.id)"
+                class="inline-flex min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[9.5px] font-semibold text-ink-950 tabular-nums"
+              >{{ unreadFor(delivery.id) }}</span>
+            </button>
             <button v-if="can('shipments.view')" type="button" class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-2 text-[10.5px] font-semibold" :class="legsOpenId===delivery.id ? 'border-brand-300 bg-brand-50 text-brand-700' : 'border-ink-900/10'" @click="legsOpenId=legsOpenId===delivery.id ? '' : delivery.id"><Truck :size="12" />Legs</button>
             <div v-if="delivery.tracking_url" class="flex w-full flex-wrap items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50/45 px-2.5 py-2 sm:w-auto dark:border-brand-400/20 dark:bg-brand-400/5">
               <span class="inline-flex items-center gap-1 text-[9.5px] font-semibold text-brand-700 dark:text-brand-200">
@@ -754,7 +807,7 @@ function paymentLabel(delivery: Delivery) {
             <div class="mt-2 flex flex-wrap gap-2">
               <input v-model="verifyCode" maxlength="6" inputmode="numeric" placeholder="000000" class="w-28 rounded-lg border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[12px]" />
               <button type="button" :disabled="verifyBusyId === delivery.id" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" @click="verifyDelivery(delivery)">
-                <Loader2 v-if="verifyBusyId === delivery.id" :size="12" class="animate-spin" />
+                <BolLoader v-if="verifyBusyId === delivery.id" :size="12" />
                 Verify & complete
               </button>
             </div>
@@ -942,12 +995,21 @@ function paymentLabel(delivery: Delivery) {
             Cancel
           </button>
           <button type="submit" :disabled="saving || !can('shipments.create')" class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-4 py-2.5 text-[11.5px] font-semibold text-ink-950 hover:bg-accent-500 disabled:opacity-50">
-            <Loader2 v-if="saving" :size="14" class="animate-spin" />
+            <BolLoader v-if="saving" :size="14" />
             <Check v-else :size="14" />
             Save delivery
           </button>
         </footer>
       </form>
     </div>
+
+    <ShipmentChat
+      :open="!!chatDeliveryId"
+      :delivery-id="chatDeliveryId || null"
+      :counterpart-name="chatCounterpart"
+      @close="closeChat"
+      @read="onChatRead"
+      @unavailable="onChatUnavailable"
+    />
   </div>
 </template>

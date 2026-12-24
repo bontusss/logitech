@@ -71,6 +71,8 @@ func newTestEnv(t *testing.T) *testEnv {
 	// Delete tenant data only. TRUNCATE ... CASCADE would also wipe the global
 	// role templates that the seed migration installs once.
 	_, err = pool.Exec(t.Context(), `
+		DELETE FROM partnership_enquiries;
+		DELETE FROM testimonials;
 		DELETE FROM partner_leg_links;
 		DELETE FROM leg_exceptions;
 		DELETE FROM leg_settlements;

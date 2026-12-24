@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import {
   Building2,
+  CalendarCheck,
+  Handshake,
+  History,
   Landmark,
+  Layers,
   LayoutDashboard,
+  Lock,
   LogOut,
   Mail,
   Menu,
+  MessageCircle,
   Percent,
+  Settings,
   ShieldCheck,
-  Store,
+  Truck,
   Users,
   X,
 } from 'lucide-vue-next'
@@ -26,59 +33,112 @@ const route = useRoute()
 
 const mobileOpen = ref(false)
 
-const navItems: AdminNavItem[] = [
+interface AdminNavGroup {
+  label: string
+  items: AdminNavItem[]
+}
+
+const navGroups: AdminNavGroup[] = [
   {
-    label: 'Overview',
-    to: '/admin',
-    icon: LayoutDashboard,
-    active: (path) => path === '/admin',
+    label: 'Menu',
+    items: [
+      {
+        label: 'Overview',
+        to: '/admin',
+        icon: LayoutDashboard,
+        active: (path) => path === '/admin',
+      },
+      {
+        label: 'Customers',
+        to: '/admin/customers',
+        icon: Users,
+        active: (path) => path === '/admin/customers',
+      },
+      {
+        label: 'Admins',
+        to: '/admin/admins',
+        icon: ShieldCheck,
+        active: (path) => path === '/admin/admins',
+      },
+      {
+        label: 'Businesses & providers',
+        to: '/admin/businesses',
+        icon: Building2,
+        active: (path) => path === '/admin/businesses' || path.startsWith('/admin/businesses/'),
+      },
+      {
+        label: 'Settlements',
+        to: '/admin/settlements',
+        icon: Landmark,
+        active: (path) => path === '/admin/settlements',
+      },
+      {
+        label: 'Email',
+        to: '/admin/emails',
+        icon: Mail,
+        active: (path) => path === '/admin/emails',
+      },
+      {
+        label: 'Shipment chats',
+        to: '/admin/shipment-chats',
+        icon: MessageCircle,
+        active: (path) => path === '/admin/shipment-chats',
+      },
+      {
+        label: 'Partnership enquiries',
+        to: '/admin/partnership-enquiries',
+        icon: Handshake,
+        active: (path) => path === '/admin/partnership-enquiries',
+      },
+      {
+        label: 'Activity logs',
+        to: '/admin/activity',
+        icon: History,
+        active: (path) => path === '/admin/activity',
+      },
+    ],
   },
   {
-    label: 'Providers',
-    to: '/admin/providers',
-    icon: Store,
-    active: (path) => path === '/admin/providers',
-  },
-  {
-    label: 'Customers',
-    to: '/admin/customers',
-    icon: Users,
-    active: (path) => path === '/admin/customers',
-  },
-  {
-    label: 'Admins',
-    to: '/admin/admins',
-    icon: ShieldCheck,
-    active: (path) => path === '/admin/admins',
-  },
-  {
-    label: 'Businesses',
-    to: '/admin/businesses',
-    icon: Building2,
-    active: (path) => path === '/admin/businesses' || path.startsWith('/admin/businesses/'),
-  },
-  {
-    label: 'Settlements',
-    to: '/admin/settlements',
-    icon: Landmark,
-    active: (path) => path === '/admin/settlements',
-  },
-  {
-    label: 'Commission',
-    to: '/admin/settings',
-    icon: Percent,
-    active: (path) => path === '/admin/settings',
-  },
-  {
-    label: 'Email',
-    to: '/admin/emails',
-    icon: Mail,
-    active: (path) => path === '/admin/emails',
+    label: 'Settings',
+    items: [
+      {
+        label: 'Commission',
+        to: '/admin/settings',
+        icon: Percent,
+        active: (path) => path === '/admin/settings' || path === '/admin/settings/',
+      },
+      {
+        label: 'Partner carriers',
+        to: '/admin/settings/partner-carriers',
+        icon: Truck,
+        active: (path) => path === '/admin/settings/partner-carriers',
+      },
+      {
+        label: 'Booking',
+        to: '/admin/settings/booking',
+        icon: CalendarCheck,
+        active: (path) => path === '/admin/settings/booking',
+      },
+      {
+        label: 'Pages & sections',
+        to: '/admin/settings/sections',
+        icon: Layers,
+        active: (path) => path === '/admin/settings/sections',
+      },
+      {
+        label: 'Security',
+        to: '/admin/settings/security',
+        icon: Lock,
+        active: (path) => path === '/admin/settings/security',
+      },
+    ],
   },
 ]
 
 const pageTitle = computed(() => {
-  const current = navItems.find((item) => item.active(route.path))
+  const current = navGroups
+    .flatMap((group) => group.items)
+    .find((item) => item.active(route.path))
   return current?.label ?? 'Platform admin'
 })
 
@@ -142,22 +202,31 @@ watch(
       </div>
 
       <nav class="flex-1 overflow-y-auto px-3 py-5" aria-label="Admin sections">
-        <p class="px-2 text-[10px] font-semibold text-ink-900/40">Menu</p>
-        <ul class="mt-2 space-y-0.5">
-          <li v-for="item in navItems" :key="item.to">
-            <NuxtLink
-              :to="item.to"
-              :aria-current="item.active(route.path) ? 'page' : undefined"
-              class="sidebar-link flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-2 text-[13px] font-medium"
-              :class="item.active(route.path) ? 'sidebar-link--active' : 'text-ink-900/65 hover:bg-brand-50 hover:text-ink-900 dark:hover:bg-white/5'"
-            >
-              <span class="sidebar-icon">
-                <component :is="item.icon" :size="14" />
-              </span>
-              <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
-            </NuxtLink>
-          </li>
-        </ul>
+        <section
+          v-for="(group, index) in navGroups"
+          :key="group.label"
+          :class="index > 0 ? 'mt-6' : ''"
+        >
+          <p class="flex items-center gap-1.5 px-2 text-[10px] font-semibold text-ink-900/40">
+            <Settings v-if="group.label === 'Settings'" :size="11" />
+            {{ group.label }}
+          </p>
+          <ul class="mt-2 space-y-0.5">
+            <li v-for="item in group.items" :key="item.to">
+              <NuxtLink
+                :to="item.to"
+                :aria-current="item.active(route.path) ? 'page' : undefined"
+                class="sidebar-link flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-2 text-[13px] font-medium"
+                :class="item.active(route.path) ? 'sidebar-link--active' : 'text-ink-900/65 hover:bg-brand-50 hover:text-ink-900 dark:hover:bg-white/5'"
+              >
+                <span class="sidebar-icon">
+                  <component :is="item.icon" :size="14" />
+                </span>
+                <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
       </nav>
 
       <div class="border-t border-ink-900/8 p-3">

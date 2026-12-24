@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/bol-platform/backend/internal/auth"
+	"github.com/bol-platform/backend/internal/chat"
 	"github.com/bol-platform/backend/internal/config"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/ratelimit"
@@ -34,6 +35,7 @@ type API struct {
 	limiter   *ratelimit.Limiter
 	log       *slog.Logger
 	turnstile *turnstile.Verifier
+	chatHub   *chat.Hub
 }
 
 func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, limiter *ratelimit.Limiter, log *slog.Logger) *gin.Engine {
@@ -49,6 +51,8 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 		log:       log,
 		turnstile: turnstile.New(cfg.TurnstileSecret, cfg.TurnstileHostnames),
 	}
+	api.chatHub = chat.NewHub(svc.Redis, log)
+	api.chatHub.Start(context.Background())
 
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
@@ -77,6 +81,8 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 
 	v1.GET("/public/branding", api.publicBranding)
 	v1.GET("/public/config", api.publicConfig)
+	v1.GET("/public/founding-partners", api.rateLimit("public-founding-partners", 60), api.publicFoundingPartners)
+	v1.GET("/public/testimonials", api.rateLimit("public-testimonials", 60), api.publicTestimonials)
 	v1.GET("/public/manifest", api.publicManifest)
 	v1.GET("/public/companies/:subdomain", api.publicCompany)
 	v1.GET("/public/book/:slug", api.rateLimit("public-booking-page", 60), api.publicBookingPage)
@@ -106,12 +112,19 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	marketplace.POST("/quotes", api.rateLimit("marketplace-quote-select", 30), api.optionalAuth(), api.selectMarketplaceQuote)
 	v1.POST("/public/book/:slug/uploads", api.rateLimit("public-booking-upload", 20), api.presignPublicBookingUpload)
 	v1.POST("/public/book/:slug/uploads/:id/complete", api.rateLimit("public-booking-upload-complete", 30), api.completePublicBookingUpload)
-	v1.POST("/public/book/:slug/bookings", api.rateLimit("public-booking-create", 10), api.requireAuth(), api.createPublicBooking)
+	v1.POST("/public/book/:slug/bookings", api.rateLimit("public-booking-create", 10), api.optionalAuth(), api.createPublicBooking)
 	// Legacy guest bookings created before accounts became mandatory can still
 	// be claimed; new bookings are always created against an account.
 	v1.POST("/public/bookings/:reference/claim", api.rateLimit("public-booking-claim", 10), api.optionalAuth(), api.claimPublicBooking)
+	v1.POST("/public/partnership-enquiries", api.rateLimit("partnership-enquiry", 5), api.submitPartnershipEnquiry)
 	v1.GET("/public/receipts/:token", api.rateLimit("public-receipt", 60), api.publicReceipt)
 	v1.POST("/public/riders/:token/deliveries/:id/verify-delivery", api.rateLimit("driver-delivery-verify", 20), api.verifyDeliveryByDriver)
+	v1.GET("/public/riders/:token/deliveries/:id/chat", api.getShipmentChat)
+	v1.POST("/public/riders/:token/deliveries/:id/chat/messages", api.rateLimit("rider-chat-send", 60), api.sendShipmentChatMessage)
+	v1.POST("/public/riders/:token/deliveries/:id/chat/read", api.markShipmentChatRead)
+	v1.POST("/public/riders/:token/deliveries/:id/chat/attachments/presign", api.presignShipmentChatAttachment)
+	v1.POST("/public/riders/:token/deliveries/:id/chat/attachments/:fileId/complete", api.completeShipmentChatAttachment)
+	v1.GET("/public/riders/:token/deliveries/:id/chat/ws", api.shipmentChatWS)
 	v1.GET("/public/riders/:token", api.rateLimit("driver-portal", 60), api.driverPortal)
 	v1.POST("/public/riders/:token/location", api.rateLimit("driver-location", 120), api.updateDriverLocation)
 	v1.DELETE("/public/riders/:token/location", api.rateLimit("driver-location-stop", 30), api.stopDriverLocation)
@@ -125,6 +138,16 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	v1.POST("/invitations/:token/accept", api.rateLimit("invitation-accept", 10), api.acceptInvitation)
 
 	authed := v1.Group("", api.requireAuth())
+
+	// Shipment-specific chat. One conversation per shipment, separate from the
+	// general BOL support chat. Auth is checked per shipment participation.
+	authed.GET("/shipments/chat/unread", api.shipmentChatUnread)
+	authed.GET("/shipments/:deliveryId/chat", api.getShipmentChat)
+	authed.POST("/shipments/:deliveryId/chat/messages", api.rateLimit("shipment-chat-send", 60), api.sendShipmentChatMessage)
+	authed.POST("/shipments/:deliveryId/chat/read", api.markShipmentChatRead)
+	authed.POST("/shipments/:deliveryId/chat/attachments/presign", api.presignShipmentChatAttachment)
+	authed.POST("/shipments/:deliveryId/chat/attachments/:fileId/complete", api.completeShipmentChatAttachment)
+	v1.GET("/shipments/:deliveryId/chat/ws", api.shipmentChatWS)
 	authed.GET("/users/me", api.getMe)
 	authed.PATCH("/users/me", api.updateMe)
 	// In-app notifications and browser push work for every signed-in user.
@@ -179,9 +202,25 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	admin.GET("/overview", api.adminOverview)
 	admin.GET("/businesses", api.listAdminBusinesses)
 	admin.GET("/businesses/:id", api.adminBusinessDetail)
+	admin.PATCH("/businesses/:id", api.updateAdminBusiness)
+	admin.PATCH("/customers/:id", api.updateAdminCustomer)
+	admin.GET("/activity-logs", api.listAdminActivityLogs)
+	// Shipment chat moderation. Any platform account can read and flag.
+	// Replies (intervention) are limited to admin roles in the chat handlers.
+	admin.GET("/shipment-chats", api.listAdminShipmentChats)
+	admin.GET("/shipment-chats/:deliveryId", api.getAdminShipmentChat)
+	admin.POST("/shipment-chats/:deliveryId/flags", api.createAdminChatFlag)
+	admin.PATCH("/shipment-chats/flags/:flagId", api.updateAdminChatFlag)
+	admin.GET("/testimonials", api.adminListTestimonials)
+	admin.POST("/testimonials", api.createAdminTestimonial)
+	admin.PATCH("/testimonials/:id", api.updateAdminTestimonial)
+	admin.DELETE("/testimonials/:id", api.deleteAdminTestimonial)
+	admin.GET("/partnership-enquiries", api.adminListPartnershipEnquiries)
+	admin.PATCH("/partnership-enquiries/:id", api.adminUpdatePartnershipEnquiry)
 	admin.POST("/businesses/:id/approve", api.approveProvider)
 	admin.POST("/businesses/:id/suspend", api.suspendBusiness)
 	admin.POST("/businesses/:id/activate", api.activateBusiness)
+	admin.POST("/businesses/:id/founding-partner", api.setAdminFoundingPartner)
 	admin.POST("/businesses/:id/branches/:branchId/status", api.setAdminBranchStatus)
 	admin.GET("/emails", api.listEmailJobs)
 	admin.GET("/emails/stats", api.adminEmailStats)

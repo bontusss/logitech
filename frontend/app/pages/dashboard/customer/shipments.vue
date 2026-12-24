@@ -6,8 +6,8 @@ import {
   Clock3,
   CreditCard,
   FileText,
-  Loader2,
   MapPin,
+  MessageCircle,
   MessageSquareWarning,
   Package,
   Phone,
@@ -51,14 +51,49 @@ const report = reactive<{ issue_type: CustomerIssueType; description: string }>(
   issue_type: 'delayed',
   description: '',
 })
+const chatDeliveryId = ref('')
+const chatCounterpart = ref('')
+const chatUnread = ref<Record<string, number>>({})
+
+function unreadFor(id: string) {
+  return chatUnread.value[id] ?? 0
+}
+
+async function loadChatUnread() {
+  try {
+    chatUnread.value = (await api<{ unread: Record<string, number> }>('/shipments/chat/unread')).unread || {}
+  } catch {
+    // The badge is a hint. A failed load should not block the page.
+  }
+}
+
+function openChat(booking: CustomerBooking) {
+  chatCounterpart.value = booking.provider_name
+  chatDeliveryId.value = booking.id
+}
+
+function closeChat() {
+  chatDeliveryId.value = ''
+  void loadChatUnread()
+}
+
+function onChatRead(deliveryId: string) {
+  if (deliveryId in chatUnread.value) chatUnread.value[deliveryId] = 0
+}
 
 onMounted(async () => {
   await load()
+  void loadChatUnread()
   const bookingID = typeof route.query.booking === 'string' ? route.query.booking : ''
   if (bookingID) {
     const match = bookings.value.find((booking) => booking.id === bookingID)
     if (match) void openBooking(match)
     if (match && route.query.payment === 'return') void verifyPayment(match)
+  }
+  const chatID = typeof route.query.chat === 'string' ? route.query.chat : ''
+  if (chatID) {
+    const match = bookings.value.find((booking) => booking.id === chatID)
+    if (match) openChat(match)
   }
 })
 
@@ -398,7 +433,7 @@ async function rejectQuote(booking: CustomerBooking) {
     </div>
 
     <div v-if="loading && !bookings.length" class="mt-4 flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-12 text-[12px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading your shipments…
+      <BolLoader :size="15" /> Loading your shipments…
     </div>
 
     <div v-else-if="!filtered.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
@@ -411,7 +446,7 @@ async function rejectQuote(booking: CustomerBooking) {
       <p class="mx-auto mt-1 max-w-md text-[11.5px] leading-relaxed text-ink-900/45">
         {{ search ? 'Try a different reference, provider or route.' : 'Book a provider and your shipment will appear here.' }}
       </p>
-      <AppButton v-if="!search" to="/#rate-search" size="sm" class="mt-4">Find a provider</AppButton>
+      <AppButton v-if="!search" to="/dashboard/customer/providers" size="sm" class="mt-4">Find a provider</AppButton>
     </div>
 
     <ul v-else class="mt-4 space-y-2.5">
@@ -476,7 +511,7 @@ async function rejectQuote(booking: CustomerBooking) {
                 class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[10.5px] font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60"
                 @click="payNow(booking)"
               >
-                <Loader2 v-if="payingId === booking.id" :size="12" class="animate-spin" />
+                <BolLoader v-if="payingId === booking.id" :size="12" />
                 <CreditCard v-else :size="12" /> Pay now
               </button>
               <button
@@ -486,6 +521,19 @@ async function rejectQuote(booking: CustomerBooking) {
                 @click="openReceipt(booking)"
               >
                 <FileText :size="12" /> Receipt
+              </button>
+              <button
+                v-if="['awaiting_payment', 'confirmed', 'accepted'].includes(booking.request_status) || ['assigned', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'cancelled', 'delivery_failed', 'returned'].includes(booking.status)"
+                type="button"
+                class="relative inline-flex min-h-9 items-center gap-1 rounded-lg border border-ink-900/15 bg-surface px-2.5 py-1.5 text-[10.5px] font-semibold transition hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none motion-reduce:transition-none"
+                :aria-label="unreadFor(booking.id) ? `Chat with ${booking.provider_name}, ${unreadFor(booking.id)} unread` : `Chat with ${booking.provider_name}`"
+                @click="openChat(booking)"
+              >
+                <MessageCircle :size="12" /> Chat
+                <span
+                  v-if="unreadFor(booking.id)"
+                  class="inline-flex min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[9.5px] font-semibold text-ink-950 tabular-nums"
+                >{{ unreadFor(booking.id) }}</span>
               </button>
               <button
                 type="button"
@@ -563,7 +611,7 @@ async function rejectQuote(booking: CustomerBooking) {
                   class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
                   @click="acceptQuote(selected)"
                 >
-                  <Loader2 v-if="quoteBusyId === selected.id" :size="12" class="animate-spin" />
+                  <BolLoader v-if="quoteBusyId === selected.id" :size="12" />
                   <BadgeCheck v-else :size="12" /> Accept quote
                 </button>
                 <button
@@ -668,7 +716,7 @@ async function rejectQuote(booking: CustomerBooking) {
                     class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
                     @click="payNow(selected)"
                   >
-                    <Loader2 v-if="payingId === selected.id" :size="12" class="animate-spin" />
+                    <BolLoader v-if="payingId === selected.id" :size="12" />
                     <CreditCard v-else :size="12" /> Pay with Paystack
                   </button>
                   <button
@@ -677,7 +725,7 @@ async function rejectQuote(booking: CustomerBooking) {
                     class="inline-flex items-center gap-1.5 rounded-lg border border-ink-900/15 bg-surface px-3 py-2 text-[11px] font-semibold disabled:opacity-50"
                     @click="verifyPayment(selected)"
                   >
-                    <Loader2 v-if="verifyingId === selected.id" :size="12" class="animate-spin" />
+                    <BolLoader v-if="verifyingId === selected.id" :size="12" />
                     I’ve paid. Verify
                   </button>
                 </div>
@@ -710,7 +758,7 @@ async function rejectQuote(booking: CustomerBooking) {
                 </NuxtLink>
               </div>
               <div v-if="timelineLoading" class="mt-3 flex items-center gap-2 text-[11px] text-ink-900/45">
-                <Loader2 :size="13" class="animate-spin" /> Loading updates…
+                <BolLoader :size="13" /> Loading updates…
               </div>
               <ol v-else-if="timeline.length" class="mt-3 space-y-3">
                 <li v-for="(event, index) in timeline.slice().reverse()" :key="`${event.created_at}-${index}`" class="flex gap-2.5">
@@ -754,12 +802,20 @@ async function rejectQuote(booking: CustomerBooking) {
                 class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
                 @click="submitReport"
               >
-                <Loader2 v-if="reportBusy" :size="12" class="animate-spin" />
+                <BolLoader v-if="reportBusy" :size="12" />
                 Submit report
               </button>
             </section>
 
             <div class="mt-4 flex flex-wrap justify-end gap-2">
+              <button
+                v-if="['awaiting_payment', 'confirmed', 'accepted'].includes(selected.request_status) || ['assigned', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered', 'cancelled', 'delivery_failed', 'returned'].includes(selected.status)"
+                type="button"
+                class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-ink-900/15 bg-surface px-3 py-2 text-[11.5px] font-semibold transition hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none motion-reduce:transition-none"
+                @click="openChat(selected)"
+              >
+                <MessageCircle :size="13" /> Chat with {{ selected.provider_name }}
+              </button>
               <button
                 type="button"
                 class="inline-flex items-center gap-1.5 rounded-lg border border-ink-900/15 bg-surface px-3 py-2 text-[11.5px] font-semibold transition hover:bg-canvas"
@@ -782,7 +838,7 @@ async function rejectQuote(booking: CustomerBooking) {
                 class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11.5px] font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
                 @click="cancelBooking"
               >
-                <Loader2 v-if="cancelBusy" :size="13" class="animate-spin" />
+                <BolLoader v-if="cancelBusy" :size="13" />
                 Cancel shipment
               </button>
               <button
@@ -800,5 +856,12 @@ async function rejectQuote(booking: CustomerBooking) {
     </Teleport>
 
     <CustomerReceiptDialog :open="receiptOpen" :booking="receiptBooking" @close="receiptOpen = false" />
+    <ShipmentChat
+      :open="!!chatDeliveryId"
+      :delivery-id="chatDeliveryId || null"
+      :counterpart-name="chatCounterpart"
+      @close="closeChat"
+      @read="onChatRead"
+    />
   </div>
 </template>

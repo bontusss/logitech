@@ -2,7 +2,6 @@
 import {
   ArrowRight,
   CircleAlert,
-  Loader2,
   MapPin,
   Package,
   Search,
@@ -117,7 +116,7 @@ function trackBooking(booking: CustomerBooking) {
             :disabled="loading"
             class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-5 py-2.5 text-[12px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
           >
-            <Loader2 v-if="loading" :size="14" class="animate-spin" />
+            <BolLoader v-if="loading" :size="14" />
             <Search v-else :size="14" />
             Track
           </button>

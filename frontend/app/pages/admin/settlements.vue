@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleAlert, Loader2, Play, RefreshCw } from 'lucide-vue-next'
+import { CircleAlert, Play, RefreshCw } from 'lucide-vue-next'
 
 definePageMeta({ layout: 'admin' })
 useHead({ title: 'Settlements · BOL Admin' })
@@ -189,7 +189,7 @@ const totals = computed(() => ({
         </p>
       </div>
       <button type="button" :disabled="running" class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-4 py-2.5 text-[11.5px] font-semibold text-ink-950 disabled:opacity-60" @click="runPayouts">
-        <Loader2 v-if="running" :size="13" class="animate-spin" />
+        <BolLoader v-if="running" :size="13" />
         <Play v-else :size="13" />
         Run payouts now
       </button>
@@ -200,7 +200,7 @@ const totals = computed(() => ({
     </p>
 
     <div v-if="loading" class="flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-10 text-[12px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading settlements…
+      <BolLoader :size="15" /> Loading settlements…
     </div>
 
     <template v-else>
@@ -258,8 +258,8 @@ const totals = computed(() => ({
           </label>
         </div>
         <div class="mt-2.5 flex flex-wrap gap-2">
-          <button type="button" :disabled="adminBusy === 'verify'" class="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" @click="verifyDeliveryException">Verify delivery</button>
-          <button type="button" :disabled="adminBusy === 'refund'" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700 disabled:opacity-50" @click="refundBooking">Start refund</button>
+          <button type="button" :disabled="adminBusy === 'verify'" class="rounded-lg border border-success-200 bg-success-50 px-3 py-2 text-[11px] font-semibold text-success-700 transition hover:border-success-300 disabled:opacity-50 dark:border-success-500/25 dark:bg-success-500/10 dark:text-success-200" @click="verifyDeliveryException">Verify delivery</button>
+          <button type="button" :disabled="adminBusy === 'refund'" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700 transition hover:border-red-300 disabled:opacity-50 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-200" @click="refundBooking">Start refund</button>
           <button type="button" :disabled="adminBusy === 'dispute'" class="rounded-lg border border-ink-900/15 px-3 py-2 text-[11px] font-semibold disabled:opacity-50" @click="setDispute(true)">Mark disputed</button>
           <button type="button" :disabled="adminBusy === 'dispute'" class="rounded-lg border border-ink-900/15 px-3 py-2 text-[11px] font-semibold disabled:opacity-50" @click="setDispute(false)">Clear dispute</button>
         </div>
@@ -301,7 +301,7 @@ const totals = computed(() => ({
                 class="inline-flex items-center gap-1 rounded-lg border border-ink-900/15 px-2.5 py-1.5 text-[10.5px] font-semibold disabled:opacity-50"
                 @click="retryPayout(payout)"
               >
-                <Loader2 v-if="retryingId === payout.id" :size="11" class="animate-spin" />
+                <BolLoader v-if="retryingId === payout.id" :size="11" />
                 <RefreshCw v-else :size="11" /> Retry
               </button>
             </div>

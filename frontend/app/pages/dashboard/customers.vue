@@ -3,7 +3,6 @@ import {
   ChevronDown,
   CircleAlert,
   ExternalLink,
-  Loader2,
   Mail,
   Package,
   Phone,
@@ -215,7 +214,7 @@ async function toggleCustomer(customer: ProviderCustomer) {
       </div>
 
       <div v-if="loading" class="flex items-center justify-center gap-2 p-12 text-[12px] text-ink-900/45">
-        <Loader2 :size="15" class="animate-spin" /> Loading customers…
+        <BolLoader :size="15" /> Loading customers…
       </div>
       <div v-else-if="!filtered.length" class="p-10 text-center">
         <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-canvas text-brand-700 dark:bg-white/5 dark:text-brand-200">
@@ -275,7 +274,7 @@ async function toggleCustomer(customer: ProviderCustomer) {
             </div>
 
             <div v-if="shipmentsLoading === customer.customer_id" class="mt-3 flex items-center gap-2 text-[11px] text-ink-900/45">
-              <Loader2 :size="13" class="animate-spin" /> Loading shipments…
+              <BolLoader :size="13" /> Loading shipments…
             </div>
             <div v-else-if="shipments[customer.customer_id]?.length" class="mt-3 space-y-2">
               <div

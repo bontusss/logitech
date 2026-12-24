@@ -252,7 +252,7 @@ const reviewNotes = [
     </section>
 
     <section>
-      <h2>9. Cookies and local storage</h2>
+      <h2 id="cookies">9. Cookies and local storage</h2>
       <p>
         BOL uses cookies and local storage to keep you signed in, protect forms, remember your theme
         and understand basic product usage. Essential cookies are required for the service to work.

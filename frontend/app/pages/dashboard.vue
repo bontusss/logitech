@@ -11,7 +11,6 @@ import {
   Download,
   ExternalLink,
   Landmark,
-  Loader2,
   MailCheck,
   Route,
   Share2,
@@ -600,7 +599,7 @@ const analyticsPath = computed(() =>
     </div>
 
     <div v-if="loading" class="overview-card mt-5 flex items-center gap-2 rounded-xl border p-5 text-[12px] text-ink-900/50">
-      <Loader2 :size="16" class="animate-spin" /> Loading workspace…
+      <BolLoader :size="16" /> Loading workspace…
     </div>
 
     <p v-else-if="error" role="alert" class="mt-5 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-[12px] text-red-700">
@@ -763,7 +762,7 @@ const analyticsPath = computed(() =>
                   class="col-span-2 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-ink-900/10 bg-surface px-3 py-2 text-[11.5px] font-semibold text-ink-900/70 transition hover:border-accent-500/40 disabled:opacity-50 sm:col-span-1"
                   @click="generateBookingQrCode"
                 >
-                  <Loader2 v-if="generatingQr" :size="14" class="animate-spin" />
+                  <BolLoader v-if="generatingQr" :size="14" />
                   <Download v-else :size="14" />
                   QR code
                 </button>
@@ -1107,6 +1106,6 @@ const analyticsPath = computed(() =>
   </div>
 
   <div v-else class="mt-6 flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-8 text-[12px] text-ink-900/45">
-    <Loader2 :size="15" class="animate-spin" /> Preparing your dashboard…
+    <BolLoader :size="15" /> Preparing your dashboard…
   </div>
 </template>

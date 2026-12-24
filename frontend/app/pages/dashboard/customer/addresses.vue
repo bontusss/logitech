@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
   CircleAlert,
-  Loader2,
   MapPin,
   Pencil,
   Plus,
@@ -217,7 +216,7 @@ onMounted(load)
     </div>
 
     <div v-if="loading" class="mt-4 flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-12 text-[12px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading your addresses…
+      <BolLoader :size="15" /> Loading your addresses…
     </div>
 
     <div v-else-if="!addresses.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
@@ -412,7 +411,7 @@ onMounted(load)
               :disabled="saving"
               class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
             >
-              <Loader2 v-if="saving" :size="13" class="animate-spin" />
+              <BolLoader v-if="saving" :size="13" />
               {{ editingId ? 'Save changes' : 'Save address' }}
             </button>
           </div>

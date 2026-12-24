@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { Bell, BellRing, CheckCheck, Loader2, Smartphone } from 'lucide-vue-next'
+import { Bell, BellRing, CheckCheck, Smartphone, X } from 'lucide-vue-next'
 
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const panelStyle = ref<Record<string, string>>({})
 const enabling = ref(false)
+const pushConfigLoaded = ref(false)
+const pushPromptDismissed = ref(false)
 const { user } = useAuth()
+const route = useRoute()
 const {
   items,
   unread,
@@ -26,6 +29,22 @@ const {
 } = useNotifications()
 
 const recent = computed(() => items.value.slice(0, 8))
+
+// Mobile bottom sheet asking for browser alerts. It comes back on every page
+// visit until the device is subscribed to push.
+const showPushPrompt = computed(
+  () =>
+    pushConfigLoaded.value &&
+    Boolean(user.value?.id) &&
+    pushEnabled.value &&
+    !pushSubscribed.value &&
+    permission.value !== 'denied' &&
+    !pushPromptDismissed.value,
+)
+
+function dismissPushPrompt() {
+  pushPromptDismissed.value = true
+}
 
 function toggle() {
   open.value = !open.value
@@ -70,7 +89,9 @@ async function selectNotification(id: string, url: string) {
 async function enableBrowserPush() {
   enabling.value = true
   try {
-    await enablePush()
+    const enabled = await enablePush()
+    if (enabled) pushPromptDismissed.value = true
+    else if (permission.value === 'denied') pushPromptDismissed.value = true
   } finally {
     enabling.value = false
   }
@@ -96,9 +117,18 @@ watch(
   async (id) => {
     if (!id) return
     await Promise.all([load(), loadPushConfig()])
+    pushConfigLoaded.value = true
     startPolling()
   },
   { immediate: true },
+)
+
+// Show the prompt again on each visit until alerts are turned on.
+watch(
+  () => route.fullPath,
+  () => {
+    pushPromptDismissed.value = false
+  },
 )
 
 onMounted(() => {
@@ -152,7 +182,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="loading && !loaded" class="flex items-center justify-center gap-2 px-3.5 py-8 text-[11.5px] text-ink-900/45">
-        <Loader2 :size="14" class="animate-spin" /> Loading…
+        <BolLoader :size="14" /> Loading…
       </div>
 
       <ul v-else-if="recent.length" class="max-h-80 divide-y divide-ink-900/6 overflow-y-auto dark:divide-white/5">
@@ -213,6 +243,63 @@ onBeforeUnmount(() => {
         >
           View all notifications
         </NuxtLink>
+      </div>
+    </Teleport>
+
+    <Teleport to="body">
+      <div
+        v-if="showPushPrompt"
+        class="fixed inset-0 z-[90] sm:hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="push-prompt-title"
+      >
+        <div class="absolute inset-0 bg-ink-950/50" @click="dismissPushPrompt" />
+        <div
+          class="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-ink-900/10 bg-surface px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink-900 shadow-[0_-18px_40px_-20px_rgba(0,0,0,0.5)] dark:border-white/10"
+        >
+          <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-ink-900/15 dark:bg-white/15" />
+          <div class="flex items-start gap-3">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-ink-950">
+              <BellRing :size="18" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <h2 id="push-prompt-title" class="text-[14px] font-semibold tracking-[-0.01em]">
+                Get alerts even when BOL is closed.
+              </h2>
+              <p class="mt-1 text-[12px] leading-relaxed text-ink-900/55">
+                Turn on browser notifications for this device. You will hear about new bookings, updates and messages as they happen.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-900/40 transition hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/10"
+              aria-label="Close alert prompt"
+              @click="dismissPushPrompt"
+            >
+              <X :size="16" />
+            </button>
+          </div>
+          <div class="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-[13px] font-semibold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:opacity-60"
+              :disabled="enabling"
+              @click="enableBrowserPush"
+            >
+              <BolLoader v-if="enabling" :size="15" />
+              <Smartphone v-else :size="15" />
+              {{ enabling ? 'Turning on…' : 'Turn on alerts' }}
+            </button>
+            <button
+              type="button"
+              class="min-h-10 w-full rounded-full px-4 py-2 text-[12.5px] font-medium text-ink-900/55 transition hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/5"
+              @click="dismissPushPrompt"
+            >
+              Not now
+            </button>
+          </div>
+        </div>
       </div>
     </Teleport>
   </div>

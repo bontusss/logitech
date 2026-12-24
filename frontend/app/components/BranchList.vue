@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, Loader2, MapPin, Plus, Power } from 'lucide-vue-next'
+import { Building2, MapPin, Plus, Power } from 'lucide-vue-next'
 import type { Branch, StaffMember } from '~/types/auth'
 
 const props = withDefaults(
@@ -51,7 +51,7 @@ function managerName(branch: Branch) {
     </div>
 
     <div v-if="loading" class="flex items-center gap-2 px-5 py-10 text-[12.5px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading hubs…
+      <BolLoader :size="15" /> Loading hubs…
     </div>
 
     <div v-else-if="branches.length === 0" class="px-5 py-12 text-center">

@@ -471,5 +471,7 @@ watch(
         </div>
       </main>
     </div>
+
+    <AddressBookPrompt v-if="isCustomer && user" />
   </div>
 </template>

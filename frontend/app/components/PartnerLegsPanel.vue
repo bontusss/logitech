@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertTriangle, ArrowRight, Check, Loader2, PackageCheck, Pencil, RefreshCw, Truck, Upload, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowRight, Check, PackageCheck, Pencil, RefreshCw, Truck, Upload, X } from 'lucide-vue-next'
 
 const props = defineProps<{ deliveryId: string }>()
 const emit = defineEmits<{ (event: 'changed'): void }>()
@@ -302,13 +302,13 @@ async function saveOperator(leg: DeliveryLeg) {
         </div>
       </div>
       <button type="button" class="flex size-8 items-center justify-center rounded-lg text-ink-900/45 hover:bg-canvas" aria-label="Refresh legs" :disabled="loading" @click="reload">
-        <Loader2 v-if="loading" :size="14" class="animate-spin" />
+        <BolLoader v-if="loading" :size="14" />
         <RefreshCw v-else :size="14" />
       </button>
     </div>
 
     <div v-if="loading && !payload" class="flex items-center gap-2 p-4 text-[11.5px] text-ink-900/50">
-      <Loader2 :size="14" class="animate-spin" /> Loading legs…
+      <BolLoader :size="14" /> Loading legs…
     </div>
     <p v-else-if="disabled" class="mt-2 text-[11px] text-ink-900/50">Partner carriers are not enabled for your company.</p>
     <template v-else-if="payload">
@@ -370,7 +370,7 @@ async function saveOperator(leg: DeliveryLeg) {
                 <input v-model="sf(leg.id).note" maxlength="500" placeholder="e.g. Left Aba park at 7am" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-[11.5px] dark:border-slate-700 dark:bg-slate-950/40" />
               </label>
               <button type="submit" class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[11px] font-semibold text-white hover:bg-accent-400 disabled:opacity-50" :disabled="busyKey === `status-${leg.id}`">
-                <Loader2 v-if="busyKey === `status-${leg.id}`" :size="12" class="animate-spin" />
+                <BolLoader v-if="busyKey === `status-${leg.id}`" :size="12" />
                 <Check v-else :size="12" /> Save update
               </button>
             </form>
@@ -399,7 +399,7 @@ async function saveOperator(leg: DeliveryLeg) {
               <span class="mb-1 block text-[10px] font-medium text-ink-900/55">Photo of the waybill or parcel (or use a waybill number above)</span>
               <div class="flex flex-wrap items-center gap-2">
                 <label class="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-ink-900/12 px-2.5 py-2 text-[10.5px] font-semibold hover:bg-canvas">
-                  <Loader2 v-if="uploadingLeg === leg.id" :size="12" class="animate-spin" />
+                  <BolLoader v-if="uploadingLeg === leg.id" :size="12" />
                   <Upload v-else :size="12" />
                   {{ uploadingLeg === leg.id ? 'Uploading…' : 'Attach photo' }}
                   <input type="file" accept="image/png,image/jpeg,image/webp,application/pdf" class="hidden" :disabled="uploadingLeg === leg.id" @change="onProofFile(leg.id, $event)" />
@@ -412,7 +412,7 @@ async function saveOperator(leg: DeliveryLeg) {
             </div>
             <div class="sm:col-span-2">
               <button type="submit" class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white hover:bg-brand-500 disabled:opacity-50" :disabled="busyKey === `handover-${leg.id}` || uploadingLeg === leg.id">
-                <Loader2 v-if="busyKey === `handover-${leg.id}`" :size="12" class="animate-spin" />
+                <BolLoader v-if="busyKey === `handover-${leg.id}`" :size="12" />
                 <Check v-else :size="12" /> Record handover
               </button>
             </div>
@@ -448,7 +448,7 @@ async function saveOperator(leg: DeliveryLeg) {
               </label>
               <div class="sm:col-span-2">
                 <button type="submit" class="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-[11px] font-semibold text-brand-700 hover:bg-brand-100 disabled:opacity-50" :disabled="busyKey === `operator-${leg.id}`">
-                  <Loader2 v-if="busyKey === `operator-${leg.id}`" :size="12" class="animate-spin" />
+                  <BolLoader v-if="busyKey === `operator-${leg.id}`" :size="12" />
                   <Check v-else :size="12" /> Save carrier
                 </button>
                 <span class="ml-2 text-[10px] text-ink-900/45">Only before the leg starts. The customer price does not change.</span>

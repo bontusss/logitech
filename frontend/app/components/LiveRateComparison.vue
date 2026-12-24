@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   BadgeCheck,
   Clock3,
-  Loader2,
   MapPin,
   PackageCheck,
   Route,
@@ -260,7 +259,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
       </div>
 
       <div v-if="coverageLoading" class="flex flex-col items-center gap-3 py-10 text-center">
-        <Loader2 :size="24" class="animate-spin text-accent-600 dark:text-accent-400" />
+        <BolLoader :size="24" class="text-accent-600 dark:text-accent-400" />
         <p class="text-[13px] font-semibold">Looking for companies that go there…</p>
         <p class="max-w-[280px] text-[11.5px] leading-relaxed text-ink-900/50">
           Looking for companies that go there.
@@ -390,7 +389,7 @@ function coverageHubs(provider: MarketplaceCoverageProvider) {
 
     <template v-else>
       <div v-if="loading" class="flex flex-col items-center gap-3 py-12 text-center">
-        <Loader2 :size="26" class="animate-spin text-accent-600 dark:text-accent-400" />
+        <BolLoader :size="26" class="text-accent-600 dark:text-accent-400" />
         <p class="text-[13px] font-semibold">Getting prices…</p>
         <p v-if="search" class="max-w-[280px] text-[11.5px] leading-relaxed text-ink-900/50">
           Pricing {{ search.weight_kg }} kg on

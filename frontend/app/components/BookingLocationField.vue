@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Crosshair, Loader2, MapPin } from 'lucide-vue-next'
+import { Check, Crosshair, MapPin } from 'lucide-vue-next'
 
 export interface BookingLocation {
   address: string
@@ -187,7 +187,7 @@ function useCurrentLocation() {
         @focus="suggestions.length && (open = true)"
         @keydown.esc="open = false"
       />
-      <Loader2 v-if="searching" :size="15" class="absolute top-3.5 right-3 animate-spin text-slate-500" />
+      <BolLoader v-if="searching" :size="15" class="absolute top-3.5 right-3 text-slate-500" />
       <Check v-else-if="modelValue" :size="15" class="absolute top-3.5 right-3 text-success-600" />
     </div>
     <div class="mt-1.5 flex items-center justify-between gap-2">
@@ -200,7 +200,7 @@ function useCurrentLocation() {
         :disabled="locating"
         @click="useCurrentLocation"
       >
-        <Loader2 v-if="locating" :size="12" class="animate-spin" />
+        <BolLoader v-if="locating" :size="12" />
         <Crosshair v-else :size="12" />
         Use my location
       </button>

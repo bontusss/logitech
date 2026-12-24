@@ -2,7 +2,6 @@
 import {
   ArrowRight,
   CircleAlert,
-  Loader2,
   Star,
   Store,
   Trash2,
@@ -85,7 +84,7 @@ onMounted(load)
     </p>
 
     <div v-if="loading" class="mt-4 flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-12 text-[12px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading your providers…
+      <BolLoader :size="15" /> Loading your providers…
     </div>
 
     <div v-else-if="!providers.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">
@@ -123,7 +122,7 @@ onMounted(load)
             :aria-label="`Remove ${provider.name} from favourites`"
             @click="remove(provider)"
           >
-            <Loader2 v-if="removingId === provider.id" :size="13" class="animate-spin" />
+            <BolLoader v-if="removingId === provider.id" :size="13" />
             <Trash2 v-else :size="13" />
           </button>
         </div>

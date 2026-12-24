@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BellRing, CheckCheck, CircleAlert, Loader2, RefreshCw, Save, Smartphone } from 'lucide-vue-next'
+import { BellRing, CheckCheck, CircleAlert, RefreshCw, Save, Smartphone } from 'lucide-vue-next'
 import type { NotificationPreferences } from '~/composables/useNotifications'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
@@ -234,7 +234,7 @@ function formatTime(value: string) {
     </p>
 
     <div v-if="loading && !loaded" class="mt-4 flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-12 text-[12px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading your notifications…
+      <BolLoader :size="15" /> Loading your notifications…
     </div>
 
     <div v-else-if="!items.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">

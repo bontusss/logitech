@@ -12,6 +12,8 @@ useSeoMeta({
 <template>
   <div>
     <HeroSection />
+    <HomeFoundingPartners />
+    <HomeTestimonials />
     <HomeStakes />
     <HomeFlyers />
     <HomeWhyBol />
@@ -20,5 +22,6 @@ useSeoMeta({
     <HomeRoutesForm />
     <HomeFaq />
     <HomeClosing />
+    <CookieBanner />
   </div>
 </template>

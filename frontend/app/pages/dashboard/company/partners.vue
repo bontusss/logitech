@@ -5,7 +5,6 @@ import {
   Building2,
   Check,
   Clock,
-  Loader2,
   MapPin,
   Pencil,
   Phone,
@@ -307,7 +306,7 @@ async function toggleStatus(partner: Partner) {
         <div class="flex flex-col-reverse gap-2 border-t border-ink-900/8 p-5 sm:flex-row sm:justify-end sm:px-6 sm:pb-6">
           <button type="button" :disabled="saving" class="rounded-lg border border-ink-900/10 px-4 py-2.5 text-[11px] font-semibold text-ink-900/60 hover:bg-canvas disabled:opacity-50" @click="closeForm">Cancel</button>
           <button type="submit" :disabled="saving" class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-4 py-2.5 text-[11px] font-semibold text-white hover:bg-accent-400 disabled:opacity-50">
-            <Loader2 v-if="saving" :size="14" class="animate-spin" />
+            <BolLoader v-if="saving" :size="14" />
             <Check v-else :size="14" />
             {{ editingId ? 'Save changes' : 'Add partner' }}
           </button>
@@ -328,7 +327,7 @@ async function toggleStatus(partner: Partner) {
       </div>
 
       <div v-if="loading" class="flex items-center gap-2 p-6 text-[12.5px] text-ink-900/50">
-        <Loader2 :size="15" class="animate-spin" /> Loading partners…
+        <BolLoader :size="15" /> Loading partners…
       </div>
       <div v-else-if="partners.length === 0" class="p-8 text-center">
         <Building2 :size="21" class="mx-auto text-ink-900/25" />

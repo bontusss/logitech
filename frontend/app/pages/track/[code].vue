@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, CheckCircle2, Clock3, Loader2, MapPin, Package } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Clock3, MapPin, Package } from 'lucide-vue-next'
 import type { ShipmentTimeline } from '~/types/customer'
 
 definePageMeta({ layout: false })
@@ -58,7 +58,7 @@ const tone = computed(() => {
     <section class="mx-auto w-full max-w-xl rounded-[18px] border border-ink-900/10 bg-white p-5 shadow-sm sm:p-7">
       <AppLogo :size="34" />
       <div v-if="loading" class="mt-8 flex items-center gap-2 text-[12.5px] text-ink-900/50">
-        <Loader2 :size="16" class="animate-spin" />Loading tracking details…
+        <BolLoader :size="16" />Loading tracking details…
       </div>
       <div v-else-if="error" role="alert" class="mt-8 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-[12.5px] text-red-700">
         <AlertCircle :size="16" class="mt-0.5 shrink-0" />{{ error }}

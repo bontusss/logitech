@@ -10,7 +10,6 @@ import {
   Download,
   Grid3x3,
   List,
-  Loader2,
   MapPin,
   Plus,
   Route,
@@ -1854,7 +1853,7 @@ onMounted(load)
           :disabled="!canCreate || importing"
           @click="importInput?.click()"
         >
-          <Loader2 v-if="importing" :size="14" class="animate-spin" />
+          <BolLoader v-if="importing" :size="14" />
           <Upload v-else :size="14" />
           {{ importing ? 'Importing…' : 'Import CSV' }}
         </button>
@@ -1878,7 +1877,7 @@ onMounted(load)
     </p>
 
     <div v-if="loading" class="flex items-center gap-2 py-10 text-[13px] text-ink-900/50">
-      <Loader2 :size="16" class="animate-spin" /> Loading your coverage…
+      <BolLoader :size="16" /> Loading your coverage…
     </div>
 
     <div v-else class="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
@@ -1933,7 +1932,7 @@ onMounted(load)
           :disabled="!canCreate || savingZone || !zoneForm.geoZoneId"
           @click="addZone"
         >
-          <Loader2 v-if="savingZone" :size="14" class="animate-spin" />
+          <BolLoader v-if="savingZone" :size="14" />
           <Plus v-else :size="14" />
           Add zone
         </button>
@@ -2616,7 +2615,7 @@ onMounted(load)
             Go back and edit
           </button>
           <button type="button" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-4 text-[12.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50" :disabled="savingRoute" @click="confirmSaveRoute">
-            <Loader2 v-if="savingRoute" :size="14" class="animate-spin" />
+            <BolLoader v-if="savingRoute" :size="14" />
             <Check v-else :size="14" />
             {{ savingRoute ? 'Saving…' : 'Confirm and save' }}
           </button>
@@ -2668,7 +2667,7 @@ onMounted(load)
             Cancel
           </button>
           <button type="button" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-4 text-[12.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50" :disabled="bulkSaving || !bulkSelected.length" @click="createBulkRoutes">
-            <Loader2 v-if="bulkSaving" :size="14" class="animate-spin" />
+            <BolLoader v-if="bulkSaving" :size="14" />
             <Plus v-else :size="14" />
             {{ bulkSaving ? 'Creating…' : `Create ${bulkSelected.length} route${bulkSelected.length === 1 ? '' : 's'}` }}
           </button>

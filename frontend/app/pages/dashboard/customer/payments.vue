@@ -4,7 +4,6 @@ import {
   CircleAlert,
   CreditCard,
   FileText,
-  Loader2,
   Package,
 } from 'lucide-vue-next'
 import type { CustomerBooking } from '~/types/customer'
@@ -174,7 +173,7 @@ function openReceipt(booking: CustomerBooking) {
     </div>
 
     <div v-if="loading && !bookings.length" class="mt-4 flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-12 text-[12px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading your payments…
+      <BolLoader :size="15" /> Loading your payments…
     </div>
 
     <div v-else-if="!filtered.length" class="mt-4 rounded-xl border border-ink-900/10 bg-surface p-10 text-center">

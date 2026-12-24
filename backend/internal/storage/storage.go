@@ -41,6 +41,7 @@ const (
 	KindCompanyPhoto  Kind = "company_photo"
 	KindAvatar        Kind = "avatar"
 	KindPackagePhoto  Kind = "package_photo"
+	KindChatImage     Kind = "chat_image"
 	KindDeliveryProof Kind = "delivery_proof"
 	KindManifest      Kind = "manifest"
 	KindInvoice       Kind = "invoice"
@@ -75,6 +76,7 @@ var rules = map[Kind]Rule{
 	KindCompanyPhoto:  {Visibility: VisibilityPublic, ContentTypes: imageTypes, MaxBytes: 8 << 20},
 	KindAvatar:        {Visibility: VisibilityPublic, ContentTypes: imageTypes, MaxBytes: 5 << 20},
 	KindPackagePhoto:  {Visibility: VisibilityPublic, ContentTypes: imageTypes, MaxBytes: 10 << 20},
+	KindChatImage:     {Visibility: VisibilityPublic, ContentTypes: imageTypes, MaxBytes: 10 << 20},
 	KindDeliveryProof: {Visibility: VisibilityPrivate, ContentTypes: documentTypes, MaxBytes: 15 << 20},
 	KindManifest:      {Visibility: VisibilityPrivate, ContentTypes: documentTypes, MaxBytes: 20 << 20},
 	KindInvoice:       {Visibility: VisibilityPrivate, ContentTypes: documentTypes, MaxBytes: 20 << 20},

@@ -1,0 +1,10 @@
+DROP TRIGGER IF EXISTS shipment_chat_admin_events_immutable ON shipment_chat_admin_events;
+DROP FUNCTION IF EXISTS shipment_chat_admin_events_immutable();
+DROP TRIGGER IF EXISTS shipment_message_reads_protected ON shipment_message_reads;
+DROP FUNCTION IF EXISTS shipment_chat_reads_protected();
+DROP TRIGGER IF EXISTS shipment_conversations_protected ON shipment_conversations;
+DROP FUNCTION IF EXISTS shipment_chat_conversations_protected();
+DROP TRIGGER IF EXISTS shipment_messages_immutable ON shipment_messages;
+DROP FUNCTION IF EXISTS shipment_chat_messages_immutable();
+DROP TABLE IF EXISTS shipment_chat_admin_events;
+DROP TABLE IF EXISTS shipment_chat_flags;

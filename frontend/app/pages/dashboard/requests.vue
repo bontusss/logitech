@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   CircleAlert,
   Clock3,
-  Loader2,
   Search,
   Truck,
   X,
@@ -128,7 +127,7 @@ const filtered = computed(() => {
       : filter.value === 'confirmed'
         ? ['confirmed', 'accepted'].includes(r.request_status)
         : ['declined', 'expired', 'cancelled'].includes(r.request_status)
-  return requests.value.filter(r => matches(r) && (!q || [r.sender_name,r.sender_phone,r.receiver_name,r.receiver_phone,r.pickup_address,r.dropoff_address,r.package_category,r.item_description].some(v => (v||'').toLowerCase().includes(q))))
+  return requests.value.filter(r => matches(r) && (!q || [r.sender_name,r.receiver_name,r.pickup_address,r.dropoff_address,r.package_category,r.item_description].some(v => (v||'').toLowerCase().includes(q))))
 })
 const counts=computed(()=>({
   pending:requests.value.filter(r=>r.request_status==='pending').length,
@@ -281,13 +280,13 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
           <input
             v-model="searchQuery"
             type="search"
-            placeholder="Search name, phone or route"
+            placeholder="Search name or route"
             class="w-full rounded-lg border border-ink-900/10 py-2.5 pr-3 pl-9 text-[11.5px] outline-none focus:border-brand-500"
           />
         </label>
       </div>
       <div v-if="loading" class="flex items-center justify-center gap-2 p-12 text-[12px] text-ink-900/45">
-        <Loader2 :size="15" class="animate-spin" /> Loading requests…
+        <BolLoader :size="15" /> Loading requests…
       </div>
       <div v-else-if="!filtered.length" class="p-10 text-center">
         <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:from-brand-400/15 dark:to-brand-400/10 dark:text-brand-200">
@@ -328,14 +327,14 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
             <div class="flex gap-2 rounded-xl bg-brand-50/50 p-2.5 dark:bg-brand-400/5">
               <ArrowUpRight :size="14" class="mt-0.5 shrink-0 text-brand-700 dark:text-brand-200" />
               <div class="min-w-0">
-                <p class="font-medium">{{ request.sender_name }}, {{ request.sender_phone }}</p>
+                <p class="font-medium">{{ request.sender_name }}</p>
                 <p class="mt-0.5 break-words text-ink-900/45">{{ request.pickup_address }}</p>
               </div>
             </div>
             <div class="flex gap-2 rounded-xl bg-red-50/50 p-2.5 dark:bg-red-400/5">
               <ArrowDownLeft :size="14" class="mt-0.5 shrink-0 text-red-600" />
               <div class="min-w-0">
-                <p class="font-medium">{{ request.receiver_name }}, {{ request.receiver_phone }}</p>
+                <p class="font-medium">{{ request.receiver_name }}</p>
                 <p class="mt-0.5 break-words text-ink-900/45">{{ request.dropoff_address }}</p>
               </div>
             </div>
@@ -379,7 +378,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                     :disabled="paymentSavingId === request.id"
                     @click="recordPayment(request, true)"
                   >
-                    <Loader2 v-if="paymentSavingId === request.id" :size="10" class="animate-spin" />
+                    <BolLoader v-if="paymentSavingId === request.id" :size="10" />
                     <Check v-else :size="10" />
                     Record payment
                   </button>
@@ -390,7 +389,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                       :disabled="paymentSavingId === request.id"
                       @click="recordPayment(request, true)"
                     >
-                      <Loader2 v-if="paymentSavingId === request.id" :size="10" class="animate-spin" />
+                      <BolLoader v-if="paymentSavingId === request.id" :size="10" />
                       <Check v-else :size="10" />
                       Update method
                     </button>
@@ -434,7 +433,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                 :disabled="savingRouteId === request.id"
                 @click="saveRoute(request)"
               >
-                <Loader2 v-if="savingRouteId === request.id" :size="11" class="animate-spin" />
+                <BolLoader v-if="savingRouteId === request.id" :size="11" />
                 Save route
               </button>
             </div>
@@ -446,7 +445,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
                 :disabled="savingRouteId === request.id"
                 @click="saveRoute(request)"
               >
-                <Loader2 v-if="savingRouteId === request.id" :size="11" class="animate-spin" />
+                <BolLoader v-if="savingRouteId === request.id" :size="11" />
                 Save route
               </button>
               <button
@@ -595,7 +594,7 @@ function openDelivery(id:string){navigateTo(`/dashboard/deliveries?id=${encodeUR
             :disabled="declineSaving"
             class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
           >
-            <Loader2 v-if="declineSaving" :size="12" class="animate-spin" />
+            <BolLoader v-if="declineSaving" :size="12" />
             {{ declineSaving ? 'Declining…' : 'Decline request' }}
           </button>
         </div>

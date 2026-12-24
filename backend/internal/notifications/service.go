@@ -71,7 +71,7 @@ func categoryForKind(kind string) string {
 	switch kind {
 	case "booking", "booking_request", "booking_claimed":
 		return "bookings"
-	case "delivery", "delivery_status":
+	case "delivery", "delivery_status", "shipment_chat":
 		return "deliveries"
 	case "support", "support_report":
 		return "support"

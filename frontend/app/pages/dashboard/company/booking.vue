@@ -7,7 +7,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Loader2,
   Save,
 } from 'lucide-vue-next'
 import * as QRCode from 'qrcode'
@@ -201,7 +200,7 @@ function downloadQrCode() {
       v-if="loading && !detail"
       class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[13px] text-ink-900/50"
     >
-      <Loader2 :size="16" class="animate-spin" /> Loading workspace…
+      <BolLoader :size="16" /> Loading workspace…
     </p>
 
     <p
@@ -279,7 +278,7 @@ function downloadQrCode() {
                 1–40 lowercase letters, numbers or hyphens. This is the public address of your page.
               </span>
               <span v-if="checkingSlug" class="mt-1 flex items-center gap-1 text-[10.5px] text-ink-900/45">
-                <Loader2 :size="12" class="animate-spin" /> Checking availability…
+                <BolLoader :size="12" /> Checking availability…
               </span>
               <span
                 v-else-if="availabilityForCurrentSlug?.available"
@@ -354,7 +353,7 @@ function downloadQrCode() {
               :disabled="!isVerified || saving"
               class="inline-flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-[12.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Loader2 v-if="saving" :size="15" class="animate-spin" />
+              <BolLoader v-if="saving" :size="15" />
               <Save v-else :size="15" />
               {{ page ? 'Save changes' : 'Create booking page' }}
             </button>
@@ -395,7 +394,7 @@ function downloadQrCode() {
                 class="inline-flex items-center gap-1.5 rounded-lg border border-ink-900/10 px-3 py-2 text-[11.5px] font-semibold text-ink-900/70 transition hover:border-ink-900/25 disabled:opacity-50"
                 @click="generateQrCode"
               >
-                <Loader2 v-if="generatingQr" :size="13" class="animate-spin" />
+                <BolLoader v-if="generatingQr" :size="13" />
                 <CalendarCheck v-else :size="13" />
                 {{ qrCode ? 'Refresh QR code' : 'Create shareable QR code' }}
               </button>

@@ -18,7 +18,6 @@ import {
   Info,
   Instagram,
   Linkedin,
-  Loader2,
   Mail,
   MapPin,
   Package,
@@ -472,14 +471,20 @@ const submittedPriceIsEstimate = ref(true)
 // tells us whether object storage is configured.
 const photoUploadsEnabled = ref(false)
 const photoUploadEnabled = computed(() => photoUploadsEnabled.value)
+const customerAccountRequired = ref(true)
 const { uploadBookingPhoto } = useUploads()
 
 onMounted(async () => {
   try {
-    const settings = await $fetch<{ uploads?: { enabled?: boolean } }>('/public/config', { baseURL: apiBase })
+    const settings = await $fetch<{
+      uploads?: { enabled?: boolean }
+      booking?: { customer_account_required?: boolean }
+    }>('/public/config', { baseURL: apiBase })
     photoUploadsEnabled.value = Boolean(settings.uploads?.enabled)
+    customerAccountRequired.value = settings.booking?.customer_account_required !== false
   } catch {
     photoUploadsEnabled.value = false
+    customerAccountRequired.value = true
   }
 })
 
@@ -852,7 +857,7 @@ function nextStep() {
       error.value = 'Add the receiver’s name and a valid phone number.'
       return
     }
-    if (!signedIn.value) {
+    if (!signedIn.value && customerAccountRequired.value) {
       authRequired.value = true
       return
     }
@@ -910,7 +915,7 @@ function removePhoto() {
 }
 
 async function createBooking() {
-  if (!signedIn.value) {
+  if (!signedIn.value && customerAccountRequired.value) {
     authRequired.value = true
     error.value = ''
     return
@@ -972,10 +977,12 @@ async function createBooking() {
     bookingSavedToAccount.value = Boolean(response.booking.customer_linked)
     clearBookingDraft()
     currentStep.value = 4
-    await navigateTo(`/dashboard/customer/shipments?booking=${encodeURIComponent(response.booking.reference)}`)
+    if (signedIn.value) {
+      await navigateTo(`/dashboard/customer/shipments?booking=${encodeURIComponent(response.booking.reference)}`)
+    }
     return
   } catch (cause) {
-    if (httpStatus(cause) === 401) {
+    if (httpStatus(cause) === 401 && customerAccountRequired.value) {
       await fetchMe()
       authRequired.value = true
       error.value = ''
@@ -1121,7 +1128,7 @@ const bookingCode = computed(() => bookingReference.value
         v-if="status === 'pending'"
         class="booking-panel mx-auto mt-8 flex max-w-3xl items-center gap-2.5 rounded-xl border p-8 text-[16px] text-slate-600"
       >
-        <Loader2 :size="18" class="animate-spin motion-reduce:animate-none" :style="{ color: primary }" />
+        <BolLoader :size="18" class="motion-reduce:animate-none" :style="{ color: primary }" />
         Loading {{ displayName || 'the booking page' }}…
       </div>
       <section
@@ -1397,7 +1404,7 @@ const bookingCode = computed(() => bookingReference.value
                       class="inline-flex min-h-11 items-center gap-1.5 rounded-[6px] px-4 text-[15px] font-semibold text-white disabled:opacity-60"
                       :style="{ backgroundColor: primary }"
                     >
-                      <Loader2 v-if="reviewSaving" :size="14" class="animate-spin motion-reduce:animate-none" />
+                      <BolLoader v-if="reviewSaving" :size="14" class="motion-reduce:animate-none" />
                       <Star v-else :size="14" />
                       {{ reviewSaving ? 'Posting…' : 'Post review' }}
                     </button>
@@ -1671,7 +1678,7 @@ const bookingCode = computed(() => bookingReference.value
                 </div>
                 <label v-else class="booking-soft flex min-h-14 cursor-pointer items-center gap-3 rounded-[6px] border border-dashed border-slate-400 px-3.5 py-3 transition hover:border-[var(--booking-primary)]">
                   <span class="flex size-10 items-center justify-center rounded-[6px] bg-white text-slate-600">
-                    <Loader2 v-if="uploading" :size="18" class="animate-spin motion-reduce:animate-none" />
+                    <BolLoader v-if="uploading" :size="18" class="motion-reduce:animate-none" />
                     <Upload v-else :size="18" />
                   </span>
                   <span class="min-w-0 flex-1">
@@ -1958,9 +1965,67 @@ const bookingCode = computed(() => bookingReference.value
                     :style="{ backgroundColor: primary }"
                     @click="claimBooking"
                   >
-                    <Loader2 v-if="registering" :size="13" class="animate-spin" />
+                    <BolLoader v-if="registering" :size="13" />
                     <UserPlus v-else :size="13" />
                     {{ registering ? 'Saving…' : 'Save to my account' }}
+                  </button>
+                  <p class="mt-2 text-[9.5px] text-slate-500">You can skip this and still track the parcel with the link beside it.</p>
+                </section>
+
+                <section
+                  v-else-if="!signedIn"
+                  class="rounded-[18px] border border-white/70 bg-white/85 p-4 shadow-sm dark:border-white/10 dark:bg-white/5"
+                >
+                  <p class="inline-flex items-center gap-1.5 text-[10px] font-bold text-success-700 dark:text-success-200">
+                    <UserPlus :size="13" /> Optional
+                  </p>
+                  <h3 class="mt-1.5 text-[13.5px] font-bold">Create an account to save this booking</h3>
+                  <p class="mt-1 text-[10.5px] leading-5 text-slate-500">
+                    Follow this parcel in your dashboard and keep bookings from every provider in one place.
+                  </p>
+                  <p
+                    v-if="registerError"
+                    role="alert"
+                    class="mt-3 flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-[10.5px] leading-4 text-red-700"
+                  >
+                    <CircleAlert :size="12" class="mt-0.5 shrink-0" />{{ registerError }}
+                  </p>
+                  <div class="mt-3 space-y-2">
+                    <input
+                      v-model="accountForm.fullName"
+                      type="text"
+                      placeholder="Full name"
+                      class="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-700"
+                    >
+                    <input
+                      v-model="accountForm.email"
+                      type="email"
+                      placeholder="Email address"
+                      class="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-700"
+                    >
+                    <input
+                      v-model="accountForm.phone"
+                      type="tel"
+                      placeholder="Phone number (optional)"
+                      class="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-700"
+                    >
+                    <input
+                      v-model="accountForm.password"
+                      type="password"
+                      placeholder="Password (8+ characters)"
+                      class="min-h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] text-slate-700"
+                    >
+                  </div>
+                  <button
+                    type="button"
+                    :disabled="registering"
+                    class="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-[11px] font-bold text-white disabled:opacity-60"
+                    :style="{ backgroundColor: primary }"
+                    @click="claimBooking"
+                  >
+                    <BolLoader v-if="registering" :size="13" />
+                    <UserPlus v-else :size="13" />
+                    {{ registering ? 'Saving…' : 'Create account and save' }}
                   </button>
                   <p class="mt-2 text-[9.5px] text-slate-500">You can skip this and still track the parcel with the link beside it.</p>
                 </section>
@@ -2051,7 +2116,7 @@ const bookingCode = computed(() => bookingReference.value
                 :style="{ backgroundColor: primary, color: onPrimary }"
                 @click="createBooking"
               >
-                <Loader2 v-if="saving" :size="14" class="animate-spin" />
+                <BolLoader v-if="saving" :size="14" />
                 <Send v-else :size="14" />
                 {{ saving ? 'Sending request…' : 'Request this delivery' }}
               </button>

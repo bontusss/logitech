@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, BarChart3, Check, Loader2, Receipt, RefreshCw, Wallet } from 'lucide-vue-next'
+import { AlertCircle, BarChart3, Check, Receipt, RefreshCw, Wallet } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
 useSeoMeta({ title: 'Partner settlements' })
@@ -242,7 +242,7 @@ onMounted(async () => {
         </div>
 
         <div v-if="loading" class="flex items-center gap-2 p-6 text-[12px] text-ink-900/50">
-          <Loader2 :size="15" class="animate-spin" /> Loading ledger…
+          <BolLoader :size="15" /> Loading ledger…
         </div>
         <div v-else-if="!settlements.length" class="p-8 text-center text-[11.5px] text-ink-900/45">
           No ledger rows match these filters.
@@ -283,7 +283,7 @@ onMounted(async () => {
                       :disabled="busyId === row.id"
                       @click="setStatus(row, 'paid')"
                     >
-                      <Loader2 v-if="busyId === row.id" :size="10" class="animate-spin" />
+                      <BolLoader v-if="busyId === row.id" :size="10" />
                       <Check v-else :size="10" /> Mark paid
                     </button>
                     <button

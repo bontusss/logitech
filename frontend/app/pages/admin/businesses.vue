@@ -8,10 +8,10 @@ import {
   CircleAlert,
   GitBranch,
   Globe2,
-  Loader2,
   Mail,
   MapPin,
   Palette,
+  Pencil,
   Phone,
   Power,
   RefreshCw,
@@ -40,6 +40,8 @@ interface BusinessListItem {
   onboarding_status: string
   verified_at: string | null
   created_at: string
+  founding_partner: boolean
+  founding_partner_until: string | null
   owner_name: string
   owner_email: string
   branch_count: number
@@ -165,8 +167,21 @@ const loadingDetail = ref(false)
 const detailError = ref('')
 const actionError = ref('')
 const actionPending = ref<'' | 'approve' | 'suspend' | 'activate'>('')
+const foundingPending = ref(false)
 const markAsFoundingPartner = ref(false)
 const branchPending = ref('')
+const editing = ref(false)
+const editSaving = ref(false)
+const editError = ref('')
+const editForm = reactive({
+  name: '',
+  business_email: '',
+  phone: '',
+  cac_business_name: '',
+  city: '',
+  state: '',
+  address: '',
+})
 let listRequest = 0
 let detailRequest = 0
 
@@ -292,6 +307,8 @@ async function openBusiness(id: string) {
   detail.value = null
   actionError.value = ''
   markAsFoundingPartner.value = false
+  editing.value = false
+  editError.value = ''
   const request = ++detailRequest
   loadingDetail.value = true
   detailError.value = ''
@@ -312,8 +329,60 @@ function closeDetail() {
   detail.value = null
   detailError.value = ''
   actionError.value = ''
+  editing.value = false
+  editError.value = ''
   detailRequest++
   loadingDetail.value = false
+}
+
+function startEdit() {
+  if (!company.value || !canManage.value) return
+  editForm.name = company.value.name
+  editForm.business_email = company.value.business_email
+  editForm.phone = company.value.phone
+  editForm.cac_business_name = company.value.cac_business_name || ''
+  editForm.city = company.value.city || ''
+  editForm.state = company.value.state || ''
+  editForm.address = company.value.address || ''
+  editError.value = ''
+  editing.value = true
+}
+
+function cancelEdit() {
+  editing.value = false
+  editError.value = ''
+}
+
+async function saveEdit() {
+  if (!company.value || !canManage.value) return
+  if (!editForm.name.trim() || !editForm.business_email.trim() || !editForm.phone.trim()) {
+    editError.value = 'Enter a business name, email and phone number.'
+    return
+  }
+  editSaving.value = true
+  editError.value = ''
+  try {
+    const result = await api<{ company: Company }>(`/admin/businesses/${company.value.id}`, {
+      method: 'PATCH',
+      body: {
+        name: editForm.name.trim(),
+        business_email: editForm.business_email.trim(),
+        phone: editForm.phone.trim(),
+        cac_business_name: editForm.cac_business_name.trim(),
+        city: editForm.city.trim(),
+        state: editForm.state.trim(),
+        address: editForm.address.trim(),
+      },
+    })
+    if (detail.value) detail.value.company = result.company
+    patchListRow(result.company)
+    editing.value = false
+    notify(`${result.company.name} has been updated.`)
+  } catch (err) {
+    editError.value = apiErrorMessage(err, 'Could not update this business.')
+  } finally {
+    editSaving.value = false
+  }
 }
 
 function patchListRow(updated: Company) {
@@ -325,6 +394,41 @@ function patchListRow(updated: Company) {
   row.status = updated.status
   row.onboarding_status = updated.onboarding_status
   row.verified_at = updated.verified_at
+  row.founding_partner = updated.founding_partner
+  row.founding_partner_until = updated.founding_partner_until
+}
+
+async function toggleFoundingPartner() {
+  if (!company.value || foundingPending.value) return
+  const current = company.value
+  const next = !current.founding_partner
+  if (
+    !next &&
+    !window.confirm(
+      `Remove founding partner status from ${current.name}? It will move to the standard commission rate.`,
+    )
+  ) {
+    return
+  }
+  foundingPending.value = true
+  actionError.value = ''
+  try {
+    const result = await api<{ company: Company }>(
+      `/admin/businesses/${current.id}/founding-partner`,
+      { method: 'POST', body: { founding_partner: next } },
+    )
+    if (detail.value) detail.value.company = result.company
+    patchListRow(result.company)
+    notify(
+      result.company.founding_partner
+        ? `${result.company.name} is now a founding partner.`
+        : `${result.company.name} is no longer a founding partner.`,
+    )
+  } catch (err) {
+    actionError.value = apiErrorMessage(err, 'Could not update founding partner status.')
+  } finally {
+    foundingPending.value = false
+  }
 }
 
 async function runBusinessAction(action: 'approve' | 'suspend' | 'activate') {
@@ -418,7 +522,7 @@ onMounted(loadBusinesses)
         </div>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-white/75 px-3 py-2 text-[12px] font-semibold shadow-sm backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:text-brand-700 disabled:translate-y-0 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-surface px-3 py-2 text-[12px] font-semibold shadow-sm backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:text-brand-700 disabled:translate-y-0 disabled:opacity-50"
           :disabled="loadingList"
           @click="loadBusinesses"
         >
@@ -468,7 +572,7 @@ onMounted(loadBusinesses)
         Clear
       </button>
       <span class="ml-auto flex items-center gap-1.5 text-[11.5px] font-medium text-ink-900/45">
-        <Loader2 v-if="loadingList" :size="13" class="animate-spin" />
+        <BolLoader v-if="loadingList" :size="13" />
         {{ businesses.length }} business{{ businesses.length === 1 ? '' : 'es' }}
       </span>
     </form>
@@ -499,7 +603,7 @@ onMounted(loadBusinesses)
         </div>
 
         <div v-if="loadingList && !businesses.length" class="flex items-center gap-2 px-4 py-12 text-[12.5px] text-ink-900/40">
-          <Loader2 :size="16" class="animate-spin" /> Loading businesses…
+          <BolLoader :size="16" /> Loading businesses…
         </div>
 
         <div v-else-if="!businesses.length" class="px-4 py-12 text-center">
@@ -573,7 +677,7 @@ onMounted(loadBusinesses)
 
       <aside class="lg:sticky lg:top-20">
         <section v-if="loadingDetail" class="dash-panel flex items-center gap-2 rounded-xl border px-4 py-12 text-[12.5px] text-ink-900/40">
-          <Loader2 :size="16" class="animate-spin" /> Loading business record…
+          <BolLoader :size="16" /> Loading business record…
         </section>
 
         <section v-else-if="detailError" class="dash-panel rounded-xl border p-5">
@@ -606,17 +710,46 @@ onMounted(loadBusinesses)
                   Founding partner<span v-if="company.founding_partner_until"> until {{ formatDate(company.founding_partner_until) }}</span>
                 </p>
               </div>
-              <button
-                type="button"
-                class="rounded-lg p-1.5 text-ink-900/35 transition hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/10"
-                aria-label="Close business details"
-                @click="closeDetail"
-              >
-                <X :size="15" />
-              </button>
+              <div class="flex shrink-0 items-center gap-1">
+                <button
+                  v-if="canManage && !editing"
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-lg border border-ink-900/10 px-2.5 py-1.5 text-[10.5px] font-semibold transition hover:border-brand-200 hover:text-brand-700 dark:border-white/10"
+                  @click="startEdit"
+                >
+                  <Pencil :size="12" /> Edit
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg p-1.5 text-ink-900/35 transition hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/10"
+                  aria-label="Close business details"
+                  @click="closeDetail"
+                >
+                  <X :size="15" />
+                </button>
+              </div>
             </div>
 
             <div class="mt-3 flex flex-wrap items-center gap-2">
+              <template v-if="company.status === 'verified'">
+                <span
+                  v-if="company.founding_partner"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-accent-100 px-2.5 py-1 text-[11px] font-semibold text-accent-800"
+                >
+                  <BadgeCheck :size="12" />
+                  Founding partner<template v-if="company.founding_partner_until"> until {{ formatDate(company.founding_partner_until) }}</template>
+                </span>
+                <button
+                  type="button"
+                  class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-ink-900/15 bg-surface px-3 py-2 text-[11.5px] font-semibold transition hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none disabled:opacity-50 motion-reduce:transition-none"
+                  :disabled="!canManage || foundingPending"
+                  @click="toggleFoundingPartner"
+                >
+                  <BolLoader v-if="foundingPending" :size="14" />
+                  <BadgeCheck v-else :size="13" />
+                  {{ company.founding_partner ? 'Remove founding partner' : 'Mark as founding partner' }}
+                </button>
+              </template>
               <label
                 v-if="company.status === 'pending' || company.status === 'under_review' || company.status === 'rejected'"
                 class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[11.5px] font-medium text-ink-900/70"
@@ -667,6 +800,113 @@ onMounted(loadBusinesses)
               <CircleAlert :size="12" class="mt-0.5 shrink-0" /> {{ actionError }}
             </p>
           </div>
+
+          <form
+            v-if="editing"
+            class="space-y-3 border-b border-ink-900/8 px-4 py-4 dark:border-white/10"
+            @submit.prevent="saveEdit"
+          >
+            <div class="flex items-center gap-2">
+              <span class="flex size-7 items-center justify-center rounded-lg bg-brand-100 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200">
+                <Pencil :size="13" />
+              </span>
+              <h3 class="text-[12px] font-semibold">Edit business</h3>
+            </div>
+            <label class="block">
+              <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">Business name</span>
+              <input
+                v-model="editForm.name"
+                type="text"
+                required
+                maxlength="200"
+                :disabled="editSaving"
+                class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+              />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">Business email</span>
+              <input
+                v-model="editForm.business_email"
+                type="email"
+                required
+                maxlength="254"
+                :disabled="editSaving"
+                class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+              />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">Phone</span>
+              <input
+                v-model="editForm.phone"
+                type="text"
+                required
+                maxlength="40"
+                :disabled="editSaving"
+                class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+              />
+            </label>
+            <label class="block">
+              <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">CAC business name</span>
+              <input
+                v-model="editForm.cac_business_name"
+                type="text"
+                maxlength="200"
+                :disabled="editSaving"
+                class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+              />
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block">
+                <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">City</span>
+                <input
+                  v-model="editForm.city"
+                  type="text"
+                  maxlength="120"
+                  :disabled="editSaving"
+                  class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+                />
+              </label>
+              <label class="block">
+                <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">State</span>
+                <input
+                  v-model="editForm.state"
+                  type="text"
+                  maxlength="120"
+                  :disabled="editSaving"
+                  class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+                />
+              </label>
+            </div>
+            <label class="block">
+              <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">Address</span>
+              <input
+                v-model="editForm.address"
+                type="text"
+                maxlength="300"
+                :disabled="editSaving"
+                class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+              />
+            </label>
+            <p v-if="editError" role="alert" class="text-[11px] text-red-600">{{ editError }}</p>
+            <div class="flex items-center gap-2">
+              <button
+                type="submit"
+                :disabled="editSaving"
+                class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-1.5 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
+              >
+                <BolLoader v-if="editSaving" :size="12" />
+                {{ editSaving ? 'Saving…' : 'Save changes' }}
+              </button>
+              <button
+                type="button"
+                class="rounded-xl border border-ink-900/10 px-3 py-1.5 text-[11.5px] font-semibold text-ink-900/60 transition hover:border-ink-900/20 hover:text-ink-900 dark:border-white/10 dark:text-slate-300"
+                :disabled="editSaving"
+                @click="cancelEdit"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
 
           <div class="grid grid-cols-2 gap-px bg-ink-900/8 sm:grid-cols-4 dark:bg-white/10">
             <div class="bg-surface px-3 py-3 dark:bg-[#222327]">

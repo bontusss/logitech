@@ -48,7 +48,22 @@ type LoginChallenge struct {
 // ProviderTwoFactorRequired reports whether sign-in for this user must finish
 // with an emailed code or authenticator code.
 func (s *Service) ProviderTwoFactorRequired(ctx context.Context, userID uuid.UUID) (bool, error) {
-	return s.isProviderUser(ctx, userID)
+	provider, err := s.isProviderUser(ctx, userID)
+	if err != nil || !provider {
+		return false, err
+	}
+	return s.providerLoginOTPEnabled(ctx)
+}
+
+// providerLoginOTPEnabled reports whether the platform asks providers to enter
+// a login code. It defaults to true when the settings row is missing.
+func (s *Service) providerLoginOTPEnabled(ctx context.Context) (bool, error) {
+	var enabled bool
+	err := s.DB.QueryRow(ctx, `SELECT provider_login_otp_enabled FROM platform_settings WHERE id = true`).Scan(&enabled)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return true, nil
+	}
+	return enabled, err
 }
 
 // BeginLoginChallenge sends the second-factor challenge for a user whose

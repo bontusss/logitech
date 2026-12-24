@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, RefreshCw, Users } from 'lucide-vue-next'
+import { Pencil, RefreshCw, Users, X } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'admin', layout: 'admin' })
 useSeoMeta({ title: 'Customers · Admin', robots: 'noindex' })
@@ -16,10 +16,23 @@ interface AdminCustomer {
 }
 
 const { api } = useApi()
+const { user } = useAuth()
+const { notify } = useWorkspace()
 
 const customers = ref<AdminCustomer[]>([])
 const loading = ref(true)
 const loadError = ref('')
+
+const editingId = ref('')
+const savingEdit = ref(false)
+const editError = ref('')
+const editForm = reactive({
+  full_name: '',
+  phone: '',
+  status: 'active',
+})
+
+const canManage = computed(() => user.value?.platform_role !== 'support')
 
 function formatDate(value: string | null) {
   if (!value) return '—'
@@ -40,6 +53,49 @@ async function load() {
     loadError.value = apiErrorMessage(err, 'Could not load customers.')
   } finally {
     loading.value = false
+  }
+}
+
+function startEdit(customer: AdminCustomer) {
+  if (!canManage.value) return
+  editingId.value = customer.id
+  editError.value = ''
+  editForm.full_name = customer.full_name
+  editForm.phone = customer.phone || ''
+  editForm.status = customer.status === 'suspended' ? 'suspended' : 'active'
+}
+
+function cancelEdit() {
+  editingId.value = ''
+  editError.value = ''
+}
+
+async function saveEdit(customer: AdminCustomer) {
+  if (!canManage.value) return
+  if (!editForm.full_name.trim()) {
+    editError.value = 'Enter the customer name.'
+    return
+  }
+  savingEdit.value = true
+  editError.value = ''
+  try {
+    const result = await api<{ customer: AdminCustomer }>(`/admin/customers/${customer.id}`, {
+      method: 'PATCH',
+      body: {
+        full_name: editForm.full_name.trim(),
+        phone: editForm.phone.trim(),
+        status: editForm.status,
+      },
+    })
+    customer.full_name = result.customer.full_name
+    customer.phone = result.customer.phone
+    customer.status = result.customer.status
+    editingId.value = ''
+    notify(`${result.customer.full_name} has been updated.`)
+  } catch (err) {
+    editError.value = apiErrorMessage(err, 'Could not update this customer.')
+  } finally {
+    savingEdit.value = false
   }
 }
 
@@ -82,45 +138,136 @@ onMounted(load)
           <h2 class="text-[13.5px] font-semibold">Customer accounts</h2>
           <p class="text-[11px] text-ink-900/40">Marketplace shippers.</p>
         </div>
+        <p v-if="!canManage" class="ml-auto text-[11px] text-ink-900/40">Support accounts have read-only access.</p>
       </div>
 
       <div v-if="loading && !customers.length" class="flex items-center gap-2 px-4 py-10 text-[12.5px] text-ink-900/40">
-        <Loader2 :size="15" class="animate-spin" /> Loading customers…
+        <BolLoader :size="15" /> Loading customers…
       </div>
       <div v-else-if="!customers.length" class="px-4 py-10 text-center text-[12.5px] text-ink-900/40">
         No customer accounts yet.
       </div>
       <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[680px] text-left">
+        <table class="w-full min-w-[760px] text-left">
           <thead class="bg-canvas/70 text-[10.5px] text-ink-900/40 dark:bg-white/5">
             <tr>
               <th class="px-4 py-2.5 font-medium">Customer</th>
               <th class="px-4 py-2.5 font-medium">Phone</th>
+              <th class="px-4 py-2.5 font-medium">Status</th>
               <th class="px-4 py-2.5 font-medium">Email verified</th>
               <th class="px-4 py-2.5 font-medium">Joined</th>
               <th class="px-4 py-2.5 font-medium">Last seen</th>
+              <th class="px-4 py-2.5 text-right font-medium">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-ink-900/6">
-            <tr v-for="customer in customers" :key="customer.id">
-              <td class="px-4 py-3">
-                <p class="text-[12.5px] font-semibold">{{ customer.full_name }}</p>
-                <p class="text-[11px] text-ink-900/40">{{ customer.email }}</p>
-              </td>
-              <td class="px-4 py-3 text-[11.5px] text-ink-900/60">{{ customer.phone || '—' }}</td>
-              <td class="px-4 py-3">
-                <span
-                  class="inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-medium"
-                  :class="customer.email_verified_at
-                    ? 'bg-success-50 text-success-700 border-success-200'
-                    : 'bg-accent-50 text-accent-700 border-accent-200'"
-                >
-                  {{ customer.email_verified_at ? 'Verified' : 'Pending' }}
-                </span>
-              </td>
-              <td class="px-4 py-3 text-[11.5px] text-ink-900/50">{{ formatDate(customer.created_at) }}</td>
-              <td class="px-4 py-3 text-[11.5px] text-ink-900/50">{{ formatDate(customer.last_login_at) }}</td>
-            </tr>
+            <template v-for="customer in customers" :key="customer.id">
+              <tr>
+                <td class="px-4 py-3">
+                  <p class="text-[12.5px] font-semibold">{{ customer.full_name }}</p>
+                  <p class="text-[11px] text-ink-900/40">{{ customer.email }}</p>
+                </td>
+                <td class="px-4 py-3 text-[11.5px] text-ink-900/60">{{ customer.phone || '—' }}</td>
+                <td class="px-4 py-3">
+                  <span
+                    class="inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-medium capitalize"
+                    :class="customer.status === 'suspended'
+                      ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-200'
+                      : 'border-success-200 bg-success-50 text-success-700 dark:border-success-500/25 dark:bg-success-500/10 dark:text-success-200'"
+                  >
+                    {{ customer.status }}
+                  </span>
+                </td>
+                <td class="px-4 py-3">
+                  <span
+                    class="inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-medium"
+                    :class="customer.email_verified_at
+                      ? 'bg-success-50 text-success-700 border-success-200'
+                      : 'bg-accent-50 text-accent-700 border-accent-200'"
+                  >
+                    {{ customer.email_verified_at ? 'Verified' : 'Pending' }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-[11.5px] text-ink-900/50">{{ formatDate(customer.created_at) }}</td>
+                <td class="px-4 py-3 text-[11.5px] text-ink-900/50">{{ formatDate(customer.last_login_at) }}</td>
+                <td class="px-4 py-3 text-right">
+                  <button
+                    v-if="canManage && editingId !== customer.id"
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-lg border border-ink-900/10 px-2.5 py-1.5 text-[11px] font-semibold transition hover:border-brand-200 hover:text-brand-700 disabled:opacity-50"
+                    :disabled="savingEdit"
+                    @click="startEdit(customer)"
+                  >
+                    <Pencil :size="12" /> Edit
+                  </button>
+                  <button
+                    v-else-if="editingId === customer.id"
+                    type="button"
+                    class="rounded-lg p-1.5 text-ink-900/35 transition hover:bg-canvas hover:text-ink-900 dark:hover:bg-white/10"
+                    aria-label="Cancel editing"
+                    @click="cancelEdit"
+                  >
+                    <X :size="14" />
+                  </button>
+                </td>
+              </tr>
+
+              <tr v-if="editingId === customer.id" class="bg-canvas/60 dark:bg-white/5">
+                <td colspan="7" class="px-4 py-3">
+                  <form class="flex flex-wrap items-end gap-3" @submit.prevent="saveEdit(customer)">
+                    <label class="min-w-[160px] flex-1">
+                      <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">Full name</span>
+                      <input
+                        v-model="editForm.full_name"
+                        type="text"
+                        required
+                        maxlength="120"
+                        :disabled="savingEdit"
+                        class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+                      />
+                    </label>
+                    <label class="min-w-[140px] flex-1">
+                      <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">Phone</span>
+                      <input
+                        v-model="editForm.phone"
+                        type="text"
+                        maxlength="40"
+                        :disabled="savingEdit"
+                        class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+                      />
+                    </label>
+                    <label class="min-w-[130px]">
+                      <span class="mb-1 block text-[10.5px] font-medium text-ink-900/60">Status</span>
+                      <select
+                        v-model="editForm.status"
+                        :disabled="savingEdit"
+                        class="min-h-10 w-full rounded-lg border border-ink-900/12 bg-surface px-3 py-2 text-[11.5px]"
+                      >
+                        <option value="active">Active</option>
+                        <option value="suspended">Suspended</option>
+                      </select>
+                    </label>
+                    <button
+                      type="submit"
+                      :disabled="savingEdit"
+                      class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-1.5 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
+                    >
+                      <BolLoader v-if="savingEdit" :size="12" />
+                      {{ savingEdit ? 'Saving…' : 'Save changes' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="rounded-xl border border-ink-900/10 px-3 py-1.5 text-[11.5px] font-semibold text-ink-900/60 transition hover:border-ink-900/20 hover:text-ink-900 dark:border-white/10 dark:text-slate-300"
+                      :disabled="savingEdit"
+                      @click="cancelEdit"
+                    >
+                      Cancel
+                    </button>
+                    <p v-if="editError" role="alert" class="w-full text-[11px] text-red-600">{{ editError }}</p>
+                  </form>
+                </td>
+              </tr>
+            </template>
           </tbody>
         </table>
       </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, CircleAlert, Globe2, Loader2, Save } from 'lucide-vue-next'
+import { CheckCircle2, CircleAlert, Globe2, Save } from 'lucide-vue-next'
 
 const props = withDefaults(
   defineProps<{
@@ -125,7 +125,7 @@ async function save() {
         class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2.5 text-[12px] font-semibold text-ink-950 shadow-sm shadow-accent-500/20 transition hover:bg-accent-400 disabled:opacity-60"
         @click="save"
       >
-        <Loader2 v-if="saving || checking" :size="14" class="animate-spin" />
+        <BolLoader v-if="saving || checking" :size="14" />
         <Save v-else :size="14" />
         Save subdomain
       </button>

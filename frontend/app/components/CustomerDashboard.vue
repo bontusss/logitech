@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CircleAlert,
   FileText,
-  Loader2,
   MapPin,
   Package,
   PackageCheck,
@@ -305,7 +304,7 @@ function transactionStatus(transaction: CustomerTransaction) {
       </div>
 
       <div v-if="loading && !financials" class="mt-4 flex items-center justify-center gap-2 rounded-lg bg-canvas p-8 text-[11.5px] text-ink-900/45">
-        <Loader2 :size="14" class="animate-spin" /> Loading spending…
+        <BolLoader :size="14" /> Loading spending…
       </div>
       <div v-else-if="!spendingSeries.length" class="mt-4 rounded-lg border border-dashed border-ink-900/10 bg-canvas/50 p-6 text-center text-[11.5px] text-ink-900/45">
         No spending yet. Successful shipment payments will appear here.
@@ -347,7 +346,7 @@ function transactionStatus(transaction: CustomerTransaction) {
         </div>
 
         <div v-if="loading && !recentShipments.length" class="flex items-center justify-center gap-2 p-10 text-[12px] text-ink-900/45">
-          <Loader2 :size="15" class="animate-spin" /> Loading your shipments…
+          <BolLoader :size="15" /> Loading your shipments…
         </div>
         <div v-else-if="!recentShipments.length" class="p-8 text-center">
           <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-400/10 dark:text-brand-200">
@@ -445,7 +444,7 @@ function transactionStatus(transaction: CustomerTransaction) {
         </div>
 
         <div v-if="loading && !financials" class="flex items-center justify-center gap-2 p-8 text-[11.5px] text-ink-900/45">
-          <Loader2 :size="14" class="animate-spin" /> Loading transactions…
+          <BolLoader :size="14" /> Loading transactions…
         </div>
         <div v-else-if="!transactions.length" class="p-6 text-center text-[11.5px] text-ink-900/45">
           Payments and processed refunds will appear here.
@@ -500,7 +499,7 @@ function transactionStatus(transaction: CustomerTransaction) {
         </div>
 
         <div v-if="quotesLoading" class="flex items-center justify-center gap-2 p-8 text-[11.5px] text-ink-900/45">
-          <Loader2 :size="14" class="animate-spin" /> Loading quotes…
+          <BolLoader :size="14" /> Loading quotes…
         </div>
         <p v-else-if="quotesError" class="px-4 py-4 text-[11px] text-red-700">{{ quotesError }}</p>
         <div v-else-if="!visibleQuotes.length" class="p-6 text-center">

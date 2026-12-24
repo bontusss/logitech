@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, Loader2, MapPin, Navigation, Square, Truck, UserRound } from 'lucide-vue-next'
+import { AlertCircle, MapPin, MessageCircle, Navigation, Square, Truck, UserRound } from 'lucide-vue-next'
 
 definePageMeta({ layout: false })
 useSeoMeta({
@@ -41,6 +41,7 @@ const deliveryCode = ref('')
 const verifyBusy = ref(false)
 const verifyError = ref('')
 const lastSentAt = ref('')
+const chatOpen = ref(false)
 let watchId: number | null = null
 let lastPostAt = 0
 
@@ -198,7 +199,7 @@ async function stopSharing(notifyServer = true) {
       <AppLogo :size="34" />
 
       <div v-if="loading" class="mt-8 flex items-center gap-2 text-[13px] text-ink-900/50">
-        <Loader2 :size="16" class="animate-spin" /> Opening your driver portal…
+        <BolLoader :size="16" /> Opening your driver portal…
       </div>
       <div v-else-if="error" role="alert" class="mt-8 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-[12.5px] text-red-700">
         <AlertCircle :size="16" class="mt-0.5 shrink-0" /> {{ error }}
@@ -274,13 +275,21 @@ async function stopSharing(notifyServer = true) {
             </p>
           </div>
 
+          <button
+            type="button"
+            class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-ink-900/15 bg-surface px-4 py-2.5 text-[12.5px] font-semibold transition hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none motion-reduce:transition-none"
+            @click="chatOpen = true"
+          >
+            <MessageCircle :size="15" /> Chat with the shipper
+          </button>
+
           <div class="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
             <p class="text-[11px] font-semibold text-emerald-900">Confirm handover</p>
             <p class="mt-0.5 text-[10px] leading-relaxed text-emerald-800/70">Ask the receiver for their six-digit code. Do not share this code or complete the delivery without it.</p>
             <div class="mt-2 flex gap-2">
               <input v-model="deliveryCode" maxlength="6" inputmode="numeric" placeholder="000000" class="w-28 rounded-lg border border-emerald-200 bg-white px-2.5 py-2 font-mono text-[13px]" />
               <button type="button" :disabled="verifyBusy" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11.5px] font-semibold text-white disabled:opacity-50" @click="verifyDelivery">
-                <Loader2 v-if="verifyBusy" :size="13" class="animate-spin" />
+                <BolLoader v-if="verifyBusy" :size="13" />
                 Complete delivery
               </button>
             </div>
@@ -306,5 +315,13 @@ async function stopSharing(notifyServer = true) {
         </p>
       </template>
     </section>
+
+    <ShipmentChat
+      :open="chatOpen && !!portal?.active_assignment"
+      :delivery-id="portal?.active_assignment?.id || null"
+      :rider-token="slug"
+      :counterpart-name="portal?.driver.company_name"
+      @close="chatOpen = false"
+    />
   </main>
 </template>

@@ -23,6 +23,11 @@ type platformSettings struct {
 	PartnerCarriersEnabled       bool       `json:"partner_carriers_enabled"`
 	PartnerStaleGraceHours       int        `json:"partner_stale_grace_hours"`
 	TurnstileEnabled             bool       `json:"turnstile_enabled"`
+	ProviderLoginOTPEnabled      bool       `json:"provider_login_otp_enabled"`
+	CustomerBookingAccountReq    bool       `json:"customer_booking_account_required"`
+	ShipmentChatGraceHours       int        `json:"shipment_chat_grace_hours"`
+	ShowFoundingPartners         bool       `json:"show_founding_partners"`
+	ShowTestimonials             bool       `json:"show_testimonials"`
 	UpdatedAt                    *time.Time `json:"updated_at"`
 }
 
@@ -37,7 +42,9 @@ func (a *API) loadPlatformSettings(ctx context.Context) (platformSettings, error
 	err := a.svc.DB.QueryRow(ctx, `
 		SELECT platform_commission_bps, founding_partner_commission_bps,
 		       founding_partner_months, partner_carriers_enabled,
-		       partner_stale_grace_hours, turnstile_enabled, updated_at
+		       partner_stale_grace_hours, turnstile_enabled,
+		       provider_login_otp_enabled, customer_booking_account_required,
+		       shipment_chat_grace_hours, show_founding_partners, show_testimonials, updated_at
 		FROM platform_settings WHERE id = true`).Scan(
 		&settings.PlatformCommissionBPS,
 		&settings.FoundingPartnerCommissionBPS,
@@ -45,10 +52,15 @@ func (a *API) loadPlatformSettings(ctx context.Context) (platformSettings, error
 		&settings.PartnerCarriersEnabled,
 		&settings.PartnerStaleGraceHours,
 		&settings.TurnstileEnabled,
+		&settings.ProviderLoginOTPEnabled,
+		&settings.CustomerBookingAccountReq,
+		&settings.ShipmentChatGraceHours,
+		&settings.ShowFoundingPartners,
+		&settings.ShowTestimonials,
 		&settings.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return platformSettings{PlatformCommissionBPS: a.cfg.PlatformCommissionBPS, PartnerStaleGraceHours: 4, TurnstileEnabled: true}, nil
+		return platformSettings{PlatformCommissionBPS: a.cfg.PlatformCommissionBPS, PartnerStaleGraceHours: 4, TurnstileEnabled: true, ProviderLoginOTPEnabled: true, CustomerBookingAccountReq: true, ShipmentChatGraceHours: 24, ShowFoundingPartners: true, ShowTestimonials: true}, nil
 	}
 	if err != nil {
 		return platformSettings{}, err
@@ -99,6 +111,11 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		PartnerCarriersEnabled       *bool `json:"partner_carriers_enabled"`
 		PartnerStaleGraceHours       *int  `json:"partner_stale_grace_hours"`
 		TurnstileEnabled             *bool `json:"turnstile_enabled"`
+		ProviderLoginOTPEnabled      *bool `json:"provider_login_otp_enabled"`
+		CustomerBookingAccountReq    *bool `json:"customer_booking_account_required"`
+		ShipmentChatGraceHours       *int  `json:"shipment_chat_grace_hours"`
+		ShowFoundingPartners         *bool `json:"show_founding_partners"`
+		ShowTestimonials             *bool `json:"show_testimonials"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "invalid_input", "Enter commission rates and a founding partner duration.")
@@ -117,6 +134,10 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_duration", "The founding partner term must be between 0 and 120 months.")
 		return
 	}
+	if req.ShipmentChatGraceHours != nil && (*req.ShipmentChatGraceHours < 0 || *req.ShipmentChatGraceHours > 720) {
+		fail(c, http.StatusBadRequest, "invalid_grace_hours", "The shipment chat grace period must be between 0 and 720 hours.")
+		return
+	}
 	if req.PartnerStaleGraceHours != nil && (*req.PartnerStaleGraceHours < 0 || *req.PartnerStaleGraceHours > 168) {
 		fail(c, http.StatusBadRequest, "invalid_grace_hours", "The partner stale grace period must be between 0 and 168 hours.")
 		return
@@ -131,9 +152,15 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		INSERT INTO platform_settings
 			(id, platform_commission_bps, founding_partner_commission_bps,
 			 founding_partner_months, partner_carriers_enabled,
-			 partner_stale_grace_hours, turnstile_enabled, updated_at, updated_by)
+			 partner_stale_grace_hours, turnstile_enabled,
+			 provider_login_otp_enabled, customer_booking_account_required,
+			 shipment_chat_grace_hours, show_founding_partners, show_testimonials,
+			 updated_at, updated_by)
 		VALUES (true, $1, $2, $3, COALESCE($4::boolean, false),
-		        COALESCE($5::integer, 4), COALESCE($6::boolean, true), now(), $7)
+		        COALESCE($5::integer, 4), COALESCE($6::boolean, true),
+		        COALESCE($7::boolean, true), COALESCE($8::boolean, true),
+		        COALESCE($9::integer, 24), COALESCE($10::boolean, true),
+		        COALESCE($11::boolean, true), now(), $12)
 		ON CONFLICT (id) DO UPDATE SET
 			platform_commission_bps = EXCLUDED.platform_commission_bps,
 			founding_partner_commission_bps = EXCLUDED.founding_partner_commission_bps,
@@ -141,14 +168,23 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 			partner_carriers_enabled = COALESCE($4::boolean, platform_settings.partner_carriers_enabled),
 			partner_stale_grace_hours = COALESCE($5::integer, platform_settings.partner_stale_grace_hours),
 			turnstile_enabled = COALESCE($6::boolean, platform_settings.turnstile_enabled),
+			provider_login_otp_enabled = COALESCE($7::boolean, platform_settings.provider_login_otp_enabled),
+			customer_booking_account_required = COALESCE($8::boolean, platform_settings.customer_booking_account_required),
+			shipment_chat_grace_hours = COALESCE($9::integer, platform_settings.shipment_chat_grace_hours),
+			show_founding_partners = COALESCE($10::boolean, platform_settings.show_founding_partners),
+			show_testimonials = COALESCE($11::boolean, platform_settings.show_testimonials),
 			updated_at = now(),
 			updated_by = EXCLUDED.updated_by
 		RETURNING platform_commission_bps, founding_partner_commission_bps,
 		          founding_partner_months, partner_carriers_enabled,
-		          partner_stale_grace_hours, turnstile_enabled, updated_at`,
+		          partner_stale_grace_hours, turnstile_enabled,
+		          provider_login_otp_enabled, customer_booking_account_required,
+		          shipment_chat_grace_hours, show_founding_partners, show_testimonials, updated_at`,
 		*req.PlatformCommissionBPS, *req.FoundingPartnerCommissionBPS,
 		*req.FoundingPartnerMonths, req.PartnerCarriersEnabled,
-		req.PartnerStaleGraceHours, req.TurnstileEnabled, updatedBy,
+		req.PartnerStaleGraceHours, req.TurnstileEnabled,
+		req.ProviderLoginOTPEnabled, req.CustomerBookingAccountReq,
+		req.ShipmentChatGraceHours, req.ShowFoundingPartners, req.ShowTestimonials, updatedBy,
 	).Scan(
 		&settings.PlatformCommissionBPS,
 		&settings.FoundingPartnerCommissionBPS,
@@ -156,6 +192,11 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		&settings.PartnerCarriersEnabled,
 		&settings.PartnerStaleGraceHours,
 		&settings.TurnstileEnabled,
+		&settings.ProviderLoginOTPEnabled,
+		&settings.CustomerBookingAccountReq,
+		&settings.ShipmentChatGraceHours,
+		&settings.ShowFoundingPartners,
+		&settings.ShowTestimonials,
 		&settings.UpdatedAt,
 	)
 	if err != nil {
@@ -169,12 +210,17 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		IP:        c.ClientIP(),
 		UserAgent: c.Request.UserAgent(),
 		Metadata: map[string]any{
-			"platform_commission_bps":         settings.PlatformCommissionBPS,
-			"founding_partner_commission_bps": settings.FoundingPartnerCommissionBPS,
-			"founding_partner_months":         settings.FoundingPartnerMonths,
-			"partner_carriers_enabled":        settings.PartnerCarriersEnabled,
-			"partner_stale_grace_hours":       settings.PartnerStaleGraceHours,
-			"turnstile_enabled":               settings.TurnstileEnabled,
+			"platform_commission_bps":           settings.PlatformCommissionBPS,
+			"founding_partner_commission_bps":   settings.FoundingPartnerCommissionBPS,
+			"founding_partner_months":           settings.FoundingPartnerMonths,
+			"partner_carriers_enabled":          settings.PartnerCarriersEnabled,
+			"partner_stale_grace_hours":         settings.PartnerStaleGraceHours,
+			"turnstile_enabled":                 settings.TurnstileEnabled,
+			"provider_login_otp_enabled":        settings.ProviderLoginOTPEnabled,
+			"customer_booking_account_required": settings.CustomerBookingAccountReq,
+			"shipment_chat_grace_hours":         settings.ShipmentChatGraceHours,
+			"show_founding_partners":            settings.ShowFoundingPartners,
+			"show_testimonials":                 settings.ShowTestimonials,
 		},
 	})
 	c.JSON(http.StatusOK, gin.H{"settings": settings})

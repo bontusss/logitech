@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   CircleAlert,
   ExternalLink,
-  Loader2,
   MapPin,
   Palette,
   Send,
@@ -148,7 +147,7 @@ async function submitVerification() {
     </div>
 
     <div v-if="loading && !detail" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[13px] text-ink-900/50">
-      <Loader2 :size="16" class="animate-spin" /> Loading company…
+      <BolLoader :size="16" /> Loading company…
     </div>
 
     <p v-else-if="error" role="alert" class="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-[12.5px] text-red-700">
@@ -235,7 +234,7 @@ async function submitVerification() {
               class="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2.5 text-[12px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60"
               @click="submitVerification"
             >
-              <Loader2 v-if="submitting" :size="13" class="animate-spin" />
+              <BolLoader v-if="submitting" :size="13" />
               <Send v-else :size="13" />
               Submit for review
             </button>

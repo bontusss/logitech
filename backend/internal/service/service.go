@@ -196,11 +196,17 @@ func (s *Service) Login(ctx context.Context, email, password, ip, ua string) (Se
 		return Session{}, nil, fmt.Errorf("login provider lookup: %w", err)
 	}
 	if provider {
-		challenge, err := s.startLoginChallenge(ctx, user, ip, ua)
+		otpEnabled, err := s.providerLoginOTPEnabled(ctx)
 		if err != nil {
-			return Session{}, nil, err
+			return Session{}, nil, fmt.Errorf("login otp setting lookup: %w", err)
 		}
-		return Session{}, &challenge, nil
+		if otpEnabled {
+			challenge, err := s.startLoginChallenge(ctx, user, ip, ua)
+			if err != nil {
+				return Session{}, nil, err
+			}
+			return Session{}, &challenge, nil
+		}
 	}
 
 	s.recordLogin(ctx, user, "auth.login", ip, ua)

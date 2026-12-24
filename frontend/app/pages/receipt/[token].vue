@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, Download, Loader2, Printer, Share2 } from 'lucide-vue-next'
+import { CheckCircle2, Download, Printer, Share2 } from 'lucide-vue-next'
 
 interface Receipt {
   booking_reference: string
@@ -85,7 +85,7 @@ async function share() {
 <template>
   <div class="min-h-dvh bg-slate-100 px-4 py-8 text-slate-900 sm:py-12">
     <div v-if="status === 'pending'" class="mx-auto flex max-w-2xl items-center justify-center gap-2 rounded-[18px] bg-white p-12 text-[13px] text-slate-500 shadow-sm">
-      <Loader2 :size="16" class="animate-spin" /> Loading receipt…
+      <BolLoader :size="16" /> Loading receipt…
     </div>
 
     <div v-else-if="error || !receipt" class="mx-auto max-w-2xl rounded-[18px] border border-red-200 bg-white p-10 text-center shadow-sm">

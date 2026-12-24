@@ -2,7 +2,6 @@
 import {
   CheckCircle2,
   CircleAlert,
-  Loader2,
   Mail,
   RefreshCw,
   Send,
@@ -190,7 +189,7 @@ onMounted(load)
         </div>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-white/75 px-3 py-2 text-[12px] font-semibold shadow-sm backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:text-brand-700 disabled:translate-y-0 disabled:opacity-50"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/10 bg-surface px-3 py-2 text-[12px] font-semibold shadow-sm backdrop-blur-sm transition hover:-translate-y-0.5 hover:border-brand-200 hover:text-brand-700 disabled:translate-y-0 disabled:opacity-50"
           :disabled="loading"
           @click="load"
         >
@@ -205,7 +204,7 @@ onMounted(load)
     </p>
 
     <div v-if="loading && !stats" class="mt-8 flex items-center gap-2 text-[13px] text-ink-900/40">
-      <Loader2 :size="16" class="animate-spin" /> Loading email delivery…
+      <BolLoader :size="16" /> Loading email delivery…
     </div>
 
     <template v-else-if="stats">
@@ -214,7 +213,7 @@ onMounted(load)
           <div class="flex items-center justify-between">
             <p class="text-[11px] font-semibold text-ink-900/55">Queued</p>
             <span class="flex size-8 items-center justify-center rounded-xl bg-white/70 text-accent-600 shadow-sm dark:bg-white/10 dark:text-accent-200">
-              <Loader2 :size="15" />
+              <BolLoader :size="15" />
             </span>
           </div>
           <p class="mt-3 text-[1.7rem] leading-none font-semibold tracking-[-0.03em]">{{ stats.pending }}</p>
@@ -315,14 +314,14 @@ onMounted(load)
           :key="item.key"
           type="button"
           class="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-semibold transition"
-          :class="statusFilter === item.key ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/25' : 'text-ink-900/55 hover:bg-canvas dark:hover:bg-white/5'"
+          :class="statusFilter === item.key ? 'bg-accent-500 text-ink-950 shadow-sm shadow-accent-500/25' : 'text-ink-900/55 hover:bg-canvas dark:hover:bg-white/5'"
           @click="setFilter(item.key)"
         >
           {{ item.label }}
           <span
             v-if="item.key !== 'all' && stats.statuses[item.key]"
             class="rounded-full px-1.5 text-[10px] font-semibold"
-            :class="statusFilter === item.key ? 'bg-white/25' : 'bg-ink-900/5 text-ink-900/50'"
+            :class="statusFilter === item.key ? 'bg-ink-950/10 text-ink-950' : 'bg-ink-900/5 text-ink-900/50'"
           >
             {{ stats.statuses[item.key] }}
           </span>
@@ -342,7 +341,7 @@ onMounted(load)
 
       <section class="dash-panel mt-3 overflow-hidden rounded-xl border">
         <div v-if="jobsLoading" class="flex items-center gap-2 px-4 py-8 text-[12.5px] text-ink-900/40">
-          <Loader2 :size="15" class="animate-spin" /> Loading emails…
+          <BolLoader :size="15" /> Loading emails…
         </div>
         <div v-else-if="!jobs.length" class="px-4 py-10 text-center text-[12.5px] text-ink-900/40">
           No emails match this view.

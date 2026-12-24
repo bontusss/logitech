@@ -6,7 +6,6 @@ import {
   CircleAlert,
   CircleCheck,
   ClipboardCheck,
-  Loader2,
   MailCheck,
   MapPin,
   Send,
@@ -219,7 +218,7 @@ const statusLabel = computed(() =>
     </section>
 
     <div v-if="loading" class="dash-panel mt-4 flex items-center gap-2 rounded-[18px] border p-6 text-[13px] text-ink-900/60">
-      <Loader2 :size="16" class="animate-spin" /> Loading company profile…
+      <BolLoader :size="16" /> Loading company profile…
     </div>
 
     <div v-else-if="!detail" class="dash-panel mt-4 rounded-[18px] border p-6">
@@ -401,7 +400,7 @@ const statusLabel = computed(() =>
               class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
               @click="next"
             >
-              <Loader2 v-if="saving" :size="14" class="animate-spin" />
+              <BolLoader v-if="saving" :size="14" />
               Save and continue
               <ArrowRight v-if="!saving" :size="14" />
             </button>
@@ -413,7 +412,7 @@ const statusLabel = computed(() =>
               class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
               @click="submitForReview"
             >
-              <Loader2 v-if="saving" :size="14" class="animate-spin" />
+              <BolLoader v-if="saving" :size="14" />
               <Send v-else :size="14" />
               {{ detail.company.status === 'under_review' ? 'Submitted for review' : 'Submit for review' }}
             </button>

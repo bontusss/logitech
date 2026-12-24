@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CalendarClock,
   CircleAlert,
-  Loader2,
   MapPin,
   PackageSearch,
   Repeat2,
@@ -350,14 +349,14 @@ onMounted(async () => {
               :disabled="savingRecurring"
               class="inline-flex items-center justify-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-60"
             >
-              <Loader2 v-if="savingRecurring" :size="13" class="animate-spin" />
+              <BolLoader v-if="savingRecurring" :size="13" />
               Save
             </button>
           </div>
         </form>
 
         <div v-if="searchLoading" class="flex items-center justify-center gap-2 rounded-xl border border-ink-900/10 bg-surface p-12 text-[12px] text-ink-900/45">
-          <Loader2 :size="15" class="animate-spin" /> Checking provider routes…
+          <BolLoader :size="15" /> Checking provider routes…
         </div>
 
         <div v-else-if="searchError" class="rounded-xl border border-red-200 bg-red-50 px-4 py-5 text-[12px] text-red-700">
@@ -426,7 +425,7 @@ onMounted(async () => {
                     :aria-label="favourites.has(quote.provider_id) ? `Remove ${quote.provider_name} from favourites` : `Save ${quote.provider_name} to favourites`"
                     @click="toggleFavourite(quote.provider_id, quote.provider_name)"
                   >
-                    <Loader2 v-if="pendingFavourite === quote.provider_id" :size="15" class="animate-spin" />
+                    <BolLoader v-if="pendingFavourite === quote.provider_id" :size="15" />
                     <Star v-else :size="15" :class="favourites.has(quote.provider_id) ? 'fill-amber-500' : ''" />
                   </button>
                   <button
@@ -476,7 +475,7 @@ onMounted(async () => {
               :aria-label="`Remove ${shipment.label}`"
               @click="removeRecurring(shipment)"
             >
-              <Loader2 v-if="deletingRecurring === shipment.id" :size="13" class="animate-spin" />
+              <BolLoader v-if="deletingRecurring === shipment.id" :size="13" />
               <Trash2 v-else :size="13" />
             </button>
           </div>

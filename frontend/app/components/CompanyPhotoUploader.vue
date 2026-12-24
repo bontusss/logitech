@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ImagePlus, Loader2, X } from 'lucide-vue-next'
+import { ImagePlus, X } from 'lucide-vue-next'
 
 const props = withDefaults(
   defineProps<{
@@ -75,7 +75,7 @@ function remove(url: string) {
         class="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-ink-900/20 text-[10px] font-medium text-ink-900/45 transition hover:border-accent-500/40 hover:bg-accent-50"
         :class="uploading ? 'pointer-events-none opacity-60' : ''"
       >
-        <Loader2 v-if="uploading" :size="16" class="animate-spin" />
+        <BolLoader v-if="uploading" :size="16" />
         <ImagePlus v-else :size="16" />
         {{ uploading ? 'Uploading…' : 'Add photo' }}
         <input

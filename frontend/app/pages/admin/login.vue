@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, CircleAlert, Loader2, ShieldCheck, UserPlus } from 'lucide-vue-next'
+import { ArrowRight, CircleAlert, ShieldCheck, UserPlus } from 'lucide-vue-next'
 import { isTwoFactorChallenge } from '~/composables/useAuth'
 
 definePageMeta({ layout: 'auth' })
@@ -87,9 +87,9 @@ async function submit() {
       <button
         type="submit"
         :disabled="pending"
-        class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_12px_26px_-16px_rgba(43,75,255,0.9)] transition hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-60"
+        class="flex w-full items-center justify-center gap-2 rounded-xl bg-accent-500 px-4 py-3 text-sm font-semibold text-ink-950 shadow-sm shadow-accent-500/25 transition hover:-translate-y-0.5 hover:bg-accent-400 active:bg-accent-600 disabled:translate-y-0 disabled:opacity-60"
       >
-        <Loader2 v-if="pending" :size="15" class="animate-spin" />
+        <BolLoader v-if="pending" :size="15" />
         {{ pending ? 'Signing in…' : 'Sign in to admin' }}
         <ArrowRight v-if="!pending" :size="15" />
       </button>

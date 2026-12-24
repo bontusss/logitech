@@ -2,7 +2,6 @@
 import {
   CheckCircle2,
   CircleAlert,
-  Loader2,
   Mail,
   Search,
   Send,
@@ -299,7 +298,7 @@ async function revoke(invitation: CompanyInvitation) {
     </div>
 
     <div v-if="loading && !members.length" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[12.5px] text-ink-900/45">
-      <Loader2 :size="15" class="animate-spin" /> Loading staff…
+      <BolLoader :size="15" /> Loading staff…
     </div>
 
     <StaffTable
@@ -438,7 +437,7 @@ async function revoke(invitation: CompanyInvitation) {
           <div class="mt-5 flex justify-end gap-2">
             <button type="button" class="rounded-lg border border-slate-300 px-3.5 py-2 text-[12.5px] font-medium transition hover:bg-slate-50" @click="editing = null">Cancel</button>
             <button type="submit" :disabled="editingSaving" class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-4 py-2.5 text-[12.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-60">
-              <Loader2 v-if="editingSaving" :size="14" class="animate-spin" />
+              <BolLoader v-if="editingSaving" :size="14" />
               <Send v-else :size="14" />
               Save changes
             </button>

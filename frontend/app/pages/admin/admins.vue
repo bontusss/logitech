@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Loader2, RefreshCw, ShieldCheck, UserPlus } from 'lucide-vue-next'
+import { RefreshCw, ShieldCheck, UserPlus } from 'lucide-vue-next'
 
 definePageMeta({ middleware: 'admin', layout: 'admin' })
 useSeoMeta({ title: 'Admins · Admin', robots: 'noindex' })
@@ -107,7 +107,7 @@ onMounted(load)
           </div>
         </div>
         <div v-if="loading && !admins.length" class="flex items-center gap-2 px-4 py-10 text-[12.5px] text-ink-900/40">
-          <Loader2 :size="15" class="animate-spin" /> Loading admin accounts…
+          <BolLoader :size="15" /> Loading admin accounts…
         </div>
         <div v-else-if="!admins.length" class="px-4 py-10 text-center text-[12.5px] text-ink-900/40">
           No admin accounts yet.
@@ -170,9 +170,9 @@ onMounted(load)
           <button
             type="submit"
             :disabled="creatingAdmin"
-            class="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-2.5 text-[12px] font-semibold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
+            class="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent-500 px-3 py-2.5 text-[12px] font-semibold text-ink-950 transition hover:-translate-y-0.5 hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-60"
           >
-            <Loader2 v-if="creatingAdmin" :size="14" class="animate-spin" />
+            <BolLoader v-if="creatingAdmin" :size="14" />
             Send admin invitation
           </button>
           <p class="text-[10.5px] leading-relaxed text-ink-900/35">

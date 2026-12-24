@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import * as QRCode from 'qrcode'
-import { CircleAlert, Clock3, Coins, KeyRound, Loader2, Save, Scale, Settings as SettingsIcon, ShieldCheck } from 'lucide-vue-next'
+import { CircleAlert, Clock3, Coins, KeyRound, Save, Scale, Settings as SettingsIcon, ShieldCheck } from 'lucide-vue-next'
 import type { CompanySettings, TwoFactorStatus } from '~/types/auth'
 
 definePageMeta({ middleware: 'auth', layout: 'app' })
@@ -198,7 +198,7 @@ async function save() {
     </header>
 
     <div v-if="loading && !detail" class="dash-panel mt-4 flex items-center gap-2 rounded-xl border p-6 text-[13px] text-ink-900/50">
-      <Loader2 :size="16" class="animate-spin" /> Loading settings…
+      <BolLoader :size="16" /> Loading settings…
     </div>
 
     <p v-else-if="error" role="alert" class="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-[12.5px] text-red-700">
@@ -289,7 +289,7 @@ async function save() {
 
       <div v-if="can('company.settings.manage')" class="mt-5 flex justify-end">
         <button type="submit" :disabled="saving" class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60">
-          <Loader2 v-if="saving" :size="14" class="animate-spin" />
+          <BolLoader v-if="saving" :size="14" />
           <Save v-else :size="14" />
           Save settings
         </button>
@@ -358,7 +358,7 @@ async function save() {
               class="inline-flex items-center gap-1.5 rounded-xl border border-red-200 px-3 py-2.5 text-[12px] font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-400/25 dark:text-red-300 dark:hover:bg-red-400/10"
               @click="disableTotp"
             >
-              <Loader2 v-if="disableBusy" :size="13" class="animate-spin" />
+              <BolLoader v-if="disableBusy" :size="13" />
               Turn off
             </button>
             <button
@@ -367,7 +367,7 @@ async function save() {
               class="inline-flex items-center gap-1.5 rounded-xl border border-ink-900/15 px-3 py-2.5 text-[12px] font-semibold text-ink-900/70 transition hover:bg-canvas disabled:opacity-50 dark:border-white/15 dark:text-white/70"
               @click="regenerateRecoveryCodes"
             >
-              <Loader2 v-if="recoveryBusy" :size="13" class="animate-spin" />
+              <BolLoader v-if="recoveryBusy" :size="13" />
               New recovery codes
             </button>
           </div>
@@ -384,7 +384,7 @@ async function save() {
               class="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm shadow-brand-600/25 transition hover:-translate-y-0.5 disabled:opacity-60"
               @click="startTotpSetup"
             >
-              <Loader2 v-if="setupBusy" :size="14" class="animate-spin" />
+              <BolLoader v-if="setupBusy" :size="14" />
               <KeyRound v-else :size="14" />
               Set up authenticator
             </button>
