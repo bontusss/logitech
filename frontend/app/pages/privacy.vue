@@ -32,7 +32,7 @@ const reviewNotes = [
     <section>
       <h2>1. Who we are and what this policy covers</h2>
       <p>
-        BOL is a Nigerian logistics marketplace, a product of Bolapp Technologies.
+        BOL is a Nigerian logistics marketplace, a product of Bolapp Technologies Limited.
         BOL provides the marketplace, public booking pages, tracking and the workspace that
         logistics companies use to manage bookings. A logistics provider, not BOL, carries the
         parcel you book.

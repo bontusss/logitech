@@ -204,6 +204,13 @@ const shopPhone = { x: 570, y: 680, endX: 650, endY: 210, width: 895, height: 11
         </div>
       </div>
     </section>
+
+    <!-- Who supports BOL -->
+    <section class="border-t border-ink-900/10 bg-surface">
+      <div class="mx-auto max-w-[1200px] px-5 py-8 sm:px-8 sm:py-9">
+        <SupportedBy />
+      </div>
+    </section>
   </div>
 </template>
 

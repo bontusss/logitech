@@ -1597,7 +1597,7 @@ onMounted(load)
         </p>
         <button
           type="button"
-          class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent-500 px-3.5 py-2.5 text-[12px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
+          class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2.5 text-[12px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
           :disabled="!canCreate || savingZone || !zoneForm.geoZoneId"
           @click="addZone"
         >
@@ -1976,7 +1976,7 @@ onMounted(load)
           </label>
           <button
             type="button"
-            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent-500 px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
+            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-4 py-2.5 text-[12px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
             :disabled="!canCreate || savingRoute"
             @click="saveRoute"
           >
@@ -2157,7 +2157,7 @@ onMounted(load)
           <button type="button" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-ink-900/12 bg-white px-4 text-[12.5px] font-semibold text-ink-900 transition hover:border-ink-900/25" @click="summaryOpen = false">
             Go back and edit
           </button>
-          <button type="button" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent-500 px-4 text-[12.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50" :disabled="savingRoute" @click="confirmSaveRoute">
+          <button type="button" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-4 text-[12.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50" :disabled="savingRoute" @click="confirmSaveRoute">
             <Loader2 v-if="savingRoute" :size="14" class="animate-spin" />
             <Check v-else :size="14" />
             {{ savingRoute ? 'Saving…' : 'Confirm and save' }}
@@ -2209,7 +2209,7 @@ onMounted(load)
           <button type="button" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-ink-900/12 bg-white px-4 text-[12.5px] font-semibold text-ink-900 transition hover:border-ink-900/25" @click="bulkOpen = false">
             Cancel
           </button>
-          <button type="button" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent-500 px-4 text-[12.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50" :disabled="bulkSaving || !bulkSelected.length" @click="createBulkRoutes">
+          <button type="button" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-4 text-[12.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50" :disabled="bulkSaving || !bulkSelected.length" @click="createBulkRoutes">
             <Loader2 v-if="bulkSaving" :size="14" class="animate-spin" />
             <Plus v-else :size="14" />
             {{ bulkSaving ? 'Creating…' : `Create ${bulkSelected.length} route${bulkSelected.length === 1 ? '' : 's'}` }}

@@ -50,7 +50,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   <header class="site-navbar sticky top-0 z-50 border-b">
     <div class="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
       <NuxtLink to="/" class="rounded-lg" aria-label="BOL home">
-        <AppLogo :size="34" />
+        <AppLogo :size="38" />
       </NuxtLink>
 
       <nav class="hidden items-center gap-1 lg:flex" aria-label="Primary">
@@ -70,7 +70,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <AppButton to="/login" variant="ghost">Sign in</AppButton>
         <NuxtLink
           :to="primaryCta.to"
-          class="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent-500 px-4 py-2.5 text-[14px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600"
+          class="inline-flex min-h-10 items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-[14px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600"
         >
           {{ primaryCta.label }}
           <ArrowRight :size="15" />

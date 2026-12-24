@@ -19,7 +19,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       {
         question: 'What is BOL?',
         answer:
-          'BOL (based on logistics) is a Nigerian logistics marketplace. It connects people and businesses sending parcels with logistics providers that publish prices for the routes they operate. You can compare those published options, book directly with a provider, and track the shipment from one place.',
+          'BOL (Based on Logistics) is a Nigerian logistics marketplace. It connects people and businesses sending parcels with logistics providers that publish prices for the routes they operate. You can compare those published options, book directly with a provider, and track the shipment from one place.',
       },
       {
         question: 'Is BOL the company carrying my parcel?',

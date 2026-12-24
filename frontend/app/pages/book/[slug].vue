@@ -232,7 +232,7 @@ function readableOn(hex: string) {
   const g = channel(parseInt(hex.slice(3, 5), 16))
   const b = channel(parseInt(hex.slice(5, 7), 16))
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return luminance > 0.4 ? '#0b1f44' : '#ffffff'
+  return luminance > 0.4 ? '#16171a' : '#ffffff'
 }
 
 const onPrimary = computed(() => readableOn(primary.value))
@@ -2064,7 +2064,7 @@ const bookingCode = computed(() => bookingReference.value
       </template>
       <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-5 text-[9.5px] text-slate-500 dark:border-white/10">
         <span class="inline-flex items-center gap-1.5"><ShieldCheck :size="12" class="text-success-500" /> {{ displayName }}, {{ location }}</span>
-        <NuxtLink to="/" class="font-semibold text-slate-500 transition hover:text-slate-900 dark:hover:text-white">Powered by based on logistics</NuxtLink>
+        <NuxtLink to="/" class="font-semibold text-slate-500 transition hover:text-slate-900 dark:hover:text-white">Powered by BOL</NuxtLink>
       </footer>
     </main>
   </div>

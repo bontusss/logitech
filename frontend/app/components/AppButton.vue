@@ -10,14 +10,14 @@ const props = withDefaults(
 )
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600'
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600'
 
-/* Orange carries one job only: the action. Dark navy text on it keeps the
-   contrast at 7.2:1 instead of the 2.6:1 that white text gave. */
+/* From the brand guidelines: the main button is yellow with black words, the
+   second one is black. On black sections the second one is an outline. */
 const variants: Record<string, string> = {
   primary: 'bg-accent-500 text-ink-950 hover:bg-accent-400 active:bg-accent-600',
   secondary:
-    'border border-ink-900/20 bg-surface text-ink-900 hover:border-ink-900/40 hover:bg-canvas active:bg-brand-50 dark:bg-white/5 dark:hover:bg-white/10',
+    'bg-[#16171a] text-white hover:bg-[#2b2c30] active:bg-black dark:border dark:border-white/30 dark:bg-white/5 dark:hover:bg-white/10',
   ghost: 'text-ink-900/70 hover:bg-ink-900/5 hover:text-ink-900 active:bg-ink-900/10',
   light: 'bg-accent-500 text-ink-950 hover:bg-accent-400 active:bg-accent-600',
   'outline-light': 'border border-white/35 text-white hover:bg-white/10 active:bg-white/15',

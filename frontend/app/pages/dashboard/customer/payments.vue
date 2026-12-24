@@ -156,7 +156,7 @@ function openReceipt(booking: CustomerBooking) {
           type="button"
           class="rounded-full border px-3 py-1.5 text-[11px] font-semibold transition"
           :class="filter === option.key
-            ? 'border-accent-500 bg-accent-500 text-white'
+            ? 'border-accent-500 bg-accent-500 text-ink-950'
             : 'border-ink-900/10 bg-surface text-ink-900/55 hover:border-ink-900/25 hover:text-ink-900'"
           @click="filter = option.key"
         >

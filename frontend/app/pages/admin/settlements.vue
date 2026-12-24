@@ -188,7 +188,7 @@ const totals = computed(() => ({
           Delivery earnings, payout batches and Paystack transfer status across every provider.
         </p>
       </div>
-      <button type="button" :disabled="running" class="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-4 py-2.5 text-[11.5px] font-semibold text-white disabled:opacity-60" @click="runPayouts">
+      <button type="button" :disabled="running" class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-4 py-2.5 text-[11.5px] font-semibold text-ink-950 disabled:opacity-60" @click="runPayouts">
         <Loader2 v-if="running" :size="13" class="animate-spin" />
         <Play v-else :size="13" />
         Run payouts now

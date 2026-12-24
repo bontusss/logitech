@@ -162,7 +162,7 @@ watch(
 
       <div class="border-t border-ink-900/8 p-3">
         <div class="flex items-center gap-2.5 px-2 py-1.5">
-          <span class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-[10px] font-semibold text-white shadow-sm shadow-accent-500/25">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-[10px] font-semibold text-ink-950 shadow-sm shadow-accent-500/25">
             {{ initials }}
           </span>
           <span class="min-w-0">

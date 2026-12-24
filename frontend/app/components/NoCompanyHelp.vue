@@ -55,7 +55,7 @@ const inputClass =
         <input v-model="phone" type="tel" inputmode="tel" autocomplete="tel" :class="inputClass" placeholder="0803 000 0000" aria-label="Your WhatsApp number" />
         <button
           type="submit"
-          class="shrink-0 rounded-xl bg-accent-500 px-4 text-[13px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-60"
+          class="shrink-0 rounded-full bg-accent-500 px-4 text-[13px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-60"
           :disabled="!phone.trim()"
         >
           Tell me

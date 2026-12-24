@@ -372,7 +372,7 @@ async function rejectQuote(booking: CustomerBooking) {
           type="button"
           class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition"
           :class="filter === option.key
-            ? 'border-accent-500 bg-accent-500 text-white'
+            ? 'border-accent-500 bg-accent-500 text-ink-950'
             : 'border-ink-900/10 bg-surface text-ink-900/55 hover:border-ink-900/25 hover:text-ink-900'"
           @click="filter = option.key"
         >
@@ -489,7 +489,7 @@ async function rejectQuote(booking: CustomerBooking) {
               </button>
               <button
                 type="button"
-                class="inline-flex items-center gap-1 rounded-lg bg-accent-500 px-2.5 py-1.5 text-[10.5px] font-semibold text-white transition hover:bg-accent-400"
+                class="inline-flex items-center gap-1 rounded-full bg-accent-500 px-2.5 py-1.5 text-[10.5px] font-semibold text-ink-950 transition hover:bg-accent-400"
                 @click="openBooking(booking)"
               >
                 Details <ArrowRight :size="12" />
@@ -560,7 +560,7 @@ async function rejectQuote(booking: CustomerBooking) {
                 <button
                   type="button"
                   :disabled="quoteBusyId === selected.id"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
                   @click="acceptQuote(selected)"
                 >
                   <Loader2 v-if="quoteBusyId === selected.id" :size="12" class="animate-spin" />
@@ -593,7 +593,7 @@ async function rejectQuote(booking: CustomerBooking) {
                   :href="whatsappCodeLink(selected)"
                   target="_blank"
                   rel="noopener"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#1ebe5a]"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-[#25d366] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#1ebe5a]"
                 >
                   <svg viewBox="0 0 24 24" class="size-3.5 fill-current" aria-hidden="true">
                     <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.48-.5-.67-.51-.17-.01-.37-.01-.57-.01-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.87 1.21 3.07.15.2 2.09 3.2 5.07 4.48.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
@@ -751,7 +751,7 @@ async function rejectQuote(booking: CustomerBooking) {
               <button
                 type="button"
                 :disabled="reportBusy"
-                class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
+                class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
                 @click="submitReport"
               >
                 <Loader2 v-if="reportBusy" :size="12" class="animate-spin" />
@@ -788,7 +788,7 @@ async function rejectQuote(booking: CustomerBooking) {
               <button
                 v-if="selected.tracking_code"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400"
+                class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400"
                 @click="navigateTo(`/dashboard/customer/track?code=${selected.tracking_code}`)"
               >
                 <MapPin :size="13" /> Track shipment

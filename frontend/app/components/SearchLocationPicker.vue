@@ -147,7 +147,7 @@ function setPlace(value: BookingLocation | null) {
 </script>
 
 <template>
-  <div class="rounded-xl border border-ink-900/10 bg-canvas/50 p-3" style="--booking-primary: #ff7a00; --booking-primary-soft: rgba(255, 122, 0, 0.12)">
+  <div class="rounded-xl border border-ink-900/10 bg-canvas/50 p-3" style="--booking-primary: #ffb21a; --booking-primary-soft: rgba(255, 178, 26, 0.12)">
     <p class="mb-2.5 text-[11.5px] font-semibold text-ink-900">{{ label }}</p>
 
     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">

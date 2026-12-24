@@ -690,7 +690,7 @@ onMounted(() => {
         />
         <button
           type="button"
-          class="rounded-lg bg-accent-500 px-2.5 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
+          class="rounded-full bg-accent-500 px-2.5 py-1.5 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
           :disabled="loading"
           @click="applyCustomRange"
         >
@@ -747,7 +747,7 @@ onMounted(() => {
         class="mt-3 flex w-full items-center gap-3 rounded-xl border border-accent-200/80 bg-accent-50 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-accent-300 dark:border-accent-400/20 dark:bg-accent-400/10"
         @click="navigateTo('/admin/providers')"
       >
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-white shadow-sm shadow-accent-500/25">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-ink-950 shadow-sm shadow-accent-500/25">
           <CircleAlert :size="16" />
         </span>
         <span class="min-w-0 flex-1">

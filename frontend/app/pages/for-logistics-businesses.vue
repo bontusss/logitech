@@ -78,14 +78,14 @@ const steps = [
 ]
 
 const deal = [
-  { big: '0%', text: 'No commission for your first 3 months, counted from your first booking.' },
-  { big: '10%', text: 'For the rest of your first year.' },
-  { big: '12%', text: 'For as long as you stay with BOL. Everyone else pays 15%.' },
+  { big: '10%', text: 'Commission for your first year. Everyone else pays 15%.' },
+  { big: '12%', text: 'After your first year, for as long as you stay with BOL.' },
 ]
 
 const perks = [
   'Founding partners show first on their routes.',
   'A founding partner badge on your BOL profile.',
+  'The management tool, free. More features will come with a paid plan later.',
 ]
 
 const keepBadge = [
@@ -97,7 +97,7 @@ const keepBadge = [
 const faqs: { question: string, answer: string, link?: { to: string, label: string } }[] = [
   {
     question: 'How much does it cost?',
-    answer: 'It’s free to join. BOL takes 15% of each booking it brings you. Founding partners pay nothing for their first 3 months.',
+    answer: 'It’s free to join. BOL takes 15% of each booking it brings you. Founding partners pay 10% in their first year, then 12%.',
     link: { to: '#founding', label: 'Become a founding partner' },
   },
   {
@@ -177,6 +177,13 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
             <LogisticsRiderHero :updates="riderUpdates" />
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Who supports BOL -->
+    <section class="border-t border-ink-900/10 bg-surface">
+      <div class="mx-auto max-w-[1200px] px-5 py-8 sm:px-8 sm:py-9">
+        <SupportedBy />
       </div>
     </section>
 
@@ -296,7 +303,7 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
     </section>
 
     <!-- Founding partners (shareable: /for-logistics-businesses#founding) -->
-    <section id="founding" class="scroll-mt-20 bg-canvas px-5 pb-20 sm:px-8 sm:pb-24">
+    <section id="founding" class="scroll-mt-20 bg-canvas px-5 py-20 sm:px-8 sm:py-24">
       <div class="mx-auto max-w-[1200px] overflow-hidden rounded-[18px] bg-ink-950 px-6 py-12 text-white sm:px-10 sm:py-16">
         <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
           <div>

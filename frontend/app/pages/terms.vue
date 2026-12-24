@@ -35,6 +35,7 @@ const prohibitedItems = [
 <template>
   <LegalPage
     title="Terms of Use"
+    updated="24 December 2026"
     intro="These terms govern the BOL marketplace. They explain what BOL does, what shippers and logistics providers are responsible for, and how bookings, prices and disputes are handled."
     :summary="summary"
     :review-notes="reviewNotes"
@@ -287,8 +288,7 @@ const prohibitedItems = [
       </p>
       <h3>What founding partners get</h3>
       <ul>
-        <li>No commission on bookings BOL brings you for 3 months, counted from your first completed booking.</li>
-        <li>10% commission for the rest of your first year on BOL.</li>
+        <li>10% commission on bookings BOL brings you for your first year, counted from your first completed booking.</li>
         <li>12% commission after that, for as long as you stay on BOL. The normal rate is 15%.</li>
         <li>You show before non-founding companies on routes you cover. Where several founding partners cover the same route, the order changes on each search so everyone gets a fair turn.</li>
         <li>A founding partner badge on your BOL profile.</li>

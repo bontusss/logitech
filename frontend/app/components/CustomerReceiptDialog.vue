@@ -58,20 +58,21 @@ function receiptHtml(booking: CustomerBooking) {
   return `<!doctype html>
 <html><head><meta charset="utf-8"><title>Receipt ${escapeHtml(booking.tracking_code || booking.id)}</title>
 <style>
-  body{font-family:ui-sans-serif,system-ui,sans-serif;color:#0b1f44;margin:0;padding:40px;background:#f5f7fa}
-  .sheet{max-width:680px;margin:0 auto;background:#fff;border:1px solid #dbe4f1;border-radius:18px;padding:32px}
-  .brand{font-size:13px;color:#0b1f44;font-weight:700}
+  body{font-family:ui-sans-serif,system-ui,sans-serif;color:#16171a;margin:0;padding:40px;background:#f1efea}
+  .sheet{max-width:680px;margin:0 auto;background:#fff;border:1px solid #ebe8e1;border-radius:18px;padding:32px}
+  .brand{font-size:13px;color:#16171a;font-weight:700}
   h1{font-size:24px;margin:8px 0 4px;letter-spacing:-.03em}
-  .muted{color:#526078;font-size:12px}
+  .muted{color:#626368;font-size:12px}
   table{width:100%;border-collapse:collapse;margin-top:24px}
-  td{padding:10px 0;border-bottom:1px solid #dbe4f1;font-size:12px;vertical-align:top}
-  td:first-child{color:#526078;width:160px}
-  .total{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:16px;border-top:2px solid #0b1f44}
+  td{padding:10px 0;border-bottom:1px solid #ebe8e1;font-size:12px;vertical-align:top}
+  td:first-child{color:#626368;width:160px}
+  .total{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:16px;border-top:2px solid #16171a}
   .total strong{font-size:22px}
   @media print{body{background:#fff;padding:0}.sheet{border:0}}
 </style></head>
 <body><div class="sheet">
   <p class="brand">BOL, Based on Logistics</p>
+  <p class="muted">BOL is a product of Bolapp Technologies Limited</p>
   <h1>Booking receipt</h1>
   <p class="muted">${escapeHtml(booking.provider_name)}, ${escapeHtml(paymentLabel(booking))}</p>
   <table>${rows.map(([label, value]) => `<tr><td>${escapeHtml(label)}</td><td>${escapeHtml(value)}</td></tr>`).join('')}</table>
@@ -197,7 +198,7 @@ function downloadReceipt() {
             </button>
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400"
+              class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400"
               @click="downloadReceipt"
             >
               <Download :size="13" /> Download

@@ -143,7 +143,7 @@ function goBack() {
   padding-bottom: 0.8rem;
 }
 .auth-panel .auth-pill {
-  border-radius: 8px;
+  border-radius: 9999px;
   font-size: 15px !important;
   font-weight: 700;
   min-height: 3rem;

@@ -454,7 +454,7 @@ onMounted(loadBusinesses)
       </select>
       <button
         type="submit"
-        class="rounded-xl bg-accent-500 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
+        class="rounded-full bg-accent-500 px-3 py-2 text-[12px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
         :disabled="loadingList"
       >
         Search
@@ -632,7 +632,7 @@ onMounted(loadBusinesses)
               <button
                 v-if="company.status === 'pending' || company.status === 'under_review' || company.status === 'rejected'"
                 type="button"
-                class="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-3 py-1.5 text-[11.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
+                class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3 py-1.5 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
                 :disabled="!canManage || Boolean(actionPending)"
                 @click="runBusinessAction('approve')"
               >
@@ -669,19 +669,19 @@ onMounted(loadBusinesses)
           </div>
 
           <div class="grid grid-cols-2 gap-px bg-ink-900/8 sm:grid-cols-4 dark:bg-white/10">
-            <div class="bg-surface px-3 py-3 dark:bg-[#0d1a33]">
+            <div class="bg-surface px-3 py-3 dark:bg-[#222327]">
               <p class="text-[10px] font-medium text-ink-900/40">Bookings</p>
               <p class="mt-1 text-[16px] font-semibold">{{ formatNumber(detail.stats.booking_count) }}</p>
             </div>
-            <div class="bg-surface px-3 py-3 dark:bg-[#0d1a33]">
+            <div class="bg-surface px-3 py-3 dark:bg-[#222327]">
               <p class="text-[10px] font-medium text-ink-900/40">Delivered</p>
               <p class="mt-1 text-[16px] font-semibold">{{ formatNumber(detail.stats.delivered_count) }}</p>
             </div>
-            <div class="bg-surface px-3 py-3 dark:bg-[#0d1a33]">
+            <div class="bg-surface px-3 py-3 dark:bg-[#222327]">
               <p class="text-[10px] font-medium text-ink-900/40">Active</p>
               <p class="mt-1 text-[16px] font-semibold">{{ formatNumber(detail.stats.active_count) }}</p>
             </div>
-            <div class="bg-surface px-3 py-3 dark:bg-[#0d1a33]">
+            <div class="bg-surface px-3 py-3 dark:bg-[#222327]">
               <p class="text-[10px] font-medium text-ink-900/40">Pending</p>
               <p class="mt-1 text-[16px] font-semibold">{{ formatNumber(detail.stats.pending_count) }}</p>
             </div>

@@ -21,9 +21,9 @@ let hasFitted = false
 const markers = new Map<string, { marker: MapLibreMarker; status: string }>()
 
 const STATUS_COLORS: Record<string, string> = {
-  assigned: '#0B1F44',
-  picked_up: '#FF7A00',
-  in_transit: '#10B981',
+  assigned: '#16171a',
+  picked_up: '#ffb21a',
+  in_transit: '#10b981',
 }
 
 onMounted(async () => {
@@ -112,11 +112,11 @@ function createMarker(driver: LiveDriver, coordinates: [number, number]) {
   element.style.cssText = 'display:flex;align-items:center;gap:4px;cursor:pointer'
 
   const dot = document.createElement('span')
-  dot.style.cssText = `width:11px;height:11px;border-radius:9999px;background:${STATUS_COLORS[driver.delivery_status] ?? '#0B1F44'};border:2px solid #fff;box-shadow:0 0 0 3px rgba(11,31,68,0.16)`
+  dot.style.cssText = `width:11px;height:11px;border-radius:9999px;background:${STATUS_COLORS[driver.delivery_status] ?? '#16171a'};border:2px solid #fff;box-shadow:0 0 0 3px rgba(22,23,26,0.16)`
 
   const label = document.createElement('span')
   label.textContent = driver.vehicle_plate
-  label.style.cssText = 'font:600 9px/1 Switzer,system-ui,sans-serif;letter-spacing:0.02em;background:#0B1F44;color:#fff;padding:3px 5px;border-radius:5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.25)'
+  label.style.cssText = 'font:600 9px/1 Figtree,system-ui,sans-serif;letter-spacing:0.02em;background:#16171a;color:#fff;padding:3px 5px;border-radius:5px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.25)'
 
   element.append(dot, label)
 
@@ -136,15 +136,15 @@ function createMarker(driver: LiveDriver, coordinates: [number, number]) {
 
 function buildPopup(driver: LiveDriver) {
   const wrapper = document.createElement('div')
-  wrapper.style.cssText = 'font-family:Switzer,system-ui,sans-serif;padding:2px 1px'
+  wrapper.style.cssText = 'font-family:Figtree,system-ui,sans-serif;padding:2px 1px'
 
   const name = document.createElement('p')
   name.textContent = driver.full_name
-  name.style.cssText = 'margin:0;font-size:12px;font-weight:600;color:#0B1F44'
+  name.style.cssText = 'margin:0;font-size:12px;font-weight:600;color:#16171a'
 
   const meta = document.createElement('p')
   meta.textContent = `${driver.vehicle_plate}, ${driver.dropoff_address}`
-  meta.style.cssText = 'margin:3px 0 0;font-size:10.5px;line-height:1.45;color:rgba(11,31,68,0.6);max-width:190px'
+  meta.style.cssText = 'margin:3px 0 0;font-size:10.5px;line-height:1.45;color:rgba(22,23,26,0.6);max-width:190px'
 
   wrapper.append(name, meta)
   return wrapper

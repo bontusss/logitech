@@ -6,7 +6,7 @@ const linkClass = 'font-semibold text-accent-700 underline dark:text-accent-400'
 
 <template>
   <label class="flex items-start gap-2.5 rounded-xl border border-ink-900/10 bg-canvas p-3 text-[12.5px] leading-relaxed text-ink-900/70">
-    <input v-model="agreed" type="checkbox" required class="mt-0.5 size-4 shrink-0 accent-[#e06b00]">
+    <input v-model="agreed" type="checkbox" required class="mt-0.5 size-4 shrink-0 accent-[#e89c00]">
     <span>
       I agree to BOL’s
       <NuxtLink to="/terms" target="_blank" :class="linkClass">Terms of Use</NuxtLink>
