@@ -27,10 +27,10 @@ withDefaults(defineProps<{ still?: boolean }>(), { still: false })
             <text x="388" y="58" font-size="15" font-weight="700" class="fill-ink-900">Port Harcourt</text>
           </svg>
         </div>
-        <div style="--d: 1.25s" class="m-pop absolute top-3 left-3 max-w-[210px] rounded-[14px] bg-[#0b1f44] px-3 py-2.5 text-[12.5px] text-white ring-1 ring-white/10 shadow-[0_18px_40px_-16px_rgba(11,31,68,0.5)] lg:top-7 lg:-left-0">
+        <div style="--d: 1.25s" class="m-pop absolute top-3 left-3 max-w-[210px] rounded-[14px] bg-[#16171a] px-3 py-2.5 text-[12.5px] text-white ring-1 ring-white/10 shadow-[0_18px_40px_-16px_rgba(22,23,26,0.5)] lg:top-7 lg:-left-0">
           <b>Picked up, 1:20 pm.</b> Your goods left Aba.
         </div>
-        <div style="--d: 1.6s" class="m-slide-in absolute right-3 bottom-3 w-[230px] rounded-xl border border-ink-900/12 bg-surface px-3.5 py-3 text-left shadow-[0_18px_40px_-28px_rgba(11,31,68,0.5)] lg:-right-0 lg:bottom-6">
+        <div style="--d: 1.6s" class="m-slide-in absolute right-3 bottom-3 w-[230px] rounded-xl border border-ink-900/12 bg-surface px-3.5 py-3 text-left shadow-[0_18px_40px_-28px_rgba(22,23,26,0.5)] lg:-right-0 lg:bottom-6">
           <div class="flex items-center justify-between">
             <b class="text-[13px] text-ink-900">Eastway Express</b>
             <span class="rounded-full bg-success-100 px-2 py-0.5 text-[11px] font-bold text-success-700 dark:bg-[#064e3b] dark:text-[#a7f3d0]">On the way</span>

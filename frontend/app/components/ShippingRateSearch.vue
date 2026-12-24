@@ -625,7 +625,7 @@ function submitSearch() {
       <button
         type="submit"
         :disabled="loading || zonesLoading || !routeReady"
-        class="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-3.5 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-55"
+        class="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-4 py-3.5 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-55"
       >
         <Loader2 v-if="loading" :size="16" class="animate-spin" />
         <Search v-else :size="16" />

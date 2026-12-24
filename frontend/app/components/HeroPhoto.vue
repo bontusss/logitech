@@ -39,9 +39,9 @@ const props = withDefaults(defineProps<{
     >
       <path
         :d="`M${props.phone.x} ${props.phone.y - 40} C${props.phone.x + 10} ${(props.phone.y + props.phone.endY) / 2} ${props.phone.endX - 30} ${props.phone.endY + 80} ${props.phone.endX} ${props.phone.endY}`"
-        fill="none" stroke="#ff7a00" stroke-width="3" stroke-linecap="round" stroke-dasharray="9 8"
+        fill="none" stroke="#ffb21a" stroke-width="3" stroke-linecap="round" stroke-dasharray="9 8"
       />
-      <circle :cx="props.phone.x" :cy="props.phone.y" r="40" fill="none" stroke="#ff7a00" stroke-width="4" />
+      <circle :cx="props.phone.x" :cy="props.phone.y" r="40" fill="none" stroke="#ffb21a" stroke-width="4" />
     </svg>
 
     <!-- One update at a time, like phone notifications: it drops in, stays, then gets swiped off. One is swiped right, the next left, and so on. -->
@@ -51,17 +51,15 @@ const props = withDefaults(defineProps<{
         :key="index"
         :style="{ '--d': `${index * 3}s` }"
         :class="index % 2 ? 'swipe-left' : 'swipe-right'"
-        class="hero-note absolute inset-0 flex items-center gap-3 rounded-[20px] bg-[rgba(255,255,255,0.94)] p-3 pr-4 shadow-[0_18px_40px_-16px_rgba(5,13,31,0.75)] backdrop-blur-md"
+        class="hero-note absolute inset-0 flex items-center gap-3 rounded-[20px] bg-[rgba(255,255,255,0.94)] p-3 pr-4 shadow-[0_18px_40px_-16px_rgba(22,23,26,0.75)] backdrop-blur-md"
       >
-        <span class="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#0b1f44] text-[13px] font-extrabold tracking-tight text-white">
-          BOL
-        </span>
+        <img src="/brand/symbol-black.svg" alt="" width="38" height="38" class="size-[38px] shrink-0">
         <span class="min-w-0 flex-1">
           <span class="flex items-baseline justify-between gap-2">
-            <span class="text-[13.5px] font-bold text-[#0b1f44]">{{ update.title }}</span>
-            <span class="text-[11px] text-[#0b1f44]/45">{{ update.time }}</span>
+            <span class="text-[13.5px] font-bold text-[#16171a]">{{ update.title }}</span>
+            <span class="text-[11px] text-[#16171a]/45">{{ update.time }}</span>
           </span>
-          <span class="mt-0.5 block text-[12.5px] leading-[1.35] text-[#0b1f44]/70">{{ update.text }}</span>
+          <span class="mt-0.5 block text-[12.5px] leading-[1.35] text-[#16171a]/70">{{ update.text }}</span>
         </span>
       </div>
     </div>

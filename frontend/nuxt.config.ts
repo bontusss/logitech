@@ -22,7 +22,7 @@ export default defineNuxtConfig({
       title: 'BOL',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#f5f7fa', id: 'theme-color' },
+        { name: 'theme-color', content: '#f1efea', id: 'theme-color' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
@@ -52,7 +52,7 @@ export default defineNuxtConfig({
         // The display face carries every public heading, so load it first.
         {
           rel: 'preload',
-          href: '/fonts/newsreader/newsreader-roman.woff2',
+          href: '/fonts/jost/jost-latin.woff2',
           as: 'font',
           type: 'font/woff2',
           crossorigin: 'anonymous',

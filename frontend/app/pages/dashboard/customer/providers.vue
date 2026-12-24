@@ -300,7 +300,7 @@ onMounted(async () => {
       <button
         v-if="searchPayload"
         type="button"
-        class="inline-flex items-center gap-2 rounded-lg bg-accent-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-14px_rgba(255,122,0,0.75)] transition hover:-translate-y-0.5 hover:bg-accent-400"
+        class="inline-flex items-center gap-2 rounded-full bg-accent-500 px-4 py-2.5 text-sm font-semibold text-ink-950 shadow-[0_10px_24px_-14px_rgba(255,178,26,0.75)] transition hover:-translate-y-0.5 hover:bg-accent-400"
         @click="openRecurringForm"
       >
         <Repeat2 :size="14" /> Save as repeating
@@ -348,7 +348,7 @@ onMounted(async () => {
             <button
               type="submit"
               :disabled="savingRecurring"
-              class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-60"
+              class="inline-flex items-center justify-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-60"
             >
               <Loader2 v-if="savingRecurring" :size="13" class="animate-spin" />
               Save
@@ -440,7 +440,7 @@ onMounted(async () => {
                 <NuxtLink
                   v-if="quote.booking_slug"
                   :to="bookingHref(quote)"
-                  class="inline-flex items-center gap-1.5 rounded-xl bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400"
+                  class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400"
                 >
                   Book with {{ quote.provider_name }} <ArrowRight :size="13" />
                 </NuxtLink>

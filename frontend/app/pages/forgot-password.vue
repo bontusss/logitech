@@ -101,7 +101,7 @@ const inputClass =
         <button
           type="submit"
           :disabled="pending"
-          class="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-3 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-60"
+          class="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-4 py-3 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {{ pending ? 'Saving…' : 'Set new password' }}
         </button>
@@ -142,7 +142,7 @@ const inputClass =
         <button
           type="submit"
           :disabled="pending"
-          class="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent-500 px-4 py-3 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-60"
+          class="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-4 py-3 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {{ pending ? 'Sending…' : 'Send reset link' }}
           <ArrowRight v-if="!pending" :size="15" />

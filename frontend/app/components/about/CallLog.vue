@@ -26,7 +26,7 @@ const calls = [
 <template>
   <div
     v-reveal="countUp"
-    class="w-full max-w-[400px] overflow-hidden rounded-[30px] border-8 border-[#13284f] bg-surface text-left shadow-[0_40px_80px_-30px_rgba(11,31,68,0.45)] lg:rotate-2"
+    class="w-full max-w-[400px] overflow-hidden rounded-[30px] border-8 border-[#16171a] bg-surface text-left shadow-[0_40px_80px_-30px_rgba(22,23,26,0.45)] lg:rotate-2"
     role="img"
     aria-label="A phone's recent calls: the customer calling six times, and calls to the logistics company and the pickup person going unanswered"
   >

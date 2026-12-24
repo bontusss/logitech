@@ -109,7 +109,7 @@ onBeforeUnmount(() => clearInterval(timer))
               <!-- Checked companies: Gemini photo plus the badge, added in code. -->
               <div v-else class="relative h-full overflow-hidden rounded-[4px]">
                 <img src="/images/card-checked-rider.jpg" alt="" class="absolute inset-0 size-full object-cover" style="object-position: 50% 28%;">
-                <span class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-[#0b1f44] px-3 py-1.5 text-[12px] font-bold text-white shadow-lg">
+                <span class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-[#16171a] px-3 py-1.5 text-[12px] font-bold text-white shadow-lg">
                   <BadgeCheck :size="14" class="text-accent-400" />
                   Checked by BOL
                 </span>

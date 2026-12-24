@@ -45,7 +45,7 @@ const columns = computed(() => [
     <div class="mx-auto max-w-[1200px] px-5 py-16 sm:px-8">
       <div class="grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,2.1fr)]">
         <div>
-          <AppLogo :size="36" tone="light" />
+          <AppLogo :size="44" tone="light" />
           <p class="mt-5 max-w-[34ch] text-[15px] leading-[1.6] text-white/70">
             Anything based on logistics, sort it on BOL.
           </p>
@@ -107,7 +107,7 @@ const columns = computed(() => [
 
       <div class="mt-14 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-[13px] text-white/55">
-          © {{ year }} BOL. A product of Bolapp Technologies. All rights reserved.
+          © {{ year }} BOL. A product of Bolapp Technologies Limited. All rights reserved.
         </p>
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-white/55">
           <NuxtLink to="/terms" class="inline-flex min-h-11 items-center transition hover:text-white">Terms of Use</NuxtLink>

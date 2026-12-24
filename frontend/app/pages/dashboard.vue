@@ -628,7 +628,7 @@ const analyticsPath = computed(() =>
           </div>
           <NuxtLink
             to="/dashboard/company/settlements"
-            class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-accent-400"
+            class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400"
           >
             Add payout account <ArrowRight :size="14" />
           </NuxtLink>
@@ -655,7 +655,7 @@ const analyticsPath = computed(() =>
           </div>
           <NuxtLink
             to="/dashboard/company/rates"
-            class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-accent-400"
+            class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400"
           >
             Set up zones & routes <ArrowRight :size="14" />
           </NuxtLink>
@@ -683,7 +683,7 @@ const analyticsPath = computed(() =>
           </div>
           <NuxtLink
             :to="{ path: '/dashboard/company/drivers', query: { create: '1' } }"
-            class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11px] font-semibold text-white transition hover:bg-accent-400"
+            class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11px] font-semibold text-ink-950 transition hover:bg-accent-400"
           >
             Create first driver <ArrowRight :size="14" />
           </NuxtLink>
@@ -743,7 +743,7 @@ const analyticsPath = computed(() =>
               <template v-if="bookingPage?.is_published">
                 <button
                   type="button"
-                  class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-accent-500 px-3 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400"
+                  class="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-accent-500 px-3 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400"
                   @click="shareBookingLink"
                 >
                   <Share2 :size="14" /> Share

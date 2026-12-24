@@ -32,6 +32,8 @@ const stories = [
 const founders = [
   { first: 'Nnana', last: 'George', photo: '/images/founder-nnana.jpg' },
   { first: 'Ukandu', last: 'Ikwechegh', photo: '/images/founder-ukandu.jpg' },
+  // Photo still to come from James. Until then the card shows his initials.
+  { first: 'James', last: 'Chimdindu', photo: '' },
 ]
 
 
@@ -178,17 +180,18 @@ onBeforeUnmount(() => storyObserver?.disconnect())
             Who’s behind BOL.
           </h2>
           <p class="text-[16px] leading-[1.6] text-ink-900/70 text-pretty lg:pb-1">
-            BOL is a product of Bolapp Technologies, built in Abia by two people.
+            BOL is a product of Bolapp Technologies Limited, built in Abia by three people.
           </p>
         </div>
 
-        <div v-reveal class="m-rise mt-12 grid gap-10 sm:grid-cols-2 lg:gap-14">
+        <div v-reveal class="m-rise mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           <article
             v-for="(founder, index) in founders"
             :key="founder.first"
             :class="index === 1 ? 'lg:mt-16' : ''"
           >
             <img
+              v-if="founder.photo"
               :src="founder.photo"
               :alt="`${founder.first} ${founder.last}, co-founder of BOL`"
               width="895"
@@ -196,6 +199,14 @@ onBeforeUnmount(() => storyObserver?.disconnect())
               loading="lazy"
               class="aspect-[4/5] w-full max-w-[440px] rounded-[14px] object-cover"
             >
+            <div
+              v-else
+              class="flex aspect-[4/5] w-full max-w-[440px] items-center justify-center rounded-[14px] bg-ink-950"
+              role="img"
+              :aria-label="`${founder.first} ${founder.last}, co-founder of BOL`"
+            >
+              <span class="display text-[72px] text-accent-500" aria-hidden="true">{{ founder.first[0] }}{{ founder.last[0] }}</span>
+            </div>
             <p class="display mt-5 text-[clamp(1.7rem,2.8vw,2.3rem)] text-ink-900">
               {{ founder.first }} {{ founder.last }}
             </p>

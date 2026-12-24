@@ -165,7 +165,7 @@ onMounted(load)
             <NuxtLink
               v-if="bookingLink(row.quote)"
               :to="bookingLink(row.quote)"
-              class="inline-flex items-center gap-1 rounded-lg bg-accent-500 px-2.5 py-1.5 text-[10.5px] font-semibold text-white transition hover:bg-accent-400"
+              class="inline-flex items-center gap-1 rounded-full bg-accent-500 px-2.5 py-1.5 text-[10.5px] font-semibold text-ink-950 transition hover:bg-accent-400"
             >
               Book again <ArrowRight :size="12" />
             </NuxtLink>

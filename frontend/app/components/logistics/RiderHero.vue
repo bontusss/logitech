@@ -13,9 +13,9 @@ withDefaults(defineProps<{ updates: { title: string, text: string, time: string 
       <img src="/images/logistics-rider-cutout.webp" alt="" class="relative z-[1] block w-full">
       <!-- The line from his phone up to the notification -->
       <svg class="absolute inset-0 z-[2] h-full w-full overflow-visible" viewBox="0 0 100 118" preserveAspectRatio="none">
-        <path d="M47.8 29.5 C52 18 58 4 62 -9" fill="none" stroke="#ff7a00" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="1.6 1.4" vector-effect="non-scaling-stroke" style="stroke-width: 1.5px" />
+        <path d="M47.8 29.5 C52 18 58 4 62 -9" fill="none" stroke="#ffb21a" stroke-width="0.6" stroke-linecap="round" stroke-dasharray="1.6 1.4" vector-effect="non-scaling-stroke" style="stroke-width: 1.5px" />
       </svg>
-      <span class="absolute z-[2] size-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#ff7a00]" style="left: 47%; top: 27.2%;" />
+      <span class="absolute z-[2] size-[7%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#ffb21a]" style="left: 47%; top: 27.2%;" />
     </div>
 
     <!-- Notifications beside his head, clear of his face -->
@@ -28,7 +28,7 @@ withDefaults(defineProps<{ updates: { title: string, text: string, time: string 
 
 <style scoped>
 .rider-glow {
-  background: radial-gradient(closest-side, rgba(255, 122, 0, 0.14), rgba(11, 31, 68, 0.06) 55%, transparent 100%);
+  background: radial-gradient(closest-side, rgba(255, 178, 26, 0.14), rgba(22, 23, 26, 0.06) 55%, transparent 100%);
   filter: blur(8px);
 }
 </style>

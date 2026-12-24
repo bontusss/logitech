@@ -258,7 +258,7 @@ watch(
           :aria-expanded="companyOpen"
           @click="companyOpen = !companyOpen"
         >
-          <span class="flex size-8 items-center justify-center rounded-lg bg-accent-500 text-[11px] font-semibold text-white shadow-sm shadow-accent-500/30">
+          <span class="flex size-8 items-center justify-center rounded-lg bg-accent-500 text-[11px] font-semibold text-ink-950 shadow-sm shadow-accent-500/30">
             {{ (currentCompany?.company_name ?? 'B').slice(0, 1).toUpperCase() }}
           </span>
           <span class="min-w-0 flex-1">
@@ -406,7 +406,7 @@ watch(
               :aria-expanded="profileOpen"
               @click="profileOpen = !profileOpen"
             >
-              <span class="flex size-7 items-center justify-center rounded-lg bg-accent-500 text-[10px] font-semibold text-white shadow-sm shadow-accent-500/25">
+              <span class="flex size-7 items-center justify-center rounded-lg bg-accent-500 text-[10px] font-semibold text-ink-950 shadow-sm shadow-accent-500/25">
                 {{ initials }}
               </span>
               <span class="hidden text-left sm:block">

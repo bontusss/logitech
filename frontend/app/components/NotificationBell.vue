@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
       <Bell :size="16" />
       <span
         v-if="unread > 0"
-        class="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-white"
+        class="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-ink-950"
       >
         {{ unread > 9 ? '9+' : unread }}
       </span>

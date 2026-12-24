@@ -10,7 +10,7 @@
  *
  * Bump SW_VERSION when the caching strategy changes.
  */
-const SW_VERSION = 'bol-v2'
+const SW_VERSION = 'bol-v3'
 const STATIC_CACHE = `${SW_VERSION}-static`
 const PAGE_CACHE = `${SW_VERSION}-pages`
 const OFFLINE_URL = '/offline'

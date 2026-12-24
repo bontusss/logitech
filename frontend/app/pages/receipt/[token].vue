@@ -141,6 +141,8 @@ async function share() {
             <Download :size="13" /> Copy link
           </button>
         </div>
+
+        <p class="mt-6 text-[11px] text-slate-500">BOL is a product of Bolapp Technologies Limited.</p>
       </div>
     </article>
   </div>

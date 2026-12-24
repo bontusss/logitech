@@ -19,7 +19,7 @@ const routes = ['Aba to Port Harcourt', 'Aba to Owerri', 'Aba to Lagos']
         v-for="(message, index) in chat"
         :key="message.time"
         :style="{ '--d': `${0.05 + index * 0.35}s` }"
-        class="m-pop mb-2 w-fit max-w-full rounded-xl bg-[#fff] px-3 pt-2 pb-1.5 text-[14.5px] text-[#111b21] shadow-[0_2px_6px_rgba(11,31,68,0.08)] last:mb-0"
+        class="m-pop mb-2 w-fit max-w-full rounded-xl bg-[#fff] px-3 pt-2 pb-1.5 text-[14.5px] text-[#111b21] shadow-[0_2px_6px_rgba(22,23,26,0.08)] last:mb-0"
       >
         {{ message.text }}
         <div class="text-right text-[11px] text-[#667781]">{{ message.time }}</div>
@@ -43,7 +43,7 @@ const routes = ['Aba to Port Harcourt', 'Aba to Owerri', 'Aba to Lagos']
     <div v-else class="m-rise rounded-[18px] border border-ink-900/8 bg-surface p-[18px] dark:border-white/10">
       <div class="text-[13px] font-bold text-ink-900/55">MOVING GOODS EVERY DAY</div>
       <div v-for="(route, index) in routes" :key="route" :style="{ '--d': `${0.05 + index * 0.25}s` }" class="m-slide-in mt-3 flex items-center gap-2.5 text-[15px] font-semibold">
-        <ArrowRight :size="16" class="text-accent-500" />
+        <ArrowRight :size="16" class="text-accent-600 dark:text-accent-400" />
         {{ route }}
       </div>
     </div>

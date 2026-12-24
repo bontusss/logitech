@@ -30,7 +30,7 @@ withDefaults(
           Last updated {{ updated }}.
         </p>
         <p class="mt-1 text-[14px] text-ink-900/65">
-          BOL is a product of Bolapp Technologies, Nigeria.
+          BOL is a product of Bolapp Technologies Limited, Nigeria.
         </p>
 
         <div class="mt-8 rounded-[18px] border border-ink-900/10 bg-surface p-5 sm:p-6 dark:border-white/10">

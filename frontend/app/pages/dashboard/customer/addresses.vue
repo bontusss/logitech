@@ -184,7 +184,7 @@ onMounted(load)
       </div>
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400"
+        class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400"
         @click="openAdd"
       >
         <Plus :size="14" /> Add address
@@ -230,7 +230,7 @@ onMounted(load)
       </p>
       <button
         type="button"
-        class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400"
+        class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400"
         @click="openAdd"
       >
         <Plus :size="13" /> Add your first address
@@ -410,7 +410,7 @@ onMounted(load)
             <button
               type="submit"
               :disabled="saving"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
+              class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
             >
               <Loader2 v-if="saving" :size="13" class="animate-spin" />
               {{ editingId ? 'Save changes' : 'Save address' }}

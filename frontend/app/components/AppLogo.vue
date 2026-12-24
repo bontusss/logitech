@@ -1,48 +1,29 @@
 <script setup lang="ts">
+/* The BOL symbol on its own, taken from the brand guidelines.
+   Black on light backgrounds, yellow on black. Do not recolour, tilt or stretch it. */
 withDefaults(
   defineProps<{
     size?: number
     tone?: 'dark' | 'light'
-    wordmark?: boolean
   }>(),
-  { size: 36, tone: 'dark', wordmark: true },
+  { size: 36, tone: 'dark' },
 )
 </script>
 
 <template>
-  <span
-    class="inline-flex shrink-0 items-center select-none"
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="126 124 582 572"
+    :height="size"
+    :width="Math.round(size * 1.0175)"
+    class="block shrink-0 select-none"
+    :class="tone === 'light' ? 'text-accent-500' : 'text-[#16171a] dark:text-accent-500'"
     role="img"
-    aria-label="based on logistics (BOL)"
+    aria-label="BOL"
   >
-    <img
-      v-if="!wordmark"
-      src="/brand/mark.png"
-      :width="size"
-      :height="size"
-      alt=""
-      class="shrink-0 rounded-full"
+    <path
+      fill="currentColor"
+      d="M378.9 268.6 L334.1 479.4 L465.1 479.4 C495.4 479.4 514.8 504.0 508.4 534.4 C506.5 543.2 503.4 551.5 499.2 559.4 C495.0 567.3 489.7 574.7 483.4 581.7 C477.1 588.7 469.8 595.1 461.6 601.0 C453.4 606.8 444.3 612.0 434.4 616.3 C424.6 620.6 414.1 624.0 403.1 626.3 C392.1 628.7 380.7 630.0 369.0 630.0 C315.7 630.0 268.4 610.6 235.7 575.5 C203.1 540.4 187.4 491.9 191.6 439.1 C195.7 386.2 219.5 332.6 258.4 288.2 C297.4 243.8 348.8 211.6 403.2 197.7 C457.6 183.7 511.3 188.8 554.3 212.2 C597.2 235.6 626.5 275.5 636.7 324.7 C647.0 373.8 637.4 428.8 609.8 479.4 L672.3 479.4 C702.7 414.6 710.1 346.0 693.2 286.0 C676.4 226.1 636.4 178.7 580.4 152.4 C524.5 126.2 456.4 122.8 388.3 142.9 C320.3 163.1 256.8 205.3 209.4 262.1 C162.0 318.9 133.9 386.5 130.0 452.6 C126.1 518.7 146.8 578.9 188.3 622.5 C229.8 666.0 289.4 690.0 356.3 690.0 C372.3 690.0 388.2 688.2 403.8 684.9 C419.3 681.6 434.5 676.7 449.0 670.3 C463.5 664.0 477.4 656.2 490.3 647.0 C503.1 637.9 515.0 627.4 525.6 615.8 C536.1 604.2 545.2 591.3 552.5 577.6 C559.8 563.9 565.2 549.4 568.4 534.4 C581.9 470.8 541.3 419.4 477.8 419.4 L406.8 419.4 L438.9 268.6 Z"
     />
-    <img
-      v-else-if="tone === 'light'"
-      src="/brand/logo-white.png"
-      alt="BOL"
-      class="w-auto shrink-0"
-      :style="{ height: `${size}px` }"
-    />
-    <template v-else>
-      <img
-        src="/brand/logo-navy.png"
-        alt="BOL"
-        class="brand-logo-light w-auto shrink-0"
-        :style="{ height: `${size}px` }"
-      />
-      <img
-        src="/brand/logo-white.png"
-        alt="BOL"
-        class="brand-logo-dark w-auto shrink-0"
-        :style="{ height: `${size}px` }"
-      />
-    </template>
-  </span>
+  </svg>
 </template>

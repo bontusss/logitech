@@ -8,7 +8,7 @@ const sent = [
 <template>
   <div
     v-reveal
-    class="w-full max-w-[340px] overflow-hidden rounded-[22px] border-[6px] border-[#13284f] shadow-[0_24px_50px_-20px_rgba(0,0,0,0.6)] lg:rotate-2"
+    class="w-full max-w-[340px] overflow-hidden rounded-[22px] border-[6px] border-[#16171a] shadow-[0_24px_50px_-20px_rgba(0,0,0,0.6)] lg:rotate-2"
     role="img"
     aria-label="A logistics business owner messaging and calling a rider several times with no reply"
   >

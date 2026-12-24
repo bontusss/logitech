@@ -180,7 +180,7 @@ function formatDate(value: string | null | undefined) {
           <button
             type="submit"
             :disabled="saving"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-white transition hover:bg-accent-400 disabled:opacity-50"
+            class="inline-flex items-center gap-1.5 rounded-full bg-accent-500 px-3.5 py-2 text-[11.5px] font-semibold text-ink-950 transition hover:bg-accent-400 disabled:opacity-50"
           >
             <Loader2 v-if="saving" :size="13" class="animate-spin" />
             Save changes
