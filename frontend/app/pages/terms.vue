@@ -35,7 +35,7 @@ const prohibitedItems = [
 <template>
   <LegalPage
     title="Terms of Use"
-    updated="24 December 2026"
+    updated="26 December 2026"
     intro="These terms govern the BOL marketplace. They explain what BOL does, what shippers and logistics providers are responsible for, and how bookings, prices and disputes are handled."
     :summary="summary"
     :review-notes="reviewNotes"
@@ -145,7 +145,7 @@ const prohibitedItems = [
         </li>
         <li>
           Payment for a booking made on BOL is collected through BOL’s licensed payment partner and
-          paid out to the provider, less any commission agreed with BOL. Do not collect a second
+          paid out to the provider, less any commission that applies under section 9.3. Do not collect a second
           payment from the customer for the same booking.
         </li>
       </ul>
@@ -278,6 +278,41 @@ const prohibitedItems = [
         and payment details. Nothing in these terms limits a refund or remedy you are entitled to
         under Nigerian law.
       </p>
+
+      <h3 id="commission" class="scroll-mt-24">9.3 What logistics companies pay BOL</h3>
+      <ul>
+        <li>
+          <strong>Customers BOL brings you.</strong> BOL takes a commission of 15% of the booking and
+          covers the online payment charge. Founding partners pay the lower rates in section 10.
+        </li>
+        <li>
+          <strong>Your own customers.</strong> BOL takes no commission when your own customer books
+          through your own BOL link. You pay the online payment charge on those bookings.
+        </li>
+        <li>
+          <strong>When BOL brought the customer first.</strong> For one year from the first booking BOL
+          brings you from a customer, our commission applies each time that customer books you on BOL,
+          even if they use your own link.
+        </li>
+      </ul>
+      <h3>9.4 Free and Business plans</h3>
+      <ul>
+        <li>
+          <strong>Free.</strong> ₦0 a month. It covers up to 100 bookings a month from your own
+          customers, up to 5 riders, 2 branches and 2 staff logins. The count starts again every month,
+          and bookings BOL brings you are not counted.
+        </li>
+        <li>
+          <strong>If you go past 100.</strong> We will not stop your bookings that month. You will need
+          the Business plan from the next month to keep taking more than 100.
+        </li>
+        <li>
+          <strong>Business.</strong> ₦15,000 a month for your whole company, with no limit on bookings
+          from your own customers or on riders, and up to 4 branches. If you have more than 4 branches,
+          talk to us.
+        </li>
+        <li>Commission is the same on both plans.</li>
+      </ul>
     </section>
 
     <section id="founding-partners" class="scroll-mt-24">
