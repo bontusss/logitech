@@ -1,10 +1,8 @@
 <script setup lang="ts">
-useSeoMeta({
-  title: 'Pricing · BOL',
-  description: 'See how BOL pricing works for shippers and logistics companies.',
-})
+// BOL pricing is only for logistics companies, so it lives on their page.
+definePageMeta({ redirect: '/for-logistics-businesses#pricing' })
 </script>
 
 <template>
-  <PagePlaceholder title="Pricing" description="See how BOL pricing works for shippers and logistics companies." />
+  <div />
 </template>

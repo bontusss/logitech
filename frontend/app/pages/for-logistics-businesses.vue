@@ -77,15 +77,32 @@ const steps = [
   { icon: Wallet, title: 'Deliver, and your money comes to your bank account' },
 ]
 
-const deal = [
-  { big: '10%', text: 'Commission for your first year. Everyone else pays 15%.' },
-  { big: '12%', text: 'After your first year, for as long as you stay with BOL.' },
+const freePlan = [
+  'Businesses find you on BOL and book you',
+  'Your own booking page, for up to 100 bookings a month from your own customers',
+  'Up to 5 riders, updating every parcel from their phone',
+  '2 branches and 2 staff logins',
+  'Chat with the customer on every delivery',
+  'Your bookings and payments in one place',
+]
+
+const commission = [
+  { value: '0%', text: 'commission on your own customers' },
+  { value: '15%', text: 'commission, only when BOL brings the customer' },
+]
+
+const businessPlan = [
+  'No limit on bookings from your own customers',
+  'Book your walk-in customers and track their goods too',
+  'As many riders as you have',
+  'Up to 4 branches',
+  'More staff logins, and you choose what each person can see',
+  'Your customer list, and reports on your best routes',
 ]
 
 const perks = [
-  'Founding partners show first on their routes.',
+  'You show first on the routes you cover.',
   'A founding partner badge on your BOL profile.',
-  'The management tool, free. More features will come with a paid plan later.',
 ]
 
 const keepBadge = [
@@ -97,8 +114,8 @@ const keepBadge = [
 const faqs: { question: string, answer: string, link?: { to: string, label: string } }[] = [
   {
     question: 'How much does it cost?',
-    answer: 'It’s free to join. BOL takes 15% of each booking it brings you. Founding partners pay 10% in their first year, then 12%.',
-    link: { to: '#founding', label: 'Become a founding partner' },
+    answer: 'It’s free to join. BOL takes 15% of each booking it brings you, and nothing when your own customers book on your own link. Founding partners pay 10% in their first year, then 12%. If you need more, the Business plan is ₦15,000 a month for your whole company.',
+    link: { to: '#pricing', label: 'See the pricing' },
   },
   {
     question: 'How do I get paid?',
@@ -106,7 +123,7 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
   },
   {
     question: 'Can I still take walk-in customers?',
-    answer: 'Yes. Keep them. You also get your own BOL booking page to share, so your regular customers can book you directly.',
+    answer: 'Yes. Keep them. You also get your own BOL booking page to share, so your regular customers can book you directly. BOL takes no commission on those bookings.',
   },
   {
     question: 'How are my prices shown?',
@@ -154,7 +171,7 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
 
             <div class="mt-7 flex flex-col gap-2.5 sm:flex-row">
               <AppButton to="/register?mode=company" size="lg" class="max-sm:w-full">
-                Sign up your business for free
+                Start for free
                 <ArrowRight :size="16" />
               </AppButton>
               <AppButton :to="whatsappHref" variant="secondary" size="lg" class="max-sm:w-full">
@@ -255,15 +272,126 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
 
         <div class="mt-12">
           <AppButton to="/register?mode=company" size="lg" class="max-sm:w-full">
-            Sign up your business for free
+            Start for free
             <ArrowRight :size="15" />
           </AppButton>
         </div>
       </div>
     </section>
 
+    <!-- Pricing. Founding deal is shareable: /for-logistics-businesses#founding -->
+    <section id="pricing" class="scroll-mt-20 bg-surface">
+      <div class="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-24">
+        <h2 class="display max-w-[22ch] text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
+          Start free. Pay for more only when you need it.
+        </h2>
+        <p class="mt-4 max-w-[60ch] text-[16.5px] leading-[1.6] text-ink-900/70 text-pretty">
+          Zero commission on your own customers. We take 15% only when BOL brings you a new one.
+        </p>
+
+        <div class="mt-12 grid gap-5 lg:grid-cols-2">
+          <div class="flex flex-col rounded-[18px] border border-ink-900/12 bg-canvas px-6 py-8 sm:px-9 sm:py-10">
+            <h3 class="text-[18px] font-semibold text-ink-900">Free</h3>
+            <p class="mt-1 text-[15px] leading-[1.55] text-ink-900/65">Get found, get booked, get paid.</p>
+            <p class="mt-6 flex flex-wrap items-baseline gap-x-2.5">
+              <span class="display text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-ink-900 tabular-nums">₦0</span>
+              <span class="text-[15px] text-ink-900/65">a month</span>
+            </p>
+            <dl class="mt-7 grid gap-3 rounded-[14px] bg-surface px-4 py-4 sm:px-5">
+              <div v-for="rate in commission" :key="rate.value" class="flex items-baseline gap-3">
+                <dt class="display w-[3.2rem] shrink-0 text-[24px] leading-none text-ink-900 tabular-nums">{{ rate.value }}</dt>
+                <dd class="text-[15px] leading-[1.45] text-ink-900/80">{{ rate.text }}</dd>
+              </div>
+            </dl>
+            <ul class="mt-7 mb-8 grid gap-3">
+              <li v-for="item in freePlan" :key="item" class="flex items-start gap-2.5 text-[15px] leading-[1.55] text-ink-900/80">
+                <BadgeCheck :size="17" class="mt-0.5 shrink-0 text-ink-900/55" />
+                {{ item }}
+              </li>
+            </ul>
+            <AppButton to="/register?mode=company" size="lg" class="mt-auto w-full sm:w-fit">
+              Start for free
+              <ArrowRight :size="15" />
+            </AppButton>
+          </div>
+
+          <div class="flex flex-col rounded-[18px] border-2 border-ink-900 bg-surface px-6 py-8 sm:px-9 sm:py-10">
+            <h3 class="text-[18px] font-semibold text-ink-900">Business</h3>
+            <p class="mt-1 text-[15px] leading-[1.55] text-ink-900/65">Run the whole business on BOL.</p>
+            <p class="mt-6 flex flex-wrap items-baseline gap-x-2.5">
+              <span class="display text-[clamp(2.6rem,5vw,3.6rem)] leading-none text-ink-900 tabular-nums">₦15,000</span>
+              <span class="text-[15px] text-ink-900/65">a month, for your whole company</span>
+            </p>
+            <dl class="mt-7 grid gap-3 rounded-[14px] bg-canvas px-4 py-4 sm:px-5">
+              <div v-for="rate in commission" :key="rate.value" class="flex items-baseline gap-3">
+                <dt class="display w-[3.2rem] shrink-0 text-[24px] leading-none text-ink-900 tabular-nums">{{ rate.value }}</dt>
+                <dd class="text-[15px] leading-[1.45] text-ink-900/80">{{ rate.text }}</dd>
+              </div>
+            </dl>
+            <p class="mt-7 text-[15px] font-semibold text-ink-900">Everything in Free, and:</p>
+            <ul class="mt-3 mb-8 grid gap-3">
+              <li v-for="item in businessPlan" :key="item" class="flex items-start gap-2.5 text-[15px] leading-[1.55] text-ink-900/80">
+                <BadgeCheck :size="17" class="mt-0.5 shrink-0 text-ink-900/55" />
+                {{ item }}
+              </li>
+            </ul>
+            <AppButton to="/register?mode=company&plan=business" variant="secondary" size="lg" class="mt-auto w-full sm:w-fit">
+              Get Business
+              <ArrowRight :size="15" />
+            </AppButton>
+          </div>
+        </div>
+
+        <div class="mt-6 grid gap-x-12 gap-y-3 px-1 text-[15px] leading-[1.6] text-ink-900/70 md:grid-cols-2">
+          <p><strong class="font-semibold text-ink-900">Your own customers</strong> are the ones who book on your own BOL link. You only pay the online payment charge.</p>
+          <p><strong class="font-semibold text-ink-900">When BOL brings you a customer,</strong> we take our commission each time they book you for one year, even if they use your own link.</p>
+        </div>
+
+        <div id="founding" class="mt-10 scroll-mt-24 rounded-[18px] bg-ink-950 px-6 py-9 text-white sm:px-9 sm:py-11">
+          <h3 class="display max-w-[26ch] text-[clamp(1.6rem,2.8vw,2.1rem)] text-white">
+            Founding partners pay <span class="text-accent-400">10%</span>, not 15%.
+          </h3>
+          <p class="mt-3 max-w-[60ch] text-[16px] leading-[1.6] text-white/75 text-pretty">
+            Only for the first 20 logistics companies in Abia. You pay 10% in your first year, then 12% for as long as you stay.
+          </p>
+
+          <div class="mt-9 grid gap-8 border-t border-white/15 pt-8 md:grid-cols-2 md:gap-6">
+            <div>
+              <p class="text-[15px] font-semibold text-white">Founding partners also get:</p>
+              <ul class="mt-4 grid gap-3">
+                <li v-for="perk in perks" :key="perk" class="flex items-start gap-2.5 text-[15px] leading-[1.55] text-white/80">
+                  <BadgeCheck :size="17" class="mt-0.5 shrink-0 text-accent-400" />
+                  {{ perk }}
+                </li>
+              </ul>
+              <AppButton to="/register?mode=company&founding=1" size="lg" class="mt-7 max-sm:w-full">
+                Become a founding partner
+                <ArrowRight :size="15" />
+              </AppButton>
+            </div>
+            <div>
+              <p class="text-[15px] font-semibold text-white">To keep the deal and the badge:</p>
+              <ul class="mt-4 grid gap-3">
+                <li v-for="rule in keepBadge" :key="rule" class="flex items-start gap-2.5 text-[15px] leading-[1.55] text-white/70">
+                  <span class="mt-[9px] size-1.5 shrink-0 rounded-[2px] bg-accent-500" />
+                  {{ rule }}
+                </li>
+              </ul>
+              <NuxtLink
+                to="/terms#founding-partners"
+                class="mt-3 inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-accent-300 hover:text-accent-200"
+              >
+                Read the full founding partner rules
+                <ArrowRight :size="14" />
+              </NuxtLink>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- FAQ -->
-    <section id="provider-faq" class="scroll-mt-24 bg-surface">
+    <section id="provider-faq" class="scroll-mt-24 bg-canvas">
       <div class="mx-auto max-w-[920px] px-5 py-20 sm:px-8 sm:py-24">
         <h2 class="display mb-9 text-[clamp(1.9rem,3.6vw,2.7rem)] text-ink-900">
           Questions logistics businesses ask.
@@ -290,7 +418,11 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
           </details>
         </div>
 
-        <div class="mt-6">
+        <div class="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <AppButton to="/register?mode=company" size="lg" class="max-sm:w-full">
+            Start for free
+            <ArrowRight :size="15" />
+          </AppButton>
           <NuxtLink
             to="/#faq"
             class="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-brand-700 hover:text-brand-600 dark:text-brand-200"
@@ -298,67 +430,6 @@ const faqs: { question: string, answer: string, link?: { to: string, label: stri
             Sending goods? See sender questions
             <ArrowRight :size="14" />
           </NuxtLink>
-        </div>
-      </div>
-    </section>
-
-    <!-- Founding partners (shareable: /for-logistics-businesses#founding) -->
-    <section id="founding" class="scroll-mt-20 bg-canvas px-5 py-20 sm:px-8 sm:py-24">
-      <div class="mx-auto max-w-[1200px] overflow-hidden rounded-[18px] bg-ink-950 px-6 py-12 text-white sm:px-10 sm:py-16">
-        <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
-          <div>
-            <h2 class="display max-w-[22ch] text-[clamp(1.9rem,4vw,2.8rem)] text-white">
-              Be one of the first 20 logistics businesses on BOL in Abia.
-            </h2>
-
-            <ul class="mt-8 grid gap-3">
-              <li v-for="perk in perks" :key="perk" class="flex items-start gap-2.5 text-[15px] leading-[1.55] text-white/80">
-                <BadgeCheck :size="17" class="mt-0.5 shrink-0 text-accent-400" />
-                {{ perk }}
-              </li>
-            </ul>
-
-            <div class="mt-8 flex flex-col gap-2.5 sm:flex-row">
-              <AppButton to="/register?mode=company&founding=1" size="lg" class="max-sm:w-full">
-                Sign up your business for free
-                <ArrowRight :size="15" />
-              </AppButton>
-              <AppButton :to="whatsappHref" variant="outline-light" size="lg" class="max-sm:w-full">
-                <MessageCircle :size="15" />
-                Talk to us on WhatsApp
-              </AppButton>
-            </div>
-          </div>
-
-          <div>
-            <dl class="grid gap-5">
-              <div v-for="item in deal" :key="item.big">
-                <dt class="display text-[clamp(2rem,4vw,2.9rem)] text-accent-400 tabular-nums">
-                  {{ item.big }}
-                </dt>
-                <dd class="mt-1 max-w-[40ch] text-[14.5px] leading-[1.55] text-white/75">
-                  {{ item.text }}
-                </dd>
-              </div>
-            </dl>
-
-            <div class="mt-8 border-t border-white/15 pt-5">
-              <p class="text-[14px] font-semibold text-white">To keep the deal and the badge:</p>
-              <ul class="mt-3 grid gap-2">
-                <li v-for="rule in keepBadge" :key="rule" class="flex items-start gap-2.5 text-[14px] leading-[1.6] text-white/70">
-                  <span class="mt-[7px] size-1.5 shrink-0 rounded-[2px] bg-accent-500" />
-                  {{ rule }}
-                </li>
-              </ul>
-              <NuxtLink
-                to="/terms#founding-partners"
-                class="mt-2 inline-flex min-h-11 items-center gap-1 text-[14px] font-semibold text-accent-300 hover:text-accent-200"
-              >
-                Read the full founding partner rules
-                <ArrowRight :size="14" />
-              </NuxtLink>
-            </div>
-          </div>
         </div>
       </div>
     </section>
