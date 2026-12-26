@@ -32,8 +32,7 @@ const stories = [
 const founders = [
   { first: 'Nnana', last: 'George', photo: '/images/founder-nnana.jpg' },
   { first: 'Ukandu', last: 'Ikwechegh', photo: '/images/founder-ukandu.jpg' },
-  // Photo still to come from James. Until then the card shows his initials.
-  { first: 'James', last: 'Chimdindu', photo: '' },
+  { first: 'James', last: 'Chimdindu', photo: '/images/founder-james.jpg' },
 ]
 
 
