@@ -10,7 +10,6 @@ const links = computed(() =>
   isProviderPage.value
     ? [
         { label: 'How it works', to: '/for-logistics-businesses#how-it-works' },
-        { label: 'Pricing', to: '/for-logistics-businesses#pricing' },
         { label: 'FAQs', to: '/for-logistics-businesses#provider-faq' },
         { label: 'Sending goods?', to: '/' },
       ]
