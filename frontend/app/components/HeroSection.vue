@@ -7,6 +7,7 @@ import type {
   MarketplaceSearchResponse,
 } from '~/types/marketplace'
 import { apiErrorMessage } from '~/composables/useApi'
+import { marketplaceSearchRequestBody } from '~/utils/marketplaceSearch'
 
 const { api } = useApi()
 const searchLoading = ref(false)
@@ -29,7 +30,6 @@ const searchStage = computed<'intro' | 'route' | 'results'>(() => {
 
 function coverageUrl(route: MarketplaceRoutePreview) {
   const params = new URLSearchParams({
-    service_mode: route.service_mode,
     origin_zone_id: route.origin_zone_id,
     destination_zone_id: route.destination_zone_id,
   })
@@ -95,7 +95,7 @@ async function runSearch(payload: MarketplaceSearchPayload) {
   try {
     const response = await api<MarketplaceSearchResponse>('/marketplace/search', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify(marketplaceSearchRequestBody(payload)),
     })
     if (currentRequest === requestId) searchResponse.value = response
   } catch (error: unknown) {

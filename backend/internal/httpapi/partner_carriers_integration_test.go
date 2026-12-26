@@ -63,11 +63,11 @@ func setPartnerStatus(t *testing.T, env *testEnv, token, companyID, partnerID, s
 }
 
 type routeLegsResponse struct {
-	IsMultiLeg      bool     `json:"is_multi_leg"`
-	WindowHours     float64  `json:"delivery_window_hours"`
-	TotalLegCost    int64    `json:"total_leg_cost_minor"`
-	Warnings        []string `json:"warnings"`
-	Route           struct {
+	IsMultiLeg   bool     `json:"is_multi_leg"`
+	WindowHours  float64  `json:"delivery_window_hours"`
+	TotalLegCost int64    `json:"total_leg_cost_minor"`
+	Warnings     []string `json:"warnings"`
+	Route        struct {
 		FromGeoZoneID string `json:"from_geo_zone_id"`
 		ToGeoZoneID   string `json:"to_geo_zone_id"`
 	} `json:"route"`

@@ -44,7 +44,8 @@ func (a *API) loadPlatformSettings(ctx context.Context) (platformSettings, error
 		       founding_partner_months, partner_carriers_enabled,
 		       partner_stale_grace_hours, turnstile_enabled,
 		       provider_login_otp_enabled, customer_booking_account_required,
-		       shipment_chat_grace_hours, show_founding_partners, show_testimonials, updated_at
+		       shipment_chat_grace_hours, show_founding_partners, show_testimonials,
+		       updated_at
 		FROM platform_settings WHERE id = true`).Scan(
 		&settings.PlatformCommissionBPS,
 		&settings.FoundingPartnerCommissionBPS,
@@ -142,7 +143,6 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_grace_hours", "The partner stale grace period must be between 0 and 168 hours.")
 		return
 	}
-
 	var updatedBy *uuid.UUID
 	if user, ok := currentUser(c); ok {
 		updatedBy = &user.ID
@@ -179,7 +179,8 @@ func (a *API) adminUpdateSettings(c *gin.Context) {
 		          founding_partner_months, partner_carriers_enabled,
 		          partner_stale_grace_hours, turnstile_enabled,
 		          provider_login_otp_enabled, customer_booking_account_required,
-		          shipment_chat_grace_hours, show_founding_partners, show_testimonials, updated_at`,
+		          shipment_chat_grace_hours, show_founding_partners, show_testimonials,
+		          updated_at`,
 		*req.PlatformCommissionBPS, *req.FoundingPartnerCommissionBPS,
 		*req.FoundingPartnerMonths, req.PartnerCarriersEnabled,
 		req.PartnerStaleGraceHours, req.TurnstileEnabled,

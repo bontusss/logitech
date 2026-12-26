@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	db "github.com/bol-platform/backend/internal/db/sqlc"
+	"github.com/bol-platform/backend/internal/geocoder"
 	"github.com/bol-platform/backend/internal/service"
 )
 
@@ -28,27 +29,30 @@ const (
 )
 
 type marketplaceSearchInput struct {
-	ServiceMode          string   `json:"service_mode" binding:"omitempty,oneof=pickup dropoff"`
-	OriginZoneID         string   `json:"origin_zone_id" binding:"omitempty,uuid"`
-	DestinationZoneID    string   `json:"destination_zone_id" binding:"required,uuid"`
-	OriginArea           string   `json:"origin_area" binding:"omitempty,max=120"`
-	DestinationArea      string   `json:"destination_area" binding:"omitempty,max=120"`
-	OriginAddress        string   `json:"origin_address" binding:"omitempty,max=500"`
-	DestinationAddress   string   `json:"destination_address" binding:"omitempty,max=500"`
-	OriginLatitude       *float64 `json:"origin_latitude"`
-	OriginLongitude      *float64 `json:"origin_longitude"`
-	DestinationLatitude  *float64 `json:"destination_latitude"`
-	DestinationLongitude *float64 `json:"destination_longitude"`
-	PickupAddress        string   `json:"pickup_address" binding:"omitempty,max=500"`
-	DropoffAddress       string   `json:"dropoff_address" binding:"omitempty,max=500"`
-	WeightKg             float64  `json:"weight_kg" binding:"required,gt=0,lte=500"`
-	LengthCM             *float64 `json:"length_cm"`
-	WidthCM              *float64 `json:"width_cm"`
-	HeightCM             *float64 `json:"height_cm"`
-	Category             string   `json:"category" binding:"omitempty,max=50"`
-	PickupRequired       bool     `json:"pickup_required"`
-	DeliveryRequired     bool     `json:"delivery_required"`
-	Sort                 string   `json:"sort" binding:"omitempty,oneof=cheapest fastest recommended rating pickup delivery"`
+	ServiceMode              string   `json:"service_mode" binding:"omitempty,oneof=pickup dropoff"`
+	OriginLocationToken      string   `json:"origin_location_token"`
+	DestinationLocationToken string   `json:"destination_location_token"`
+	RequestID                string   `json:"request_id"`
+	OriginZoneID             string   `json:"origin_zone_id" binding:"omitempty,uuid"`
+	DestinationZoneID        string   `json:"destination_zone_id" binding:"omitempty,uuid"`
+	OriginArea               string   `json:"origin_area" binding:"omitempty,max=120"`
+	DestinationArea          string   `json:"destination_area" binding:"omitempty,max=120"`
+	OriginAddress            string   `json:"origin_address" binding:"omitempty,max=500"`
+	DestinationAddress       string   `json:"destination_address" binding:"omitempty,max=500"`
+	OriginLatitude           *float64 `json:"origin_latitude"`
+	OriginLongitude          *float64 `json:"origin_longitude"`
+	DestinationLatitude      *float64 `json:"destination_latitude"`
+	DestinationLongitude     *float64 `json:"destination_longitude"`
+	PickupAddress            string   `json:"pickup_address" binding:"omitempty,max=500"`
+	DropoffAddress           string   `json:"dropoff_address" binding:"omitempty,max=500"`
+	WeightKg                 float64  `json:"weight_kg" binding:"required,gt=0,lte=500"`
+	LengthCM                 *float64 `json:"length_cm"`
+	WidthCM                  *float64 `json:"width_cm"`
+	HeightCM                 *float64 `json:"height_cm"`
+	Category                 string   `json:"category" binding:"omitempty,max=50"`
+	PickupRequired           bool     `json:"pickup_required"`
+	DeliveryRequired         bool     `json:"delivery_required"`
+	Sort                     string   `json:"sort" binding:"omitempty,oneof=cheapest fastest recommended rating pickup delivery"`
 }
 
 func (req marketplaceSearchInput) toRouteRequest() (service.MarketplaceRouteRequest, error) {
@@ -115,10 +119,21 @@ type marketplaceProviderFailure struct {
 }
 
 type marketplaceSearchResult struct {
-	quotes     []service.MarketplaceQuote
+	providers  []service.MarketplaceProviderResult
 	searchID   uuid.UUID
 	considered int
 	failures   []marketplaceProviderFailure
+}
+
+type marketplaceSearchOptions struct {
+	RequestID            *uuid.UUID
+	SearchPath           string
+	OriginGeoZoneID      *uuid.UUID
+	DestinationGeoZoneID *uuid.UUID
+	LocationProvider     string
+	FallbackUsed         bool
+	LocationSnapshot     []byte
+	SkipOptionStorage    bool
 }
 
 func (a *API) marketplaceLocations(c *gin.Context) {
@@ -348,20 +363,9 @@ func summarizeProviderRoutes(rows []db.ListMarketplaceProviderRoutesRow) (servic
 // It deliberately returns no prices: prices depend on package details and are
 // only quoted once the shipper has supplied them.
 func (a *API) marketplaceCoverage(c *gin.Context) {
-	// Prices on suggested providers are quoted for the package weight the
-	// shipper has typed so far. Without one they fall back to the route base
-	// price, which is what the coverage preview shows before the parcel step.
 	weightKg, weightErr := strconv.ParseFloat(strings.TrimSpace(c.Query("weight_kg")), 64)
 	if weightErr != nil || weightKg <= 0 || weightKg > 500 {
-		weightKg = 0
-	}
-	serviceMode := strings.TrimSpace(c.Query("service_mode"))
-	if serviceMode == "" {
-		serviceMode = "pickup"
-	}
-	if serviceMode != "pickup" && serviceMode != "dropoff" {
-		fail(c, http.StatusBadRequest, "invalid_service_mode", "Choose pickup or drop-off.")
-		return
+		weightKg = 1
 	}
 	originID, err := uuid.Parse(c.Query("origin_zone_id"))
 	if err != nil {
@@ -373,7 +377,6 @@ func (a *API) marketplaceCoverage(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_zone", "Choose a destination zone.")
 		return
 	}
-
 	origin, err := a.svc.Q.GetGeoZone(c.Request.Context(), originID)
 	if err != nil {
 		fail(c, http.StatusUnprocessableEntity, "invalid_zone", "That origin zone is not available.")
@@ -384,89 +387,58 @@ func (a *API) marketplaceCoverage(c *gin.Context) {
 		fail(c, http.StatusUnprocessableEntity, "invalid_zone", "That destination zone is not available.")
 		return
 	}
-
-	rows, err := a.svc.Q.ListMarketplaceZoneRoutesForLane(c.Request.Context(), db.ListMarketplaceZoneRoutesForLaneParams{
-		ServiceMode:       serviceMode,
-		OriginZoneID:      &originID,
-		DestinationZoneID: &destinationID,
-	})
-	if err != nil {
-		a.handleServiceError(c, err)
+	serviceMode := strings.TrimSpace(c.Query("service_mode"))
+	if serviceMode != "pickup" && serviceMode != "dropoff" {
+		serviceMode = ""
+	}
+	req := service.MarketplaceRouteRequest{
+		ServiceMode: serviceMode, OriginZoneID: originID.String(), DestinationZoneID: destinationID.String(),
+		OriginState: origin.State, OriginCity: origin.Lga,
+		DestinationState: destination.State, DestinationCity: destination.Lga,
+		Package: service.MarketplacePackage{WeightKg: weightKg, Category: "other"},
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), marketplaceTimeout)
+	defer cancel()
+	result, searchErr := a.runMarketplaceSearch(ctx, req, nil, marketplaceSearchOptions{SearchPath: "manual", SkipOptionStorage: true}, serviceMode)
+	if searchErr != nil {
+		a.handleServiceError(c, searchErr)
 		return
 	}
-
-	type providerCoverage struct {
-		ID                     string   `json:"id"`
-		Name                   string   `json:"name"`
-		Slug                   string   `json:"slug"`
-		LogoURL                string   `json:"logo_url"`
-		BookingSlug            string   `json:"booking_slug"`
-		ProviderRating         float64  `json:"provider_rating"`
-		RouteCount             int      `json:"route_count"`
-		PickupAvailable        bool     `json:"pickup_available"`
-		DropoffAvailable       bool     `json:"dropoff_available"`
-		DropoffBranches        []string `json:"dropoff_branches"`
-		EstimatedPickupHours   *float64 `json:"estimated_pickup_hours"`
-		EstimatedDeliveryHours *float64 `json:"estimated_delivery_hours"`
-	}
-
-	byCompany := make(map[string]*providerCoverage)
-	branchSets := make(map[string]map[string]bool)
-	for _, row := range rows {
-		provider := zoneProviderFromRow(row)
-		item, ok := byCompany[provider.CompanyID]
-		if !ok {
-			item = &providerCoverage{
-				ID:             provider.CompanyID,
-				Name:           provider.CompanyName,
-				Slug:           provider.CompanySlug,
-				LogoURL:        provider.LogoURL,
-				BookingSlug:    provider.BookingSlug,
-				ProviderRating: provider.ProviderRating,
+	providers := make([]gin.H, 0, len(result.providers))
+	for _, provider := range result.providers {
+		pickup, dropoff := false, false
+		seenBranch := map[string]bool{}
+		branches := make([]string, 0)
+		for _, option := range provider.Options {
+			if option.HandoverMethod == "rider_pickup" {
+				pickup = true
 			}
-			byCompany[provider.CompanyID] = item
-			branchSets[provider.CompanyID] = make(map[string]bool)
-		}
-		item.RouteCount++
-		item.PickupAvailable = item.PickupAvailable || provider.PickupAvailable
-		item.DropoffAvailable = item.DropoffAvailable || provider.DropoffAvailable
-		if provider.DropoffBranchName != "" {
-			branchSets[provider.CompanyID][provider.DropoffBranchName] = true
-		}
-		if provider.EstimatedPickupHours != nil &&
-			(item.EstimatedPickupHours == nil || *provider.EstimatedPickupHours < *item.EstimatedPickupHours) {
-			value := *provider.EstimatedPickupHours
-			item.EstimatedPickupHours = &value
-		}
-		if provider.EstimatedDeliveryHours != nil &&
-			(item.EstimatedDeliveryHours == nil || *provider.EstimatedDeliveryHours < *item.EstimatedDeliveryHours) {
-			value := *provider.EstimatedDeliveryHours
-			item.EstimatedDeliveryHours = &value
-		}
-	}
-
-	providers := make([]providerCoverage, 0, len(byCompany))
-	for _, item := range byCompany {
-		branches := make([]string, 0, len(branchSets[item.ID]))
-		for branch := range branchSets[item.ID] {
-			branches = append(branches, branch)
+			if option.HandoverMethod == "hub_dropoff" {
+				dropoff = true
+				for _, facility := range option.Facilities {
+					if facility.Name != "" && !seenBranch[facility.Name] {
+						seenBranch[facility.Name] = true
+						branches = append(branches, facility.Name)
+					}
+				}
+			}
 		}
 		slices.Sort(branches)
-		item.DropoffBranches = branches
-		providers = append(providers, *item)
+		providers = append(providers, gin.H{
+			"id": provider.ProviderID, "name": provider.ProviderName, "slug": provider.ProviderSlug,
+			"logo_url": provider.ProviderLogo, "booking_slug": provider.BookingSlug,
+			"provider_rating": provider.ProviderRating, "route_count": len(provider.Options),
+			"pickup_available": pickup, "dropoff_available": dropoff, "dropoff_branches": branches,
+			"options": provider.Options,
+		})
 	}
-	slices.SortFunc(providers, func(a, b providerCoverage) int {
-		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
-	})
-
-	// No direct lane: suggest providers that serve either end of the search so
-	// the shipper can see who covers the areas they typed.
 	suggestions := []marketplaceZoneSuggestion{}
 	if len(providers) == 0 {
+		if serviceMode == "" {
+			serviceMode = "pickup"
+		}
 		rows, suggestErr := a.svc.Q.ListMarketplaceZoneCoverageSuggestions(c.Request.Context(), db.ListMarketplaceZoneCoverageSuggestionsParams{
-			ServiceMode:       serviceMode,
-			OriginZoneID:      originID,
-			DestinationZoneID: destinationID,
+			ServiceMode: serviceMode, OriginZoneID: originID, DestinationZoneID: destinationID,
 		})
 		if suggestErr != nil {
 			a.handleServiceError(c, suggestErr)
@@ -474,21 +446,77 @@ func (a *API) marketplaceCoverage(c *gin.Context) {
 		}
 		suggestions = summarizeZoneSuggestions(rows, weightKg)
 	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"route": gin.H{
-			"origin_state":      origin.State,
-			"origin_city":       origin.Lga,
-			"destination_state": destination.State,
-			"destination_city":  destination.Lga,
+			"origin_state": origin.State, "origin_city": origin.Lga,
+			"destination_state": destination.State, "destination_city": destination.Lga,
 		},
-		"providers":           providers,
-		"suggested_providers": suggestions,
-		"meta": gin.H{
-			"provider_count":   len(providers),
-			"route_count":      len(rows),
-			"suggestion_count": len(suggestions),
-		},
+		"providers": providers, "suggested_providers": suggestions,
+		"meta": gin.H{"provider_count": len(providers), "route_count": len(result.providers), "suggestion_count": len(suggestions)},
+	})
+}
+
+// marketplaceCoverageWithAddresses previews providers from two address tokens.
+func (a *API) marketplaceCoverageWithAddresses(c *gin.Context) {
+	var req struct {
+		OriginLocationToken      string  `json:"origin_location_token"`
+		DestinationLocationToken string  `json:"destination_location_token"`
+		WeightKg                 float64 `json:"weight_kg"`
+	}
+	if err := decodeStrictJSON(c, &req); err != nil {
+		fail(c, http.StatusBadRequest, "invalid_input", "Send a pickup address and a delivery address.")
+		return
+	}
+	if strings.TrimSpace(req.OriginLocationToken) == "" || strings.TrimSpace(req.DestinationLocationToken) == "" {
+		a.failAddressSearch(c, geocoder.ErrLocationNotReady)
+		return
+	}
+	if req.WeightKg <= 0 || req.WeightKg > 500 {
+		req.WeightKg = 1
+	}
+	originLocation, err := a.addressSearch.ResolveSearchToken(c.Request.Context(), req.OriginLocationToken, "origin", "")
+	if err != nil {
+		a.failAddressSearch(c, err)
+		return
+	}
+	destinationLocation, err := a.addressSearch.ResolveSearchToken(c.Request.Context(), req.DestinationLocationToken, "destination", "")
+	if err != nil {
+		a.failAddressSearch(c, err)
+		return
+	}
+	unsupported := originLocation.Result.Status == "unsupported" || destinationLocation.Result.Status == "unsupported" ||
+		!geocoder.SearchEligible(originLocation.Result) || !geocoder.SearchEligible(destinationLocation.Result)
+	if unsupported {
+		c.JSON(http.StatusOK, gin.H{
+			"providers": []service.MarketplaceProviderResult{}, "meta": gin.H{"provider_count": 0},
+		})
+		return
+	}
+	originZone := originLocation.Result.PrimaryZoneID()
+	destZone := destinationLocation.Result.PrimaryZoneID()
+	if originZone == nil || destZone == nil {
+		a.failAddressSearch(c, geocoder.ErrLocationNotReady)
+		return
+	}
+	routeRequest := service.MarketplaceRouteRequest{
+		OriginZoneID: originZone.String(), DestinationZoneID: destZone.String(),
+		OriginState: originLocation.Labels.StateName, OriginCity: originLocation.Labels.LgaName,
+		DestinationState: destinationLocation.Labels.StateName, DestinationCity: destinationLocation.Labels.LgaName,
+		Package: service.MarketplacePackage{WeightKg: req.WeightKg, Category: "other"},
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), marketplaceTimeout)
+	defer cancel()
+	result, searchErr := a.runMarketplaceSearch(ctx, routeRequest, nil, marketplaceSearchOptions{
+		SearchPath: "address", OriginGeoZoneID: originZone, DestinationGeoZoneID: destZone,
+		LocationProvider: originLocation.Provider, SkipOptionStorage: true,
+	}, "")
+	if searchErr != nil {
+		a.handleServiceError(c, searchErr)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"providers": result.providers,
+		"meta":      gin.H{"provider_count": len(result.providers)},
 	})
 }
 
@@ -640,109 +668,400 @@ func cheaperPrice(current, candidate int64) int64 {
 	return current
 }
 
+func packageFromSearchInput(input marketplaceSearchInput) (service.MarketplacePackage, error) {
+	if input.WeightKg <= 0 || input.WeightKg > 500 {
+		return service.MarketplacePackage{}, errors.New("Enter a package weight between 0.1 kg and 500 kg.")
+	}
+	length, width, height := 0.0, 0.0, 0.0
+	provided := 0
+	for _, value := range []*float64{input.LengthCM, input.WidthCM, input.HeightCM} {
+		if value != nil {
+			provided++
+			if *value <= 0 || *value > 300 {
+				return service.MarketplacePackage{}, errors.New("Package dimensions must be between 0 and 300 cm.")
+			}
+		}
+	}
+	if provided != 0 && provided != 3 {
+		return service.MarketplacePackage{}, errors.New("Enter length, width and height together.")
+	}
+	if provided == 3 {
+		length, width, height = *input.LengthCM, *input.WidthCM, *input.HeightCM
+	}
+	category := strings.TrimSpace(input.Category)
+	if category == "" {
+		category = "other"
+	}
+	return service.MarketplacePackage{WeightKg: input.WeightKg, LengthCM: length, WidthCM: width, HeightCM: height, Category: category}, nil
+}
+
 func (a *API) marketplaceSearch(c *gin.Context) {
 	var input marketplaceSearchInput
 	if err := c.ShouldBindJSON(&input); err != nil {
-		fail(c, http.StatusBadRequest, "invalid_search", "Add an origin, destination and package weight to search.")
+		fail(c, http.StatusBadRequest, "invalid_search", "Add a pickup address, destination address and package weight to search.")
 		return
 	}
-	req, err := input.toRouteRequest()
-	if err != nil {
-		fail(c, http.StatusUnprocessableEntity, "invalid_search", err.Error())
+	a.handleMarketplaceSearch(c, input, false)
+}
+
+func (a *API) handleMarketplaceSearch(c *gin.Context, input marketplaceSearchInput, strict bool) {
+	pkg, pkgErr := packageFromSearchInput(input)
+	if pkgErr != nil {
+		fail(c, http.StatusUnprocessableEntity, "invalid_search", pkgErr.Error())
 		return
 	}
-	if req.ServiceMode == "pickup" {
-		originID, originErr := uuid.Parse(req.OriginZoneID)
-		if originErr != nil {
+	modeFilter := strings.ToLower(strings.TrimSpace(input.ServiceMode))
+	if modeFilter != "" && modeFilter != "pickup" && modeFilter != "dropoff" {
+		fail(c, http.StatusUnprocessableEntity, "invalid_search", "Choose pickup or drop-off.")
+		return
+	}
+	order := strings.TrimSpace(input.Sort)
+	if order == "" {
+		order = "cheapest"
+	}
+	switch order {
+	case "cheapest", "fastest", "recommended", "rating", "pickup", "delivery":
+	default:
+		fail(c, http.StatusBadRequest, "invalid_search", "Choose a valid sort order.")
+		return
+	}
+	requestID := strings.TrimSpace(input.RequestID)
+	if requestID == "" {
+		requestID = uuid.NewString()
+	}
+
+	hasTokens := strings.TrimSpace(input.OriginLocationToken) != "" || strings.TrimSpace(input.DestinationLocationToken) != ""
+	var (
+		req          service.MarketplaceRouteRequest
+		locationMeta gin.H
+		searchPath   = "manual"
+		originZone   *uuid.UUID
+		destZone     *uuid.UUID
+		providerName string
+		snapshot     []byte
+	)
+	if hasTokens {
+		if strings.TrimSpace(input.OriginLocationToken) == "" || strings.TrimSpace(input.DestinationLocationToken) == "" {
+			a.failAddressSearch(c, geocoder.ErrLocationNotReady)
+			return
+		}
+		originLocation, err := a.addressSearch.ResolveSearchToken(c.Request.Context(), input.OriginLocationToken, "origin", "")
+		if err != nil {
+			a.failAddressSearch(c, err)
+			return
+		}
+		destinationLocation, err := a.addressSearch.ResolveSearchToken(c.Request.Context(), input.DestinationLocationToken, "destination", "")
+		if err != nil {
+			a.failAddressSearch(c, err)
+			return
+		}
+		locationMeta = gin.H{
+			"origin":      addressSearchLocationMeta(originLocation),
+			"destination": addressSearchLocationMeta(destinationLocation),
+		}
+		searchPath = "address"
+		originZone = originLocation.Result.PrimaryZoneID()
+		destZone = destinationLocation.Result.PrimaryZoneID()
+		providerName = originLocation.Provider
+		if destinationLocation.Provider != providerName {
+			providerName = "mixed"
+		}
+		unsupported := originLocation.Result.Status == "unsupported" || destinationLocation.Result.Status == "unsupported"
+		if unsupported {
+			a.logUnsupportedSearch(c, requestID, modeFilter, originLocation, destinationLocation, providerName)
+			baseMeta := gin.H{
+				"request_id": requestID, "search_path": "address", "location": locationMeta,
+				"providers_considered": 0, "providers_quoted": 0, "result_count": 0,
+				"failures": []marketplaceProviderFailure{}, "partial": false, "sort": order,
+				"expires_at": time.Now().Add(service.MarketplaceQuoteExpiry), "unsupported": true,
+			}
+			c.JSON(http.StatusOK, gin.H{"search_id": "", "providers": []service.MarketplaceProviderResult{}, "quotes": []service.MarketplaceQuote{}, "meta": baseMeta})
+			return
+		}
+		if !geocoder.SearchEligible(originLocation.Result) || !geocoder.SearchEligible(destinationLocation.Result) {
+			a.failAddressSearch(c, geocoder.ErrLocationNotReady)
+			return
+		}
+		if originZone == nil || destZone == nil {
+			a.failAddressSearch(c, geocoder.ErrLocationNotReady)
+			return
+		}
+		originLat, originLng := originLocation.Display.Latitude, originLocation.Display.Longitude
+		dstLat, dstLng := destinationLocation.Display.Latitude, destinationLocation.Display.Longitude
+		req = service.MarketplaceRouteRequest{
+			ServiceMode:  modeFilter,
+			OriginZoneID: originZone.String(), DestinationZoneID: destZone.String(),
+			OriginArea: originLocation.Labels.NeighbourhoodName, DestinationArea: destinationLocation.Labels.NeighbourhoodName,
+			OriginAddress: originLocation.Display.FormattedAddress, DestinationAddress: destinationLocation.Display.FormattedAddress,
+			OriginLatitude: &originLat, OriginLongitude: &originLng,
+			DestinationLatitude: &dstLat, DestinationLongitude: &dstLng,
+			OriginCity: originLocation.Labels.LgaName, OriginState: originLocation.Labels.StateName,
+			DestinationCity: destinationLocation.Labels.LgaName, DestinationState: destinationLocation.Labels.StateName,
+			PickupRequired: input.PickupRequired, DeliveryRequired: input.DeliveryRequired,
+			Package: pkg,
+		}
+		if req.OriginCity == "" {
+			req.OriginCity = originLocation.Labels.NeighbourhoodName
+		}
+		if req.DestinationCity == "" {
+			req.DestinationCity = destinationLocation.Labels.NeighbourhoodName
+		}
+		snapshot, _ = json.Marshal(map[string]any{
+			"mode": "address", "origin": addressSearchSnapshot(originLocation),
+			"destination": addressSearchSnapshot(destinationLocation), "captured_at": time.Now().UTC(),
+		})
+	} else {
+		var err error
+		req, err = input.toRouteRequest()
+		if err != nil {
+			fail(c, http.StatusUnprocessableEntity, "invalid_search", err.Error())
+			return
+		}
+		req.ServiceMode = modeFilter
+		req.Package = pkg
+		originID, parseErr := uuid.Parse(req.OriginZoneID)
+		if parseErr != nil {
 			fail(c, http.StatusUnprocessableEntity, "invalid_search", "Choose a pickup zone.")
 			return
 		}
-		origin, originErr := a.svc.Q.GetGeoZone(c.Request.Context(), originID)
-		if originErr != nil {
+		origin, zoneErr := a.svc.Q.GetGeoZone(c.Request.Context(), originID)
+		if zoneErr != nil {
 			fail(c, http.StatusUnprocessableEntity, "invalid_search", "That pickup zone is not available.")
 			return
 		}
 		req.OriginCity, req.OriginState = origin.Lga, origin.State
+		destinationID, parseErr := uuid.Parse(req.DestinationZoneID)
+		if parseErr != nil {
+			fail(c, http.StatusUnprocessableEntity, "invalid_search", "Choose a destination zone.")
+			return
+		}
+		destination, zoneErr := a.svc.Q.GetGeoZone(c.Request.Context(), destinationID)
+		if zoneErr != nil {
+			fail(c, http.StatusUnprocessableEntity, "invalid_search", "That destination zone is not available.")
+			return
+		}
+		req.DestinationCity, req.DestinationState = destination.Lga, destination.State
+		originZone, destZone = &originID, &destinationID
 	}
-	destinationID, err := uuid.Parse(req.DestinationZoneID)
-	if err != nil {
-		fail(c, http.StatusUnprocessableEntity, "invalid_search", "Choose a destination zone.")
-		return
-	}
-	destination, err := a.svc.Q.GetGeoZone(c.Request.Context(), destinationID)
-	if err != nil {
-		fail(c, http.StatusUnprocessableEntity, "invalid_search", "That destination zone is not available.")
-		return
-	}
-	req.DestinationCity, req.DestinationState = destination.Lga, destination.State
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), marketplaceTimeout)
 	defer cancel()
-
 	customerID := (*uuid.UUID)(nil)
 	if user, ok := currentUser(c); ok {
 		customerID = &user.ID
 	}
-
-	result, err := a.runMarketplaceSearch(ctx, req, customerID)
+	result, err := a.runMarketplaceSearch(ctx, req, customerID, marketplaceSearchOptions{
+		RequestID: nullableRequestUUID(requestID), SearchPath: searchPath,
+		OriginGeoZoneID: originZone, DestinationGeoZoneID: destZone,
+		LocationProvider: providerName, FallbackUsed: false, LocationSnapshot: snapshot,
+	}, modeFilter)
 	if err != nil {
 		a.handleServiceError(c, err)
 		return
 	}
-	order := input.Sort
-	if order == "" {
-		order = "cheapest"
+	providers, quotes := sortProviderResults(result.providers, order)
+	partial := len(result.failures) > 0 && len(providers) > 0
+	meta := gin.H{
+		"request_id":           requestID,
+		"search_path":          searchPath,
+		"providers_considered": result.considered,
+		"providers_quoted":     len(providers),
+		"result_count":         len(providers),
+		"failures":             result.failures,
+		"partial":              partial,
+		"sort":                 order,
+		"expires_at":           time.Now().Add(service.MarketplaceQuoteExpiry),
+		"unsupported":          false,
 	}
-	service.SortMarketplaceQuotes(result.quotes, order)
-
-	partial := len(result.failures) > 0 && len(result.quotes) > 0
+	if locationMeta != nil {
+		meta["location"] = locationMeta
+	}
+	if searchPath == "address" {
+		eventProvider := providerName
+		switch {
+		case len(providers) > 0:
+			a.addressSearch.LogEvent(ctx, geocoder.Event{RequestID: nullableStringPointer(requestID), Provider: eventProvider, Event: "search_completed", Status: "quoted", ResultCount: len(providers)})
+		default:
+			a.addressSearch.LogEvent(ctx, geocoder.Event{RequestID: nullableStringPointer(requestID), Provider: eventProvider, Event: "search_completed", Status: "no_direct_lane", FallbackStep: "no_direct_lane", ResultCount: 0})
+		}
+	}
+	_ = strict
 	c.JSON(http.StatusOK, gin.H{
 		"search_id": result.searchID,
-		"quotes":    result.quotes,
-		"meta": gin.H{
-			"providers_considered": result.considered,
-			"providers_quoted":     countProviders(result.quotes),
-			"result_count":         len(result.quotes),
-			"failures":             result.failures,
-			"partial":              partial,
-			"sort":                 order,
-			"expires_at":           time.Now().Add(service.MarketplaceQuoteExpiry),
-		},
+		"providers": providers,
+		"quotes":    quotes,
+		"meta":      meta,
 	})
 }
 
-func countProviders(quotes []service.MarketplaceQuote) int {
-	seen := map[string]bool{}
-	for _, quote := range quotes {
-		seen[quote.ProviderID] = true
+func (a *API) logUnsupportedSearch(c *gin.Context, requestID, mode string, origin, destination geocoder.SearchLocation, providerName string) {
+	unsupportedID := uuid.Nil
+	if user, ok := currentUser(c); ok {
+		unsupportedID = user.ID
 	}
-	return len(seen)
+	var unsupportedCustomer *uuid.UUID
+	if unsupportedID != uuid.Nil {
+		unsupportedCustomer = &unsupportedID
+	}
+	metadata, _ := json.Marshal(map[string]any{
+		"service_mode":        mode,
+		"origin_zone_id":      origin.Result.PrimaryZoneID(),
+		"destination_zone_id": destination.Result.PrimaryZoneID(),
+		"origin_lga":          origin.Labels.LgaName,
+		"origin_state":        origin.Labels.StateName,
+		"destination_lga":     destination.Labels.LgaName,
+		"destination_state":   destination.Labels.StateName,
+		"unsupported":         true,
+	})
+	demandLog, logErr := a.svc.Q.CreateMarketplaceSearchLog(c.Request.Context(), db.CreateMarketplaceSearchLogParams{
+		CustomerID: unsupportedCustomer, OriginState: origin.Labels.StateName,
+		OriginCity: origin.Labels.LgaName, DestinationState: destination.Labels.StateName,
+		DestinationCity: destination.Labels.LgaName, SearchMetadata: metadata,
+		ResultCount: 0, FailureCount: 0,
+	})
+	if logErr == nil {
+		_, _ = a.svc.DB.Exec(c.Request.Context(), `
+			UPDATE marketplace_search_logs
+			SET request_id = $2, search_path = 'address', origin_geo_zone_id = $3,
+			    destination_geo_zone_id = $4, location_provider = $5, fallback_used = true
+			WHERE id = $1`,
+			demandLog.ID, nullableRequestUUID(requestID),
+			origin.Result.PrimaryZoneID(), destination.Result.PrimaryZoneID(), providerName)
+	}
+	a.addressSearch.LogEvent(c.Request.Context(), geocoder.Event{
+		RequestID: nullableStringPointer(requestID), Provider: providerName,
+		Event: "search_completed", Status: "unsupported", FallbackStep: "unsupported", ResultCount: 0,
+	})
 }
 
-func (a *API) runMarketplaceSearch(ctx context.Context, req service.MarketplaceRouteRequest, customerID *uuid.UUID) (marketplaceSearchResult, error) {
+// chooseProviderOption picks the option used for display and sorting.
+func chooseProviderOption(provider service.MarketplaceProviderResult, order string) (service.MarketplaceOption, bool) {
+	available := make([]service.MarketplaceOption, 0, len(provider.Options))
+	for _, option := range provider.Options {
+		if option.Available {
+			available = append(available, option)
+		}
+	}
+	if len(available) == 0 {
+		available = provider.Options
+	}
+	if len(available) == 0 {
+		return service.MarketplaceOption{}, false
+	}
+	if order == "fastest" || order == "delivery" {
+		best := available[0]
+		for _, option := range available[1:] {
+			if lessOptionalHours(option.EstimatedDeliveryHours, best.EstimatedDeliveryHours) ||
+				(equalOptionalHours(option.EstimatedDeliveryHours, best.EstimatedDeliveryHours) && option.TotalPriceMinor < best.TotalPriceMinor) {
+				best = option
+			}
+		}
+		return best, true
+	}
+	if order == "pickup" {
+		best := available[0]
+		for _, option := range available[1:] {
+			if lessOptionalHours(option.EstimatedPickupHours, best.EstimatedPickupHours) ||
+				(equalOptionalHours(option.EstimatedPickupHours, best.EstimatedPickupHours) && lessOptionalHours(option.EstimatedDeliveryHours, best.EstimatedDeliveryHours)) {
+				best = option
+			}
+		}
+		return best, true
+	}
+	// Default: standard service with the cheapest handover.
+	var standard []service.MarketplaceOption
+	for _, option := range available {
+		if option.ServiceLevel == "standard" {
+			standard = append(standard, option)
+		}
+	}
+	pool := standard
+	if len(pool) == 0 {
+		pool = available
+	}
+	best := pool[0]
+	for _, option := range pool[1:] {
+		if option.TotalPriceMinor < best.TotalPriceMinor {
+			best = option
+		}
+	}
+	return best, true
+}
+
+func lessOptionalHours(a, b *float64) bool {
+	if a == nil && b == nil {
+		return false
+	}
+	if a == nil {
+		return false
+	}
+	if b == nil {
+		return true
+	}
+	return *a < *b
+}
+
+func equalOptionalHours(a, b *float64) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return *a == *b
+}
+
+func sortProviderResults(providers []service.MarketplaceProviderResult, order string) ([]service.MarketplaceProviderResult, []service.MarketplaceQuote) {
+	type item struct {
+		provider service.MarketplaceProviderResult
+		quote    service.MarketplaceQuote
+	}
+	items := make([]item, 0, len(providers))
+	for _, provider := range providers {
+		option, ok := chooseProviderOption(provider, order)
+		if !ok {
+			continue
+		}
+		quote := optionAsQuote(provider, option, provider.BookingSlug, nil)
+		quote.QuoteReference = option.OptionReference
+		items = append(items, item{provider: provider, quote: quote})
+	}
+	quotes := make([]service.MarketplaceQuote, len(items))
+	for i := range items {
+		quotes[i] = items[i].quote
+	}
+	service.SortMarketplaceQuotes(quotes, order)
+	byProvider := make(map[string]item, len(items))
+	for _, entry := range items {
+		byProvider[entry.provider.ProviderID] = entry
+	}
+	sortedProviders := make([]service.MarketplaceProviderResult, 0, len(items))
+	sortedQuotes := make([]service.MarketplaceQuote, 0, len(items))
+	for _, quote := range quotes {
+		entry, ok := byProvider[quote.ProviderID]
+		if !ok {
+			continue
+		}
+		sortedProviders = append(sortedProviders, entry.provider)
+		sortedQuotes = append(sortedQuotes, quote)
+	}
+	return sortedProviders, sortedQuotes
+}
+
+func (a *API) runMarketplaceSearch(ctx context.Context, req service.MarketplaceRouteRequest, customerID *uuid.UUID, options marketplaceSearchOptions, modeFilter string) (marketplaceSearchResult, error) {
 	destinationID, err := uuid.Parse(req.DestinationZoneID)
 	if err != nil {
 		return marketplaceSearchResult{}, err
 	}
-
 	originID, err := uuid.Parse(req.OriginZoneID)
 	if err != nil {
 		return marketplaceSearchResult{}, err
 	}
-
-	// Both modes match a directional lane. Pickup starts at the customer's pin
-	// zone; drop-off starts at the hub zone the customer is willing to visit.
 	rows, queryErr := a.svc.Q.ListMarketplaceZoneRoutesForLane(ctx, db.ListMarketplaceZoneRoutesForLaneParams{
-		ServiceMode:       req.ServiceMode,
 		OriginZoneID:      &originID,
 		DestinationZoneID: &destinationID,
 	})
 	if queryErr != nil {
 		return marketplaceSearchResult{}, queryErr
 	}
-	// When a neighbourhood zone sits inside an LGA zone, both routes can match.
-	// Keep only the most specific route per provider so the neighbourhood price
-	// wins over the parent LGA price.
+	// Most specific route per provider wins (neighbourhood before LGA).
 	bestRank := make(map[uuid.UUID]int32)
 	for _, row := range rows {
 		rank := row.OriginSpecificity + row.DestinationSpecificity
@@ -761,77 +1080,85 @@ func (a *API) runMarketplaceSearch(ctx context.Context, req service.MarketplaceR
 	for _, row := range rows {
 		routeIDs = append(routeIDs, row.RouteID)
 	}
-	optionRows, optionErr := a.svc.Q.ListServiceOptionsByRouteIDs(ctx, routeIDs)
-	if optionErr != nil {
-		return marketplaceSearchResult{}, optionErr
+	optionsByRoute := make(map[uuid.UUID][]service.MarketplaceServiceOption)
+	if len(routeIDs) > 0 {
+		optionRows, optionErr := a.svc.Q.ListServiceOptionsByRouteIDs(ctx, routeIDs)
+		if optionErr != nil {
+			return marketplaceSearchResult{}, optionErr
+		}
+		for _, option := range optionRows {
+			available := option.Status == "active"
+			reason := ""
+			if !available {
+				reason = "Not offered"
+			}
+			optionsByRoute[option.RouteID] = append(optionsByRoute[option.RouteID], service.MarketplaceServiceOption{
+				ID: option.ID.String(), Speed: option.Speed, PriceMinor: option.PriceMinor,
+				DeliveryHours: numericPointer(option.DeliveryHours),
+				CutoffTime:    derefString(option.CutoffTime),
+				Available:     available, UnavailableReason: reason,
+			})
+		}
 	}
 	location, locErr := time.LoadLocation(a.cfg.BusinessTimezone)
 	if locErr != nil {
 		location = time.UTC
 	}
 	now := time.Now().In(location)
-	optionsByRoute := make(map[uuid.UUID][]service.MarketplaceServiceOption)
-	for _, option := range optionRows {
-		available, reason := serviceOptionAvailability(option, now)
-		optionsByRoute[option.RouteID] = append(optionsByRoute[option.RouteID], service.MarketplaceServiceOption{
-			ID: option.ID.String(), Speed: option.Speed, PriceMinor: option.PriceMinor,
-			DeliveryHours: numericPointer(option.DeliveryHours),
-			CutoffTime:    derefString(option.CutoffTime),
-			Available:     available, UnavailableReason: reason,
-		})
-	}
-
-	providers := make([]service.ZoneRouteProvider, 0, len(rows))
-	for _, row := range rows {
-		provider := zoneProviderFromRow(row)
-		options := optionsByRoute[row.RouteID]
-		intracity := strings.EqualFold(row.FromState, row.ToState) && strings.EqualFold(row.FromLga, row.ToLga)
-		for i := range options {
-			if options[i].Speed == "instant" && !intracity {
-				options[i].Available = false
-				if options[i].UnavailableReason == "" {
-					options[i].UnavailableReason = "Same-city only"
-				}
-			}
-		}
-		provider.ServiceOptions = options
-		providers = append(providers, provider)
-	}
-
 	expiresAt := time.Now().Add(service.MarketplaceQuoteExpiry)
-	quotes := make([]service.MarketplaceQuote, 0, len(providers))
-	quoteIndex := make(map[string]int, len(providers))
+
+	providers := make([]service.MarketplaceProviderResult, 0, len(rows))
 	failures := make([]marketplaceProviderFailure, 0)
 	failedProviders := make(map[string]bool)
-	considered := make(map[string]bool, len(providers))
+	considered := make(map[string]bool, len(rows))
 
-	for _, provider := range providers {
-		considered[provider.CompanyID] = true
-		quote, quoteErr := service.BuildZoneRouteQuote(provider, req, expiresAt)
-		if quoteErr != nil {
-			a.log.Warn("zone route quote failed", "company_id", provider.CompanyID, "route_id", provider.RouteID, "error", quoteErr)
-			if !failedProviders[provider.CompanyID] {
-				failedProviders[provider.CompanyID] = true
-				failures = append(failures, marketplaceProviderFailure{Provider: provider.CompanyName, Code: quoteFailureCode(quoteErr)})
+	for _, row := range rows {
+		considered[row.CompanyID.String()] = true
+		provider := zoneProviderFromRow(row)
+		provider.PickupEligible = row.PickupEligible
+		provider.DropoffEligible = row.DropoffEligible
+		provider.CapacityPerDay = int(row.CapacityPerDay)
+		provider.ServiceOptions = optionsByRoute[row.RouteID]
+		if provider.CapacityPerDay > 0 {
+			routeIDCopy := row.RouteID
+			if booked, countErr := a.svc.Q.CountRouteBookingsToday(ctx, db.CountRouteBookingsTodayParams{
+				CompanyID: row.CompanyID, RouteID: &routeIDCopy,
+			}); countErr == nil {
+				provider.BookingsToday = int(booked)
 			}
-			continue
 		}
-		if index, exists := quoteIndex[provider.CompanyID]; exists {
-			if quote.TotalPriceMinor < quotes[index].TotalPriceMinor {
-				quotes[index] = quote
-			}
-			continue
+		facilities, facilityErr := a.providerFacilities(ctx, row.CompanyID, originID, row)
+		if facilityErr != nil {
+			a.log.Warn("could not load provider facilities", "company_id", row.CompanyID, "error", facilityErr)
 		}
-		if routeID, parseErr := uuid.Parse(provider.RouteID); parseErr == nil {
-			if companyID, idErr := uuid.Parse(provider.CompanyID); idErr == nil {
-				if multi, legs := a.quoteLegSummary(ctx, companyID, routeID); multi {
-					quote.IsMultiLeg = true
-					quote.Legs = legs
+		if multi, legs, point, infoErr := a.routeMultiLegInfo(ctx, row.CompanyID, row.RouteID); infoErr == nil && multi {
+			provider.IsMultiLeg = true
+			provider.Legs = legs
+			if point != nil {
+				provider.CollectionPoint = &service.DropoffFacility{
+					ID: "collection-point", Name: "Pickup point", Address: point.Address, Hours: point.Hours,
 				}
 			}
 		}
-		quoteIndex[provider.CompanyID] = len(quotes)
-		quotes = append(quotes, quote)
+		optionsList, buildErr := service.BuildZoneRouteOptions(provider, req, facilities, "", modeFilter, now, expiresAt)
+		if buildErr != nil {
+			a.log.Warn("zone route quote failed", "company_id", provider.CompanyID, "route_id", provider.RouteID, "error", buildErr)
+			if !failedProviders[provider.CompanyID] {
+				failedProviders[provider.CompanyID] = true
+				failures = append(failures, marketplaceProviderFailure{Provider: provider.CompanyName, Code: optionFailureCode(buildErr)})
+			}
+			continue
+		}
+		if len(optionsList) == 0 {
+			continue
+		}
+		providers = append(providers, service.MarketplaceProviderResult{
+			ProviderID: provider.CompanyID, ProviderName: provider.CompanyName,
+			ProviderLogo: provider.LogoURL, ProviderSlug: provider.CompanySlug,
+			ProviderRating: provider.ProviderRating, ProviderResponseMinutes: provider.ProviderResponseMinutes,
+			BookingSlug: provider.BookingSlug, IsMultiLeg: provider.IsMultiLeg, Legs: provider.Legs,
+			Options: optionsList,
+		})
 	}
 
 	metadata, _ := json.Marshal(map[string]any{
@@ -857,26 +1184,34 @@ func (a *API) runMarketplaceSearch(ctx context.Context, req service.MarketplaceR
 		DestinationState: req.DestinationState,
 		DestinationCity:  req.DestinationCity,
 		SearchMetadata:   metadata,
-		ResultCount:      int32(len(quotes)),
+		ResultCount:      int32(len(providers)),
 		FailureCount:     int32(len(failures)),
 	})
 	if err != nil {
 		return marketplaceSearchResult{}, err
 	}
-
-	persisted := make([]service.MarketplaceQuote, 0, len(quotes))
-	for _, quote := range quotes {
-		saved, persistErr := a.persistMarketplaceQuote(ctx, logRow.ID, quote, req)
-		if persistErr != nil {
-			a.log.Error("zone route quote persistence failed", "reference", quote.QuoteReference, "error", persistErr)
-			failures = append(failures, marketplaceProviderFailure{Provider: quote.ProviderName, Code: "quote_failed"})
-			continue
+	if options.SearchPath != "" || options.RequestID != nil || options.OriginGeoZoneID != nil || options.DestinationGeoZoneID != nil || options.LocationProvider != "" {
+		searchPath := options.SearchPath
+		if searchPath == "" {
+			searchPath = "manual"
 		}
-		persisted = append(persisted, saved)
+		if _, updateErr := a.svc.DB.Exec(ctx, `
+			UPDATE marketplace_search_logs
+			SET request_id = $2, search_path = $3, origin_geo_zone_id = $4,
+			    destination_geo_zone_id = $5, location_provider = $6, fallback_used = $7
+			WHERE id = $1`,
+			logRow.ID, options.RequestID, searchPath, options.OriginGeoZoneID,
+			options.DestinationGeoZoneID, options.LocationProvider, options.FallbackUsed); updateErr != nil {
+			a.log.Warn("could not write address search log fields", "error", updateErr, "search_id", logRow.ID)
+		}
 	}
-
+	if !options.SkipOptionStorage {
+		if storeErr := a.storeSearchOptions(ctx, logRow.ID, providers, req, options.LocationSnapshot); storeErr != nil {
+			a.log.Warn("could not store search options", "error", storeErr, "search_id", logRow.ID)
+		}
+	}
 	return marketplaceSearchResult{
-		quotes:     persisted,
+		providers:  providers,
 		searchID:   logRow.ID,
 		considered: len(considered),
 		failures:   failures,
@@ -922,24 +1257,24 @@ func zoneRouteProvider(
 		description = strings.TrimSpace(*publicDescription)
 	}
 	return service.ZoneRouteProvider{
-		CompanyID:            companyID,
-		CompanyName:          companyName,
-		CompanySlug:          companySlug,
-		BookingSlug:          bookingSlug,
-		LogoURL:              logoURL,
-		PublicDescription:    description,
-		RouteID:              routeID,
-		FromZoneID:           fromZoneID,
-		FromZoneName:         fromZoneName,
-		FromState:            fromState,
-		FromLGA:              fromLGA,
-		ToZoneID:             toZoneID,
-		ToZoneName:           toZoneName,
-		ToState:              toState,
-		ToLGA:                toLGA,
-		DropoffBranchName:    dropoffBranchName,
-		DropoffBranchAddress: dropoffBranchAddress,
-		Pricing:              pricing,
+		CompanyID:               companyID,
+		CompanyName:             companyName,
+		CompanySlug:             companySlug,
+		BookingSlug:             bookingSlug,
+		LogoURL:                 logoURL,
+		PublicDescription:       description,
+		RouteID:                 routeID,
+		FromZoneID:              fromZoneID,
+		FromZoneName:            fromZoneName,
+		FromState:               fromState,
+		FromLGA:                 fromLGA,
+		ToZoneID:                toZoneID,
+		ToZoneName:              toZoneName,
+		ToState:                 toState,
+		ToLGA:                   toLGA,
+		DropoffBranchName:       dropoffBranchName,
+		DropoffBranchAddress:    dropoffBranchAddress,
+		Pricing:                 pricing,
 		PickupAvailable:         pickupAvailable,
 		DropoffAvailable:        dropoffAvailable,
 		EstimatedPickupHours:    numericPointer(pickupHours),
@@ -977,7 +1312,7 @@ func numericPointer(v pgtype.Numeric) *float64 {
 	return &value
 }
 
-func (a *API) persistMarketplaceQuote(ctx context.Context, searchID uuid.UUID, quote service.MarketplaceQuote, req service.MarketplaceRouteRequest) (service.MarketplaceQuote, error) {
+func (a *API) persistMarketplaceQuote(ctx context.Context, searchID uuid.UUID, quote service.MarketplaceQuote, req service.MarketplaceRouteRequest, locationSnapshot []byte) (service.MarketplaceQuote, error) {
 	serviceMode := quote.ServiceMode
 	if serviceMode == "" {
 		serviceMode = req.ServiceMode
@@ -1065,6 +1400,11 @@ func (a *API) persistMarketplaceQuote(ctx context.Context, searchID uuid.UUID, q
 	})
 	if err != nil {
 		return service.MarketplaceQuote{}, err
+	}
+	if len(locationSnapshot) > 0 {
+		if _, updateErr := a.svc.DB.Exec(ctx, `UPDATE marketplace_quotes SET location_snapshot = $2::jsonb WHERE id = $1`, row.ID, string(locationSnapshot)); updateErr != nil {
+			a.log.Warn("could not store quote location snapshot", "error", updateErr, "quote_id", row.ID)
+		}
 	}
 	saved := quoteFromDB(row)
 	saved.BookingSlug = quote.BookingSlug
@@ -1167,7 +1507,7 @@ func quoteFromDB(row db.MarketplaceQuote) service.MarketplaceQuote {
 	}
 	_ = json.Unmarshal(row.PriceBreakdown, &quote.Breakdown)
 	var rateSnapshot struct {
-		IsMultiLeg bool                      `json:"is_multi_leg"`
+		IsMultiLeg bool                         `json:"is_multi_leg"`
 		Legs       []service.CustomerLegSummary `json:"legs"`
 	}
 	if json.Unmarshal(row.RateSnapshot, &rateSnapshot) == nil {
@@ -1184,9 +1524,14 @@ func quoteFromDB(row db.MarketplaceQuote) service.MarketplaceQuote {
 }
 
 func (a *API) marketplaceQuote(c *gin.Context) {
-	row, err := a.svc.Q.GetMarketplaceQuoteByReference(c.Request.Context(), strings.TrimSpace(c.Param("reference")))
+	reference := strings.TrimSpace(c.Param("reference"))
+	row, err := a.svc.Q.GetMarketplaceQuoteByReference(c.Request.Context(), reference)
 	if err != nil {
 		if err == pgx.ErrNoRows {
+			if stored, storedErr := a.storedOption(c.Request.Context(), reference); storedErr == nil {
+				c.JSON(http.StatusOK, gin.H{"quote": stored, "can_select": stored.Status == "active"})
+				return
+			}
 			fail(c, http.StatusNotFound, "quote_not_found", "That quote was not found. Run the search again.")
 			return
 		}
@@ -1205,14 +1550,20 @@ func (a *API) selectMarketplaceQuote(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "invalid_selection", "Choose a valid quote.")
 		return
 	}
-	row, err := a.svc.Q.GetMarketplaceQuoteByReference(c.Request.Context(), strings.TrimSpace(req.QuoteReference))
+	reference := strings.TrimSpace(req.QuoteReference)
+	row, err := a.svc.Q.GetMarketplaceQuoteByReference(c.Request.Context(), reference)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			fail(c, http.StatusNotFound, "quote_not_found", "That quote was not found. Run the search again.")
+			row, err = a.materializeSelectedOption(c.Request.Context(), reference)
+		}
+		if err != nil {
+			if err == pgx.ErrNoRows {
+				fail(c, http.StatusNotFound, "quote_not_found", "That quote was not found. Run the search again.")
+				return
+			}
+			a.handleServiceError(c, err)
 			return
 		}
-		a.handleServiceError(c, err)
-		return
 	}
 	if time.Now().After(row.ExpiresAt) || row.Status == "expired" {
 		fail(c, http.StatusGone, "quote_expired", "This quote has expired. Search again for the current price.")

@@ -15,6 +15,8 @@ import (
 	"github.com/bol-platform/backend/internal/chat"
 	"github.com/bol-platform/backend/internal/config"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
+	"github.com/bol-platform/backend/internal/geo"
+	"github.com/bol-platform/backend/internal/geocoder"
 	"github.com/bol-platform/backend/internal/ratelimit"
 	"github.com/bol-platform/backend/internal/service"
 	"github.com/bol-platform/backend/internal/storage"
@@ -29,13 +31,14 @@ const (
 )
 
 type API struct {
-	cfg       *config.Config
-	svc       *service.Service
-	auth      *auth.Manager
-	limiter   *ratelimit.Limiter
-	log       *slog.Logger
-	turnstile *turnstile.Verifier
-	chatHub   *chat.Hub
+	cfg           *config.Config
+	svc           *service.Service
+	auth          *auth.Manager
+	limiter       *ratelimit.Limiter
+	log           *slog.Logger
+	turnstile     *turnstile.Verifier
+	chatHub       *chat.Hub
+	addressSearch *geocoder.Service
 }
 
 func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, limiter *ratelimit.Limiter, log *slog.Logger) *gin.Engine {
@@ -53,6 +56,28 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	}
 	api.chatHub = chat.NewHub(svc.Redis, log)
 	api.chatHub.Start(context.Background())
+	geoStore := geo.NewPostgresStore(svc.DB)
+	geoService := geo.NewService(geoStore, geoStore, geoStore)
+	addressSessionTTL := cfg.AddressSearchSessionTTL
+	if addressSessionTTL <= 0 {
+		addressSessionTTL = 30 * time.Minute
+	}
+	api.addressSearch = geocoder.NewService(geocoder.Deps{
+		Store:    geocoder.NewStore(svc.DB),
+		Geo:      geoService,
+		GeoStore: geoStore,
+		Signer:   geocoder.NewSigner(cfg.AddressSearchTokenSecret),
+		Providers: map[string]geocoder.Provider{
+			geocoder.ProviderGeoapify: geocoder.NewGeoapify(cfg.GeoapifyAPIKey, cfg.GeoapifyBaseURL, 0, nil),
+			geocoder.ProviderGoogle:   geocoder.NewGoogle(cfg.GoogleMapsServerKey, cfg.GoogleProviderEnabled, cfg.GooglePlacesBaseURL, 0, nil),
+		},
+		ActiveProvider:   cfg.AddressSearchProvider,
+		GeoapifyDailyCap: cfg.GeoapifyDailyCreditCap,
+		GeoapifyRPS:      cfg.GeoapifyRPS,
+		GoogleDailyCap:   cfg.GoogleDailyRequestCap,
+		SessionTTL:       addressSessionTTL,
+		Log:              log,
+	})
 
 	r := gin.New()
 	_ = r.SetTrustedProxies(nil)
@@ -80,7 +105,7 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	v1.POST("/companies", api.rateLimit("company-register", 5), api.registerCompany)
 
 	v1.GET("/public/branding", api.publicBranding)
-	v1.GET("/public/config", api.publicConfig)
+	v1.GET("/public/config", api.optionalAuth(), api.publicConfig)
 	v1.GET("/public/founding-partners", api.rateLimit("public-founding-partners", 60), api.publicFoundingPartners)
 	v1.GET("/public/testimonials", api.rateLimit("public-testimonials", 60), api.publicTestimonials)
 	v1.GET("/public/manifest", api.publicManifest)
@@ -108,6 +133,12 @@ func New(cfg *config.Config, svc *service.Service, authManager *auth.Manager, li
 	marketplace.GET("/providers/:slug", api.rateLimit("marketplace-provider", 60), api.marketplaceProvider)
 	marketplace.GET("/providers/:slug/services", api.rateLimit("marketplace-provider-services", 60), api.marketplaceProviderServices)
 	marketplace.POST("/search", api.rateLimit("marketplace-search", 30), api.optionalAuth(), api.marketplaceSearch)
+	marketplace.POST("/address/autocomplete", api.rateLimit("address-autocomplete", 60), api.optionalAuth(), api.addressAutocomplete)
+	marketplace.POST("/address/details", api.rateLimit("address-details", 60), api.optionalAuth(), api.addressDetails)
+	marketplace.POST("/address/reverse", api.rateLimit("address-reverse", 60), api.optionalAuth(), api.addressReverse)
+	marketplace.POST("/address/confirm", api.rateLimit("address-confirm", 60), api.optionalAuth(), api.addressConfirm)
+	marketplace.POST("/address/search", api.rateLimit("address-search", 30), api.optionalAuth(), api.addressSearchHandler)
+	marketplace.POST("/coverage", api.rateLimit("public-marketplace-coverage", 120), api.optionalAuth(), api.marketplaceCoverageWithAddresses)
 	marketplace.GET("/quotes/:reference", api.rateLimit("marketplace-quote", 60), api.marketplaceQuote)
 	marketplace.POST("/quotes", api.rateLimit("marketplace-quote-select", 30), api.optionalAuth(), api.selectMarketplaceQuote)
 	v1.POST("/public/book/:slug/uploads", api.rateLimit("public-booking-upload", 20), api.presignPublicBookingUpload)

@@ -75,6 +75,14 @@ func CalculateZoneRoutePrice(pricing ZoneRoutePricing, weightKg float64) (ZoneRo
 // CalculateZoneRoutePriceForPackage adapts the legacy marketplace pricing
 // input to PriceBooking so every price goes through the same ordered engine.
 func CalculateZoneRoutePriceForPackage(pricing ZoneRoutePricing, pkg MarketplacePackage, mode string, declaredValueMinor int64) (ZoneRoutePriceResult, error) {
+	return calculateZoneRoutePriceForSelection(pricing, pkg, mode, declaredValueMinor, "standard", pricing.BasePriceMinor)
+}
+
+// calculateZoneRoutePriceForSelection prices one handover and service level
+// combination. basePriceMinor overrides the route base (for a service option
+// price) while weight, size, pickup fee and hub discount rules still apply.
+func calculateZoneRoutePriceForSelection(pricing ZoneRoutePricing, pkg MarketplacePackage, mode string, declaredValueMinor int64, serviceLevel string, basePriceMinor int64) (ZoneRoutePriceResult, error) {
+	pricing.BasePriceMinor = basePriceMinor
 	if pricing.BasePriceMinor < 0 || pricing.AdditionalWeightFeeMinor < 0 || pricing.IncludedWeightKg < 0 ||
 		pricing.PickupFeeMinor < 0 || pricing.HubDropoffDiscountMinor < 0 {
 		return ZoneRoutePriceResult{}, ErrNoRateConfigured
@@ -99,9 +107,21 @@ func CalculateZoneRoutePriceForPackage(pricing ZoneRoutePricing, pkg Marketplace
 		HubDropoffDiscountMinor:  pricing.HubDropoffDiscountMinor,
 		SizeTiers:                pricing.SizeTiers,
 		VolumetricEnabled:        pricing.VolumetricWeightEnabled,
+		ServiceOptions:           map[string]PricingServiceOption{},
 		CodFeeType:               pricing.CodFeeType,
 		CodFeeMinor:              pricing.CodFeeMinor,
 		CodFeePercent:            pricing.CodFeePercent,
+	}
+	level := strings.ToLower(strings.TrimSpace(serviceLevel))
+	if level == "" {
+		level = "standard"
+	}
+	if level != "standard" {
+		// The service option price is the base price for this level, so the
+		// engine applies no extra percentage or flat surcharge on top.
+		version.ServiceOptions[level] = PricingServiceOption{
+			Available: true, SurchargeType: "flat", FlatMinor: 0,
+		}
 	}
 	codEnabled := pricing.CodFeeMinor > 0 || pricing.CodFeePercent > 0
 	handover := "rider_pickup"
@@ -122,7 +142,7 @@ func CalculateZoneRoutePriceForPackage(pricing ZoneRoutePricing, pkg Marketplace
 		WidthCM:            pkg.WidthCM,
 		HeightCM:           pkg.HeightCM,
 		SizeTier:           selectedTier,
-		ServiceLevel:       "standard",
+		ServiceLevel:       level,
 		HandoverMethod:     handover,
 		CodEnabled:         codEnabled,
 		CodAmountMinor:     pricing.BasePriceMinor,
@@ -286,6 +306,13 @@ type ZoneRouteProvider struct {
 	ProhibitedCategories   []string
 	ProviderRating         float64
 	ServiceOptions         []MarketplaceServiceOption
+	PickupEligible         bool
+	DropoffEligible        bool
+	CapacityPerDay         int
+	BookingsToday          int
+	IsMultiLeg             bool
+	Legs                   []CustomerLegSummary
+	CollectionPoint        *DropoffFacility
 	// ProviderResponseMinutes is the average time this provider takes to
 	// answer a quote request. Zero means there is no history yet.
 	ProviderResponseMinutes float64
@@ -437,6 +464,239 @@ func BuildZoneRouteQuote(provider ZoneRouteProvider, req MarketplaceRouteRequest
 		DistanceKm:              0,
 		Conditions:              strings.TrimSpace(provider.PublicDescription),
 	}, nil
+}
+
+// DropoffFacility is one active provider drop-off point in the origin zone.
+type DropoffFacility struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Address string `json:"address"`
+	Hours   string `json:"hours,omitempty"`
+}
+
+// MarketplaceOption is one handover and service level combination a provider
+// offers on a matched lane. Unavailable options keep their reason so the
+// customer can see why a level or handover cannot be picked.
+type MarketplaceOption struct {
+	OptionReference        string               `json:"option_reference"`
+	QuoteReference         string               `json:"quote_reference"`
+	ProviderID             string               `json:"provider_id"`
+	ProviderName           string               `json:"provider_name"`
+	ProviderSlug           string               `json:"provider_slug"`
+	RouteID                string               `json:"-"`
+	HandoverMethod         string               `json:"handover_method"`
+	ServiceMode            string               `json:"service_mode"`
+	ServiceLevel           string               `json:"service_level"`
+	ServiceLabel           string               `json:"service_label"`
+	ServiceKey             string               `json:"service_key"`
+	ServiceName            string               `json:"service_name"`
+	DeliveryType           string               `json:"delivery_type,omitempty"`
+	TotalPriceMinor        int64                `json:"total_price_minor"`
+	BasePriceMinor         int64                `json:"base_price_minor"`
+	AdditionalChargesMinor int64                `json:"additional_charges_minor"`
+	DiscountMinor          int64                `json:"discount_minor"`
+	Currency               string               `json:"currency"`
+	Breakdown              []RateCharge         `json:"breakdown"`
+	EstimatedPickup        string               `json:"estimated_pickup,omitempty"`
+	EstimatedDelivery      string               `json:"estimated_delivery,omitempty"`
+	EstimatedPickupHours   *float64             `json:"estimated_pickup_hours,omitempty"`
+	EstimatedDeliveryHours *float64             `json:"estimated_delivery_hours,omitempty"`
+	EstimatedDurationDays  int                  `json:"estimated_duration_days"`
+	PriceConfirmationType  string               `json:"price_confirmation_type"`
+	PriceConfirmationNote  string               `json:"price_confirmation_note,omitempty"`
+	IsMultiLeg             bool                 `json:"is_multi_leg"`
+	Legs                   []CustomerLegSummary `json:"legs,omitempty"`
+	Facilities             []DropoffFacility    `json:"facilities,omitempty"`
+	CutoffTime             string               `json:"cutoff_time,omitempty"`
+	Available              bool                 `json:"available"`
+	UnavailableReason      string               `json:"unavailable_reason,omitempty"`
+	ExpiresAt              time.Time            `json:"expires_at"`
+	OriginState            string               `json:"origin_state"`
+	OriginCity             string               `json:"origin_city"`
+	OriginZoneName         string               `json:"origin_zone_name,omitempty"`
+	DestinationState       string               `json:"destination_state"`
+	DestinationCity        string               `json:"destination_city"`
+	DestinationZoneName    string               `json:"destination_zone_name,omitempty"`
+	DropoffBranchName      string               `json:"dropoff_branch_name,omitempty"`
+	DropoffBranchAddress   string               `json:"dropoff_branch_address,omitempty"`
+	Conditions             string               `json:"conditions,omitempty"`
+}
+
+// MarketplaceProviderResult is one provider with every option it can offer on
+// the lane.
+type MarketplaceProviderResult struct {
+	ProviderID              string               `json:"provider_id"`
+	ProviderName            string               `json:"provider_name"`
+	ProviderLogo            string               `json:"provider_logo"`
+	ProviderSlug            string               `json:"provider_slug"`
+	ProviderRating          float64              `json:"provider_rating"`
+	ProviderResponseMinutes float64              `json:"provider_response_minutes"`
+	BookingSlug             string               `json:"booking_slug,omitempty"`
+	IsMultiLeg              bool                 `json:"is_multi_leg"`
+	Legs                    []CustomerLegSummary `json:"legs,omitempty"`
+	Options                 []MarketplaceOption  `json:"options"`
+}
+
+// BuildZoneRouteOptions builds every available handover and service level
+// combination for one matched provider route. It never invents a facility or
+// a service level the provider did not configure.
+func BuildZoneRouteOptions(provider ZoneRouteProvider, req MarketplaceRouteRequest, facilities []DropoffFacility, handoverFilter string, serviceModeFilter string, now time.Time, expiresAt time.Time) ([]MarketplaceOption, error) {
+	if !ItemCategoryAllowed(req.Package.Category, provider.AcceptedCategories, provider.ProhibitedCategories) {
+		return nil, ErrCategoryNotAllowed
+	}
+	serviceOptions := provider.ServiceOptions
+	if len(serviceOptions) == 0 {
+		serviceOptions = []MarketplaceServiceOption{{
+			Speed: "standard", Label: serviceSpeedLabel("standard"),
+			PriceMinor: provider.Pricing.BasePriceMinor, Available: true,
+		}}
+	}
+	handover := strings.TrimSpace(handoverFilter)
+	if handover == "pickup" {
+		handover = "rider_pickup"
+	}
+	if handover == "dropoff" {
+		handover = "hub_dropoff"
+	}
+	intracity := strings.EqualFold(provider.FromState, provider.ToState) && strings.EqualFold(provider.FromLGA, provider.ToLGA)
+	capacityFull := provider.CapacityPerDay > 0 && provider.BookingsToday >= provider.CapacityPerDay
+
+	options := make([]MarketplaceOption, 0, len(serviceOptions)*2)
+	appendHandover := func(method, mode string, allowed bool, facility DropoffFacility) {
+		if !allowed {
+			return
+		}
+		if serviceModeFilter != "" && serviceModeFilter != mode {
+			return
+		}
+		if handover != "" && handover != method {
+			return
+		}
+		for _, serviceOption := range serviceOptions {
+			available := serviceOption.Available
+			reason := serviceOption.UnavailableReason
+			if serviceOption.Speed == "instant" && !intracity {
+				available = false
+				if reason == "" {
+					reason = "Same-city only"
+				}
+			}
+			if capacityFull {
+				available = false
+				if reason == "" {
+					reason = "Daily booking cap reached"
+				}
+			}
+			if serviceOption.CutoffTime != "" {
+				if cutoffPassed(serviceOption.CutoffTime, now) {
+					available = false
+					if reason == "" {
+						reason = "Cutoff passed at " + serviceOption.CutoffTime
+					}
+				}
+			}
+			price, priceErr := calculateZoneRoutePriceForSelection(provider.Pricing, req.Package, mode, 0, serviceOption.Speed, serviceOption.PriceMinor)
+			if priceErr != nil {
+				// An unavailable instant option outside its city still shows a
+				// reference price using the standard price rules.
+				price, priceErr = calculateZoneRoutePriceForSelection(provider.Pricing, req.Package, mode, 0, "standard", serviceOption.PriceMinor)
+				if priceErr != nil {
+					continue
+				}
+			}
+			deliveryHours := provider.EstimatedDeliveryHours
+			if serviceOption.DeliveryHours != nil {
+				value := *serviceOption.DeliveryHours
+				deliveryHours = &value
+			}
+			estimatedDelivery := "3–5 days"
+			durationDays := 4
+			if deliveryHours != nil && *deliveryHours > 0 {
+				estimatedDelivery = "Delivery in " + formatLegDuration(*deliveryHours)
+				durationDays = int(math.Ceil(*deliveryHours / 24))
+			}
+			estimatedPickup := ""
+			var pickupHours *float64
+			if provider.EstimatedPickupHours != nil && *provider.EstimatedPickupHours > 0 {
+				value := *provider.EstimatedPickupHours
+				pickupHours = &value
+				estimatedPickup = "Pickup within " + formatLegDuration(value)
+			}
+			option := MarketplaceOption{
+				OptionReference:        NewOptionReference(),
+				ProviderID:             provider.CompanyID,
+				ProviderName:           provider.CompanyName,
+				ProviderSlug:           provider.CompanySlug,
+				RouteID:                provider.RouteID,
+				HandoverMethod:         method,
+				ServiceMode:            mode,
+				ServiceLevel:           serviceOption.Speed,
+				ServiceLabel:           serviceSpeedLabel(serviceOption.Speed),
+				ServiceKey:             "zone_route",
+				ServiceName:            "Zone route",
+				TotalPriceMinor:        price.TotalMinor,
+				BasePriceMinor:         price.BasePriceMinor,
+				AdditionalChargesMinor: price.AdditionalChargesMinor,
+				DiscountMinor:          price.DiscountMinor,
+				Currency:               "NGN",
+				Breakdown:              price.Breakdown,
+				EstimatedPickup:        estimatedPickup,
+				EstimatedDelivery:      estimatedDelivery,
+				EstimatedPickupHours:   pickupHours,
+				EstimatedDeliveryHours: deliveryHours,
+				EstimatedDurationDays:  durationDays,
+				PriceConfirmationType:  "confirmed",
+				IsMultiLeg:             provider.IsMultiLeg,
+				Legs:                   provider.Legs,
+				CutoffTime:             serviceOption.CutoffTime,
+				Available:              available,
+				UnavailableReason:      reason,
+				ExpiresAt:              expiresAt,
+				OriginState:            provider.FromState,
+				OriginCity:             provider.FromLGA,
+				OriginZoneName:         provider.FromZoneName,
+				DestinationState:       provider.ToState,
+				DestinationCity:        provider.ToLGA,
+				DestinationZoneName:    provider.ToZoneName,
+				Conditions:             strings.TrimSpace(provider.PublicDescription),
+			}
+			option.QuoteReference = option.OptionReference
+			if method == "hub_dropoff" {
+				option.DropoffBranchName = facility.Name
+				option.DropoffBranchAddress = facility.Address
+				option.Facilities = facilities
+			}
+			if provider.IsMultiLeg {
+				option.DeliveryType = "doorstep"
+			}
+			options = append(options, option)
+			if provider.IsMultiLeg && provider.CollectionPoint != nil {
+				collection := option
+				collection.OptionReference = NewOptionReference()
+				collection.QuoteReference = collection.OptionReference
+				collection.DeliveryType = "collection_point"
+				collection.Facilities = []DropoffFacility{*provider.CollectionPoint}
+				options = append(options, collection)
+			}
+		}
+	}
+
+	appendHandover("rider_pickup", "pickup", provider.PickupEligible && provider.PickupAvailable, DropoffFacility{})
+	if len(facilities) > 0 {
+		appendHandover("hub_dropoff", "dropoff", provider.DropoffEligible && provider.DropoffAvailable, facilities[0])
+	}
+	return options, nil
+}
+
+// cutoffPassed reports whether the current clock is past a HH:MM cutoff.
+func cutoffPassed(cutoff string, now time.Time) bool {
+	parsed, err := time.Parse("15:04", strings.TrimSpace(cutoff))
+	if err != nil {
+		return false
+	}
+	cutoffMinutes := parsed.Hour()*60 + parsed.Minute()
+	nowMinutes := now.Hour()*60 + now.Minute()
+	return nowMinutes > cutoffMinutes
 }
 
 // formatLegDuration renders a configured hourly window for display.

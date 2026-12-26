@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/bol-platform/backend/internal/auth"
+	"github.com/bol-platform/backend/internal/config"
 	db "github.com/bol-platform/backend/internal/db/sqlc"
 	"github.com/bol-platform/backend/internal/files"
 	"github.com/bol-platform/backend/internal/service"
@@ -39,12 +40,28 @@ func (a *API) publicConfig(c *gin.Context) {
 			"store":     "r2",
 		}
 	}
+	mapKey := a.cfg.GeoapifyMapAPIKey
+	if mapKey == "" {
+		// Keep the current map behaviour working until the browser key is
+		// split in the deployment. Search calls use the server key only.
+		mapKey = a.cfg.GeoapifyAPIKey
+	}
+	activeProvider := a.cfg.AddressSearchProvider
+	if activeProvider == "" {
+		activeProvider = "geoapify"
+	}
 	c.JSON(http.StatusOK, gin.H{
 		"map": gin.H{
 			"provider": a.cfg.MapProvider,
-			"api_key":  a.cfg.GeoapifyAPIKey,
+			"api_key":  mapKey,
 			"style":    a.cfg.GeoapifyMapStyle,
 		},
+		"address_search": gin.H{
+			"provider":      activeProvider,
+			"attribution":   "Powered by Geoapify · Data © OpenStreetMap contributors",
+			"address_input": addressInputMode(a.cfg),
+		},
+
 		"uploads": uploads,
 		"turnstile": gin.H{
 			"enabled": a.authTurnstileEnabled(c.Request.Context()),
@@ -57,7 +74,19 @@ func (a *API) publicConfig(c *gin.Context) {
 
 // customerBookingAccountRequired reports whether visitors must sign in before a
 // booking is created. It defaults to true when the settings row is missing.
+// addressInputMode returns "manual" when the emergency kill switch is on.
+// The manual picker then becomes the primary input until the switch is cleared.
+func addressInputMode(cfg *config.Config) string {
+	if cfg != nil && cfg.MarketplaceAddressInputDisabled {
+		return "manual"
+	}
+	return "address"
+}
+
 func (a *API) customerBookingAccountRequired(ctx context.Context) bool {
+	if a.svc == nil || a.svc.DB == nil {
+		return true
+	}
 	var required bool
 	err := a.svc.DB.QueryRow(ctx, `SELECT customer_booking_account_required FROM platform_settings WHERE id = true`).Scan(&required)
 	if err != nil {
@@ -525,6 +554,10 @@ func (a *API) createPublicBooking(c *gin.Context) {
 		DestinationGeoZoneID   string   `json:"destination_geo_zone_id" binding:"omitempty,uuid"`
 		DeliverySpeed          string   `json:"delivery_speed" binding:"omitempty,oneof=instant standard express same_day"`
 		ServiceMode            string   `json:"service_mode" binding:"omitempty,oneof=pickup dropoff"`
+		HandoverMethod         string   `json:"handover_method" binding:"omitempty,oneof=rider_pickup hub_dropoff"`
+		ServiceLevel           string   `json:"service_level" binding:"omitempty,oneof=standard same_day instant"`
+		FacilityID             string   `json:"facility_id" binding:"omitempty,uuid"`
+		QuoteReference         string   `json:"quote_reference" binding:"omitempty,max=80"`
 		FinalDeliveryMode      string   `json:"final_delivery_mode" binding:"omitempty,oneof=doorstep pickup_point"`
 		SizeTier               string   `json:"size_tier" binding:"omitempty,max=40"`
 		CodEnabled             bool     `json:"cod_enabled"`
@@ -561,6 +594,16 @@ func (a *API) createPublicBooking(c *gin.Context) {
 	distanceKM := float64(0)
 	priceIsEstimate := true
 	serviceMode := strings.TrimSpace(req.ServiceMode)
+	if method := strings.TrimSpace(req.HandoverMethod); method != "" {
+		if method == "hub_dropoff" {
+			serviceMode = "dropoff"
+		} else {
+			serviceMode = "pickup"
+		}
+	}
+	if level := strings.TrimSpace(req.ServiceLevel); level != "" {
+		deliverySpeed = level
+	}
 	if serviceMode == "" {
 		serviceMode = "pickup"
 	}
@@ -808,6 +851,42 @@ func (a *API) createPublicBooking(c *gin.Context) {
 					pickupInstructions += ", " + *selectedRoute.DropoffBranchAddress
 					dropoffBranchAddress = *selectedRoute.DropoffBranchAddress
 				}
+			}
+			if facilityRaw := strings.TrimSpace(req.FacilityID); facilityRaw != "" {
+				facilityID, parseErr := uuid.Parse(facilityRaw)
+				if parseErr != nil {
+					fail(c, http.StatusUnprocessableEntity, "invalid_facility", "Choose a drop-off facility offered by this provider.")
+					return
+				}
+				facility, facilityErr := a.svc.Q.GetBranch(c.Request.Context(), db.GetBranchParams{
+					ID: facilityID, CompanyID: page.CompanyID,
+				})
+				if facilityErr != nil || facility.Status != "active" {
+					fail(c, http.StatusUnprocessableEntity, "invalid_facility", "That drop-off facility does not belong to this provider.")
+					return
+				}
+				validFacility := selectedRoute.DropoffBranchID != nil && *selectedRoute.DropoffBranchID == facility.ID
+				if !validFacility && selectedRoute.FromGeoZoneID != nil {
+					var inside bool
+					checkErr := a.svc.DB.QueryRow(c.Request.Context(), `
+						WITH RECURSIVE origin_ancestors AS (
+							SELECT id FROM geo_zones WHERE id = $1
+							UNION ALL
+							SELECT g.parent_id FROM geo_zones g
+							JOIN origin_ancestors a ON g.id = a.id WHERE g.parent_id IS NOT NULL
+						)
+						SELECT EXISTS (
+							SELECT 1 FROM origin_ancestors WHERE id = $2
+						)`, *selectedRoute.FromGeoZoneID, facility.GeoZoneID).Scan(&inside)
+					validFacility = checkErr == nil && inside
+				}
+				if !validFacility {
+					fail(c, http.StatusUnprocessableEntity, "invalid_facility", "That drop-off facility is not in your pickup area for this provider.")
+					return
+				}
+				dropoffBranchID = &facility.ID
+				dropoffBranchAddress = facility.Address
+				pickupInstructions = "Drop off at " + facility.Name + ", " + facility.Address
 			}
 		} else {
 			pickupInstructions = "The provider picks the package up from the sender."

@@ -208,6 +208,7 @@ type Querier interface {
 	ListPermissions(ctx context.Context) ([]ListPermissionsRow, error)
 	ListPlatformAdmins(ctx context.Context) ([]ListPlatformAdminsRow, error)
 	ListProviderCompanies(ctx context.Context) ([]ListProviderCompaniesRow, error)
+	ListProviderFacilitiesForZone(ctx context.Context, arg ListProviderFacilitiesForZoneParams) ([]ListProviderFacilitiesForZoneRow, error)
 	ListPublicBookingZoneRoutes(ctx context.Context, companyID uuid.UUID) ([]ListPublicBookingZoneRoutesRow, error)
 	ListPublicCompanyBranches(ctx context.Context, companyID uuid.UUID) ([]ListPublicCompanyBranchesRow, error)
 	ListReachableDestinationZones(ctx context.Context, arg ListReachableDestinationZonesParams) ([]ListReachableDestinationZonesRow, error)

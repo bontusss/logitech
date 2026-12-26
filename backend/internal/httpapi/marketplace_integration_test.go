@@ -103,14 +103,27 @@ func TestMarketplaceSearchSelectionAndOwnership(t *testing.T) {
 	originZoneID := createServiceZone(t, env, owner.AccessToken, companyID, originGeoZone)
 	destinationZoneID := createServiceZone(t, env, owner.AccessToken, companyID, destinationGeoZone)
 
+	rec = do(t, env.router, http.MethodPost, "/api/v1/companies/me/branches", owner.AccessToken, companyID, map[string]any{
+		"name": "Aba South Hub", "code": "ABH", "address": "5 Market Road",
+		"city": "Aba South", "state": "Abia",
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var branch struct {
+		Branch struct {
+			ID string `json:"id"`
+		} `json:"branch"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &branch))
+
 	routeBody := map[string]any{
 		"from_zone_id":                originZoneID,
 		"to_zone_id":                  destinationZoneID,
 		"price_minor":                 500_000,
 		"included_weight_kg":          5,
-		"additional_weight_fee_minor": 10_000,
+		"additional_weight_fee_minor": 5_000,
 		"pickup_available":            true,
 		"dropoff_available":           true,
+		"dropoff_branch_id":           branch.Branch.ID,
 		"estimated_pickup_hours":      2,
 		"estimated_delivery_hours":    30,
 	}
@@ -198,9 +211,10 @@ func TestMarketplaceSearchSelectionAndOwnership(t *testing.T) {
 		"to_zone_id":                  destinationZoneID,
 		"price_minor":                 500_000,
 		"included_weight_kg":          5,
-		"additional_weight_fee_minor": 10_000,
+		"additional_weight_fee_minor": 5_000,
 		"pickup_available":            false,
 		"dropoff_available":           true,
+		"dropoff_branch_id":           branch.Branch.ID,
 		"estimated_pickup_hours":      2,
 		"estimated_delivery_hours":    30,
 		"status":                      "active",

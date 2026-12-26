@@ -40,6 +40,15 @@ func (a *API) runBookingJobs(ctx context.Context) {
 	a.reconcilePendingPayouts(ctx)
 	a.runScheduledPayouts(ctx)
 	a.flagStalePartnerLegs(ctx)
+	a.cleanupExpiredMarketplaceOptions(ctx)
+}
+
+// cleanupExpiredMarketplaceOptions deletes unselected quote options after their
+// short retention window. Selected options are already materialized and removed.
+func (a *API) cleanupExpiredMarketplaceOptions(ctx context.Context) {
+	if _, err := a.svc.DB.Exec(ctx, `DELETE FROM marketplace_search_options WHERE expires_at < now()`); err != nil {
+		a.log.Warn("could not clean up expired marketplace search options", "error", err)
+	}
 }
 
 func (a *API) expireStaleBookings(ctx context.Context) {

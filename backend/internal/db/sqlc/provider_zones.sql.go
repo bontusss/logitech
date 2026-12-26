@@ -1157,13 +1157,14 @@ SELECT
   r.dropoff_available,
   r.estimated_pickup_hours,
   r.estimated_delivery_hours,
-    r.dropoff_branch_id, hub.name AS dropoff_branch_name,
+  r.dropoff_branch_id, hub.name AS dropoff_branch_name,
   hub.address AS dropoff_branch_address,
   r.pickup_fee_minor, r.hub_dropoff_discount_minor, r.size_tiers,
   r.volumetric_weight_enabled, r.distance_km,
   r.pickup_window_unit, r.delivery_window_unit,
   r.cod_fee_type, r.cod_fee_minor, r.cod_fee_percent,
   r.return_fee_minor, r.effective_from,
+  r.capacity_per_day,
   CASE
     WHEN fz.geo_zone_id = $1 THEN 3
     WHEN fg.parent_id IS NOT NULL THEN 2
@@ -1176,12 +1177,18 @@ SELECT
   END::int AS destination_specificity,
   fz.id AS from_zone_id,
   fz.name AS from_zone_name,
+  fz.geo_zone_id AS from_geo_zone_id,
   fg.state AS from_state,
   fg.lga AS from_lga,
   tz.id AS to_zone_id,
   tz.name AS to_zone_name,
+  tz.geo_zone_id AS to_geo_zone_id,
   tg.state AS to_state,
   tg.lga AS to_lga,
+  (r.pickup_available AND fz.geo_zone_id IN (SELECT id FROM origin_ancestors))::boolean AS pickup_eligible,
+  (r.dropoff_available AND fz.geo_zone_id IN (
+    SELECT id FROM origin_ancestors UNION SELECT id FROM origin_descendants
+  ))::boolean AS dropoff_eligible,
   c.accepted_item_categories,
   c.prohibited_item_categories,
   COALESCE((
@@ -1208,26 +1215,23 @@ JOIN geo_zones tg ON tg.id = tz.geo_zone_id
 LEFT JOIN marketplace_settings ms ON ms.company_id = c.id
 LEFT JOIN company_branding b ON b.company_id = c.id
 LEFT JOIN booking_pages bp ON bp.company_id = c.id AND bp.is_published
-LEFT JOIN branches hub ON hub.id = r.dropoff_branch_id AND hub.company_id = c.id AND hub.deleted_at IS NULL
+LEFT JOIN branches hub ON hub.id = r.dropoff_branch_id AND hub.company_id = c.id
+  AND hub.deleted_at IS NULL AND hub.status = 'active'
 WHERE r.status = 'active'
-  AND (
-    ($3::text = 'dropoff' AND r.dropoff_available)
-    OR ($3::text <> 'dropoff' AND r.pickup_available)
-  )
   AND (ms.company_id IS NULL OR (ms.is_listed AND ms.visibility_status = 'listed'))
-  AND fz.geo_zone_id IN (
-    SELECT id FROM origin_ancestors
-    UNION
-    SELECT id FROM origin_descendants WHERE $3::text = 'dropoff'
-  )
   AND tz.geo_zone_id IN (SELECT id FROM destination_ancestors)
+  AND (
+    (r.pickup_available AND fz.geo_zone_id IN (SELECT id FROM origin_ancestors))
+    OR (r.dropoff_available AND fz.geo_zone_id IN (
+      SELECT id FROM origin_ancestors UNION SELECT id FROM origin_descendants
+    ))
+  )
 ORDER BY c.name
 `
 
 type ListMarketplaceZoneRoutesForLaneParams struct {
 	OriginZoneID      *uuid.UUID `json:"origin_zone_id"`
 	DestinationZoneID *uuid.UUID `json:"destination_zone_id"`
-	ServiceMode       string     `json:"service_mode"`
 }
 
 type ListMarketplaceZoneRoutesForLaneRow struct {
@@ -1260,16 +1264,21 @@ type ListMarketplaceZoneRoutesForLaneRow struct {
 	CodFeePercent            pgtype.Numeric `json:"cod_fee_percent"`
 	ReturnFeeMinor           int64          `json:"return_fee_minor"`
 	EffectiveFrom            *time.Time     `json:"effective_from"`
+	CapacityPerDay           int32          `json:"capacity_per_day"`
 	OriginSpecificity        int32          `json:"origin_specificity"`
 	DestinationSpecificity   int32          `json:"destination_specificity"`
 	FromZoneID               uuid.UUID      `json:"from_zone_id"`
 	FromZoneName             string         `json:"from_zone_name"`
+	FromGeoZoneID            *uuid.UUID     `json:"from_geo_zone_id"`
 	FromState                string         `json:"from_state"`
 	FromLga                  string         `json:"from_lga"`
 	ToZoneID                 uuid.UUID      `json:"to_zone_id"`
 	ToZoneName               string         `json:"to_zone_name"`
+	ToGeoZoneID              *uuid.UUID     `json:"to_geo_zone_id"`
 	ToState                  string         `json:"to_state"`
 	ToLga                    string         `json:"to_lga"`
+	PickupEligible           bool           `json:"pickup_eligible"`
+	DropoffEligible          bool           `json:"dropoff_eligible"`
 	AcceptedItemCategories   []string       `json:"accepted_item_categories"`
 	ProhibitedItemCategories []string       `json:"prohibited_item_categories"`
 	ProviderRating           float64        `json:"provider_rating"`
@@ -1277,7 +1286,7 @@ type ListMarketplaceZoneRoutesForLaneRow struct {
 }
 
 func (q *Queries) ListMarketplaceZoneRoutesForLane(ctx context.Context, arg ListMarketplaceZoneRoutesForLaneParams) ([]ListMarketplaceZoneRoutesForLaneRow, error) {
-	rows, err := q.db.Query(ctx, listMarketplaceZoneRoutesForLane, arg.OriginZoneID, arg.DestinationZoneID, arg.ServiceMode)
+	rows, err := q.db.Query(ctx, listMarketplaceZoneRoutesForLane, arg.OriginZoneID, arg.DestinationZoneID)
 	if err != nil {
 		return nil, err
 	}
@@ -1315,20 +1324,87 @@ func (q *Queries) ListMarketplaceZoneRoutesForLane(ctx context.Context, arg List
 			&i.CodFeePercent,
 			&i.ReturnFeeMinor,
 			&i.EffectiveFrom,
+			&i.CapacityPerDay,
 			&i.OriginSpecificity,
 			&i.DestinationSpecificity,
 			&i.FromZoneID,
 			&i.FromZoneName,
+			&i.FromGeoZoneID,
 			&i.FromState,
 			&i.FromLga,
 			&i.ToZoneID,
 			&i.ToZoneName,
+			&i.ToGeoZoneID,
 			&i.ToState,
 			&i.ToLga,
+			&i.PickupEligible,
+			&i.DropoffEligible,
 			&i.AcceptedItemCategories,
 			&i.ProhibitedItemCategories,
 			&i.ProviderRating,
 			&i.ProviderResponseMinutes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProviderFacilitiesForZone = `-- name: ListProviderFacilitiesForZone :many
+WITH RECURSIVE origin_ancestors AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = $2
+  UNION ALL
+  SELECT g.parent_id FROM geo_zones g
+  JOIN origin_ancestors a ON g.id = a.id
+  WHERE g.parent_id IS NOT NULL
+)
+SELECT b.id, b.company_id, b.name, b.address, b.city, b.state, b.operating_hours, b.geo_zone_id
+FROM branches b
+WHERE b.company_id = $1
+  AND b.status = 'active'
+  AND b.deleted_at IS NULL
+  AND b.geo_zone_id IN (SELECT id FROM origin_ancestors)
+ORDER BY b.name
+`
+
+type ListProviderFacilitiesForZoneParams struct {
+	CompanyID    uuid.UUID `json:"company_id"`
+	OriginZoneID uuid.UUID `json:"origin_zone_id"`
+}
+
+type ListProviderFacilitiesForZoneRow struct {
+	ID             uuid.UUID  `json:"id"`
+	CompanyID      uuid.UUID  `json:"company_id"`
+	Name           string     `json:"name"`
+	Address        string     `json:"address"`
+	City           string     `json:"city"`
+	State          string     `json:"state"`
+	OperatingHours []byte     `json:"operating_hours"`
+	GeoZoneID      *uuid.UUID `json:"geo_zone_id"`
+}
+
+func (q *Queries) ListProviderFacilitiesForZone(ctx context.Context, arg ListProviderFacilitiesForZoneParams) ([]ListProviderFacilitiesForZoneRow, error) {
+	rows, err := q.db.Query(ctx, listProviderFacilitiesForZone, arg.CompanyID, arg.OriginZoneID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProviderFacilitiesForZoneRow{}
+	for rows.Next() {
+		var i ListProviderFacilitiesForZoneRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CompanyID,
+			&i.Name,
+			&i.Address,
+			&i.City,
+			&i.State,
+			&i.OperatingHours,
+			&i.GeoZoneID,
 		); err != nil {
 			return nil, err
 		}

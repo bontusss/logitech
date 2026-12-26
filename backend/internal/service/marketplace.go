@@ -418,6 +418,15 @@ func QuoteMatchesFilters(q MarketplaceQuote, confirmation []string, minPrice, ma
 	return true
 }
 
+// NewOptionReference returns an unguessable reference for one search option.
+func NewOptionReference() string {
+	buf := make([]byte, 8)
+	if _, err := rand.Read(buf); err != nil {
+		return fmt.Sprintf("BOL-MKT-%d", time.Now().UnixNano())
+	}
+	return "BOL-MKT-" + strings.ToUpper(hex.EncodeToString(buf))
+}
+
 // NewMarketplaceQuoteReference returns an unguessable, human-readable quote id.
 func NewMarketplaceQuoteReference() string {
 	buf := make([]byte, 8)

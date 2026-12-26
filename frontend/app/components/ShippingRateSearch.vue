@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, PackageCheck, Search, Truck, Warehouse } from 'lucide-vue-next'
+import { ArrowRight, Search } from 'lucide-vue-next'
 import type { MarketplaceRoutePreview, MarketplaceSearchPayload } from '~/types/marketplace'
 import type { CustomerSavedAddress } from '~/types/customer'
 import type { SearchGeoZone, SearchLocationValue } from '~/components/SearchLocationPicker.vue'
@@ -21,37 +21,20 @@ const emit = defineEmits<{
   weight: [weight: number]
 }>()
 
-type ServiceMode = 'pickup' | 'dropoff'
-
 const { api } = useApi()
+const manualOnly = ref(false)
+const manualLoaded = ref(false)
+const addressProvider = ref('geoapify')
+const addressAttribution = ref('Powered by Geoapify · Data © OpenStreetMap contributors')
 const zones = ref<SearchGeoZone[]>([])
-const zonesLoading = ref(true)
-const zoneError = ref('')
+const zonesLoading = ref(false)
 const error = ref('')
-const pendingPrefill = ref<MarketplaceSearchPayload | null>(props.prefill)
-const savedNotice = ref('')
-
-const savedPickupAddresses = computed(() =>
-  [...props.savedAddresses].sort(
-    (a, b) => Number(b.default_pickup) - Number(a.default_pickup) || a.label.localeCompare(b.label),
-  ),
-)
-const savedDeliveryAddresses = computed(() =>
-  [...props.savedAddresses].sort(
-    (a, b) => Number(b.default_delivery) - Number(a.default_delivery) || a.label.localeCompare(b.label),
-  ),
-)
 
 function blankLocation(): SearchLocationValue {
   return { state: '', lgaKey: '', zoneId: '', area: '', address: '', latitude: null, longitude: null }
 }
 
-function zoneLgaKey(zone: SearchGeoZone) {
-  return `${zone.state}|${zone.lga}`
-}
-
 const form = reactive({
-  mode: 'pickup' as ServiceMode,
   origin: blankLocation(),
   destination: blankLocation(),
   weight: 2,
@@ -61,42 +44,19 @@ const form = reactive({
   category: 'other',
 })
 
-const categories = ITEM_CATEGORIES.map((category) => ({
-  value: category.value,
-  label: category.label,
-}))
+const categories = ITEM_CATEGORIES.map((category) => ({ value: category.value, label: category.label }))
 const dimensions = [
   { key: 'length', label: 'Length' },
   { key: 'width', label: 'Width' },
   { key: 'height', label: 'Height' },
 ] as const
-
 const fieldClass =
   'w-full rounded-xl border border-ink-900/12 bg-canvas px-3.5 py-3 text-[13px] font-medium text-ink-900 transition placeholder:text-ink-900/35 hover:border-ink-900/25 focus:border-accent-500 focus:bg-surface'
 const labelClass = 'mb-1.5 block text-[11px] font-semibold text-ink-900/55'
 
-const destinationZones = computed(() => zones.value)
-const destinationLoading = computed(() => zonesLoading.value)
-const modeChosen = ref(false)
-const routeReady = computed(
-  () => modeChosen.value && Boolean(form.origin.zoneId && form.destination.zoneId),
+const manualReady = computed(
+  () => Boolean(form.origin.zoneId && form.destination.zoneId) && manualLoaded.value,
 )
-
-function chooseMode(mode: ServiceMode) {
-  const changed = form.mode !== mode
-  form.mode = mode
-  modeChosen.value = true
-  if (changed) {
-    form.origin = blankLocation()
-    form.destination = blankLocation()
-  }
-}
-
-function changeMode() {
-  modeChosen.value = false
-  form.origin = blankLocation()
-  form.destination = blankLocation()
-}
 
 function currentWeight() {
   const weight = Number(form.weight)
@@ -104,255 +64,56 @@ function currentWeight() {
 }
 
 function routePreview(): MarketplaceRoutePreview | null {
-  if (!modeChosen.value || !form.origin.zoneId || !form.destination.zoneId) return null
+  if (!manualReady.value) return null
+  const originZone = zones.value.find((zone) => zone.id === form.origin.zoneId)
+  const destZone = zones.value.find((zone) => zone.id === form.destination.zoneId)
   return {
-    service_mode: form.mode,
+    service_mode: 'pickup',
     origin_zone_id: form.origin.zoneId,
     destination_zone_id: form.destination.zoneId,
-    origin_label: locationLabel(form.origin, zones.value),
-    destination_label: locationLabel(form.destination, destinationZones.value),
-    origin_lga: form.origin.lgaKey.split('|')[1] ?? '',
+    origin_label: [form.origin.lgaKey.split('|')[1], form.origin.state].filter(Boolean).join(', '),
+    destination_label: [form.destination.lgaKey.split('|')[1], form.destination.state]
+      .filter(Boolean)
+      .join(', '),
+    origin_lga: originZone?.lga || form.origin.lgaKey.split('|')[1] || '',
     origin_state: form.origin.state,
-    destination_lga: form.destination.lgaKey.split('|')[1] ?? '',
+    destination_lga: destZone?.lga || form.destination.lgaKey.split('|')[1] || '',
     destination_state: form.destination.state,
   }
 }
 
-function resetPlace(location: SearchLocationValue) {
-  location.address = ''
-  location.latitude = null
-  location.longitude = null
-}
-
-function locationLabel(location: SearchLocationValue, list: SearchGeoZone[]) {
-  const zone = list.find((item) => item.id === location.zoneId)
-  const parts = [...new Set([location.area.trim(), zone?.lga, zone?.state].filter(Boolean))]
-  return parts.join(', ')
-}
-
-async function assignLocation(location: SearchLocationValue, value: SearchLocationValue) {
-  Object.assign(location, {
-    state: value.state,
-    lgaKey: value.lgaKey,
-    zoneId: value.zoneId,
-    area: value.area,
-    address: '',
-    latitude: null,
-    longitude: null,
-  })
-  await nextTick()
-  location.address = value.address
-  location.latitude = value.latitude
-  location.longitude = value.longitude
-}
-
-function locationForZone(zone: SearchGeoZone, address = ''): SearchLocationValue {
-  return {
-    state: zone.state,
-    lgaKey: zoneLgaKey(zone),
-    zoneId: zone.id,
-    area: zone.parent_id ? zone.name : '',
-    address,
-    latitude: null,
-    longitude: null,
-  }
-}
-
-function savedAddressLocation(address: CustomerSavedAddress, list: SearchGeoZone[]) {
-  const state = address.state.trim().toLowerCase()
-  const city = address.city.trim().toLowerCase()
-  const area = address.area.trim().toLowerCase()
-  let matches = list.filter(
-    (zone) => zone.state.toLowerCase() === state && zone.lga.toLowerCase() === city,
-  )
-  if (!matches.length) {
-    // Saved addresses use the customer's own city wording, which may be a
-    // shorter or longer form of the zone LGA ("Abuja" vs "Abuja Municipal").
-    matches = list.filter(
-      (zone) =>
-        zone.state.toLowerCase() === state &&
-        (zone.lga.toLowerCase().includes(city) || city.includes(zone.lga.toLowerCase())),
-    )
-  }
-  if (!matches.length) return null
-  const areaZone = area ? matches.find((zone) => zone.name.toLowerCase() === area) : undefined
-  const zone = areaZone ?? matches.find((item) => !item.parent_id) ?? matches[0]!
-  const location = locationForZone(zone)
-  location.area = areaZone?.name ?? ''
-  location.zoneId = areaZone?.id ?? zone.id
-  const street = [address.street_address, address.area, address.city, address.state]
-    .filter(Boolean)
-    .join(', ')
-  location.address = street
-  location.latitude = address.latitude
-  location.longitude = address.longitude
-  return location
-}
-
-async function useSavedAddress(event: Event, role: 'origin' | 'destination') {
-  const id = (event.target as HTMLSelectElement).value
-  ;(event.target as HTMLSelectElement).value = ''
-  if (!id) return
-  const address = props.savedAddresses.find((item) => item.id === id)
-  if (!address) return
-  error.value = ''
-  savedNotice.value = ''
-  const list = role === 'origin' ? zones.value : destinationZones.value
-  const location = savedAddressLocation(address, list)
-  if (!location) {
-    error.value = `We couldn’t place ${address.label} yet. Choose the area below.`
-    return
-  }
-  if (location.latitude === null || location.longitude === null) {
-    savedNotice.value = `${address.label} has no exact spot saved yet. Confirm it below so the company can find you.`
-  }
-  if (role === 'origin') {
-    await assignLocation(form.origin, location)
-    return
-  }
-  await assignLocation(form.destination, location)
-}
-
-async function applyPrefill(payload: MarketplaceSearchPayload) {
-  if (!zones.value.length) {
-    pendingPrefill.value = payload
-    return
-  }
-  pendingPrefill.value = null
-  form.mode = payload.service_mode === 'dropoff' ? 'dropoff' : 'pickup'
-  modeChosen.value = true
-  const originZone = payload.origin_zone_id
-    ? zones.value.find((zone) => zone.id === payload.origin_zone_id)
-    : undefined
-  const originFallback = !originZone && payload.origin_lga
-    ? zones.value.find(
-        (zone) =>
-          zone.lga.toLowerCase() === payload.origin_lga!.toLowerCase() &&
-          zone.state.toLowerCase() === (payload.origin_state ?? '').toLowerCase(),
-      )
-    : undefined
-  const resolvedOrigin = originZone ?? originFallback
-  if (resolvedOrigin) {
-    const originLocation = locationForZone(resolvedOrigin, payload.origin_address ?? '')
-    originLocation.latitude = payload.origin_latitude ?? null
-    originLocation.longitude = payload.origin_longitude ?? null
-    await assignLocation(form.origin, originLocation)
-  }
-  const destinationZone = payload.destination_zone_id
-    ? destinationZones.value.find((zone) => zone.id === payload.destination_zone_id)
-    : undefined
-  if (destinationZone) {
-    const destinationLocation = locationForZone(
-      destinationZone,
-      payload.destination_address ?? '',
-    )
-    destinationLocation.latitude = payload.destination_latitude ?? null
-    destinationLocation.longitude = payload.destination_longitude ?? null
-    await assignLocation(form.destination, destinationLocation)
-  }
-  const weight = Number(payload.weight_kg)
-  if (Number.isFinite(weight) && weight > 0) form.weight = weight
-  if (payload.category) form.category = payload.category
-  if (payload.length_cm && payload.width_cm && payload.height_cm) {
-    form.length = payload.length_cm
-    form.width = payload.width_cm
-    form.height = payload.height_cm
-  }
-}
-
-watch(
-  () => form.origin.zoneId,
-  (next, previous) => {
-    if (previous && next !== previous) resetPlace(form.origin)
-    form.destination.zoneId = ''
-    form.destination.state = ''
-    form.destination.lgaKey = ''
-    form.destination.area = ''
-    resetPlace(form.destination)
-  },
-)
-
-watch(
-  () => form.destination.zoneId,
-  (next, previous) => {
-    if (previous && next !== previous) resetPlace(form.destination)
-  },
-)
-
-watch(
-  () => [modeChosen.value, form.mode, form.origin.zoneId, form.destination.zoneId, form.destination.lgaKey],
-  () => {
-    // Weight drives the indicative prices shown for partial-lane suggestions,
-    // so it has to reach the coverage check alongside the lane itself.
-    if (routeReady.value && currentWeight() > 0) emit('weight', currentWeight())
-    emit('route', routePreview())
-  },
-  { immediate: true },
-)
-
-let weightEmitTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  () => form.weight,
-  () => {
-    if (!routeReady.value) return
-    if (weightEmitTimer) clearTimeout(weightEmitTimer)
-    weightEmitTimer = setTimeout(() => {
-      const weight = currentWeight()
-      if (weight > 0) emit('weight', weight)
-    }, 400)
-  },
-)
-
-onBeforeUnmount(() => {
-  if (weightEmitTimer) clearTimeout(weightEmitTimer)
-})
-
-watch(
-  () => form.mode,
-  async () => {
-    zoneError.value = ''
-    form.destination.zoneId = ''
-    form.destination.state = ''
-    form.destination.lgaKey = ''
-    form.destination.area = ''
-    resetPlace(form.destination)
-  },
-)
-
-onMounted(async () => {
+async function loadZones() {
+  if (zones.value.length || zonesLoading.value) return
+  zonesLoading.value = true
   try {
     const response = await api<{ zones: SearchGeoZone[] }>('/public/zones')
     zones.value = response.zones ?? []
-    // Wait for the shipper to choose the start mode and the origin zone. An
-    // auto-selected origin would skip the progressive location step.
+    manualLoaded.value = true
   } catch (cause) {
-    zoneError.value = apiErrorMessage(cause, 'We couldn’t load the areas. Please try again.')
+    error.value = apiErrorMessage(cause, 'We couldn’t load the areas. Please try again.')
   } finally {
     zonesLoading.value = false
   }
-  if (pendingPrefill.value) await applyPrefill(pendingPrefill.value)
-})
+}
+
+async function useManual() {
+  manualOnly.value = true
+  await loadZones()
+}
 
 watch(
-  () => props.prefill,
-  (payload) => {
-    if (payload) void applyPrefill(payload)
+  () => [manualOnly.value, form.origin.zoneId, form.destination.zoneId, form.weight],
+  () => {
+    if (manualOnly.value) {
+      const route = routePreview()
+      emit('route', route)
+      if (route && currentWeight() > 0) emit('weight', currentWeight())
+    }
   },
 )
 
-function packagePayload() {
-  const dims = [form.length, form.width, form.height].map((value) => Number(value))
-  const hasDimensions = dims.every((value) => Number.isFinite(value) && value > 0)
-  return {
-    weight_kg: Number(form.weight),
-    length_cm: hasDimensions ? dims[0] : undefined,
-    width_cm: hasDimensions ? dims[1] : undefined,
-    height_cm: hasDimensions ? dims[2] : undefined,
-    category: form.category,
-  }
-}
-
 function validatePackage() {
+  error.value = ''
   const weight = Number(form.weight)
   if (!Number.isFinite(weight) || weight <= 0 || weight > 500) {
     error.value = 'Enter a package weight between 0.1 kg and 500 kg.'
@@ -367,224 +128,92 @@ function validatePackage() {
   return true
 }
 
-function submitSearch() {
-  error.value = ''
-  if (!form.origin.zoneId) {
-    error.value = form.mode === 'dropoff'
-      ? 'Choose where you’ll drop off the parcel.'
-      : 'Choose the state, LGA and area for pickup.'
-    return
-  }
-  if (!form.destination.zoneId) {
-    error.value = form.mode === 'dropoff'
-      ? 'Choose a place a company goes to from that drop-off area.'
-      : 'Choose where it’s going.'
+function submitManual() {
+  if (!form.origin.zoneId || !form.destination.zoneId) {
+    error.value = 'Choose a pickup area and a delivery area.'
     return
   }
   if (!validatePackage()) return
-
+  const dims = [form.length, form.width, form.height].map((value) => Number(value))
+  const hasDimensions = dims.every((value) => Number.isFinite(value) && value > 0)
   emit('search', {
-    service_mode: form.mode,
     origin_zone_id: form.origin.zoneId,
     destination_zone_id: form.destination.zoneId,
     origin_area: form.origin.area.trim() || undefined,
     destination_area: form.destination.area.trim() || undefined,
-    origin_address: form.mode === 'pickup' ? form.origin.address : undefined,
-    destination_address: form.destination.address,
-    origin_latitude: form.mode === 'pickup' ? form.origin.latitude ?? undefined : undefined,
-    origin_longitude: form.mode === 'pickup' ? form.origin.longitude ?? undefined : undefined,
-    destination_latitude: form.destination.latitude ?? undefined,
-    destination_longitude: form.destination.longitude ?? undefined,
-    origin_label: locationLabel(form.origin, zones.value),
+    origin_label: [form.origin.lgaKey.split('|')[1], form.origin.state].filter(Boolean).join(', '),
+    destination_label: [form.destination.lgaKey.split('|')[1], form.destination.state]
+      .filter(Boolean)
+      .join(', '),
     origin_lga: form.origin.lgaKey.split('|')[1],
     origin_state: form.origin.state,
-    destination_label: locationLabel(form.destination, destinationZones.value),
     destination_lga: form.destination.lgaKey.split('|')[1],
     destination_state: form.destination.state,
-    ...packagePayload(),
+    weight_kg: Number(form.weight),
+    length_cm: hasDimensions ? dims[0] : undefined,
+    width_cm: hasDimensions ? dims[1] : undefined,
+    height_cm: hasDimensions ? dims[2] : undefined,
+    category: form.category,
     sort: 'cheapest',
   })
 }
+
+onMounted(async () => {
+  try {
+    const config = await api<{
+      address_search?: { provider?: string; attribution?: string; address_input?: string }
+    }>('/public/config')
+    const address = config.address_search
+    if (address?.provider) addressProvider.value = address.provider
+    if (address?.attribution) addressAttribution.value = address.attribution
+    // Emergency kill switch: manual picker becomes the primary input.
+    if (address?.address_input === 'manual') {
+      manualOnly.value = true
+      await loadZones()
+    }
+  } catch {
+    // Keep address search working if the public config call fails.
+  }
+  void props.prefill
+})
 </script>
 
 <template>
-  <div
-    id="rate-search"
-    class="site-panel w-full max-w-[540px] scroll-mt-24 rounded-[18px] border p-5 sm:p-7"
-  >
+  <AddressFirstSearch
+    v-if="!manualOnly"
+    :loading="loading"
+    :heading="heading"
+    :provider="addressProvider"
+    :attribution="addressAttribution"
+    @search="emit('search', $event)"
+    @route="emit('route', $event)"
+    @weight="emit('weight', $event)"
+  />
+  <div v-else id="rate-search" class="site-panel w-full max-w-[540px] scroll-mt-24 rounded-[18px] border p-5 sm:p-7">
     <div class="flex items-start justify-between gap-4">
       <div>
         <h2 class="text-[19px] font-semibold tracking-[-0.01em]">{{ heading || 'Check the price' }}</h2>
-        <p class="mt-1 text-[13.5px] text-ink-900/65">
-          See who goes there and what they charge.
-        </p>
+        <p class="mt-1 text-[13.5px] text-ink-900/65">Choose the pickup and delivery areas.</p>
       </div>
-      <IconTile tone="neutral" size="lg" rounded="xl">
-        <PackageCheck :size="20" />
-      </IconTile>
     </div>
-
-    <form class="mt-5 space-y-3.5" @submit.prevent="submitSearch">
-      <template v-if="!modeChosen">
-      <div class="flex items-center gap-2">
-        <span class="flex size-6 items-center justify-center rounded-md bg-ink-900 text-[11px] font-bold text-white dark:text-ink-950">1</span>
-        <div>
-          <p class="text-[11.5px] font-semibold text-ink-900">Will they come to you, or will you take it to them?</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-1 rounded-xl border border-ink-900/10 bg-canvas p-1">
-        <button
-          type="button"
-          class="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-[11.5px] font-semibold transition"
-          :class="modeChosen && form.mode === 'pickup' ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-900/50 hover:text-ink-900/75'"
-          @click="chooseMode('pickup')"
-        >
-          <Truck :size="14" /> Come to me
-        </button>
-        <button
-          type="button"
-          class="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-[11.5px] font-semibold transition"
-          :class="modeChosen && form.mode === 'dropoff' ? 'bg-surface text-ink-900 shadow-sm' : 'text-ink-900/50 hover:text-ink-900/75'"
-          @click="chooseMode('dropoff')"
-        >
-          <Warehouse :size="14" /> I’ll take it to them
-        </button>
-      </div>
-
-      </template>
-
-      <div
-        v-else
-        class="flex items-center justify-between gap-3 rounded-xl border border-ink-900/10 bg-canvas/70 px-3.5 py-3 dark:border-white/10 dark:bg-white/5"
-      >
-        <div class="flex min-w-0 items-center gap-2.5">
-          <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink-900 text-white dark:text-ink-950">
-            <Truck v-if="form.mode === 'pickup'" :size="14" />
-            <Warehouse v-else :size="14" />
-          </span>
-          <div class="min-w-0">
-            <p class="text-[13px] font-semibold">
-              {{ form.mode === 'pickup' ? 'They pick it up from me' : 'I’ll take it to their office' }}
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          class="inline-flex min-h-11 shrink-0 items-center px-1 text-[13px] font-semibold text-brand-700 hover:underline dark:text-brand-200"
-          @click="changeMode"
-        >
-          Change
-        </button>
-      </div>
-
-      <template v-if="modeChosen">
-      <div class="flex items-center gap-2 pt-1">
-        <span class="flex size-6 items-center justify-center rounded-md bg-ink-900 text-[11px] font-bold text-white dark:text-ink-950">2</span>
-        <div>
-          <p class="text-[11.5px] font-semibold text-ink-900">
-            {{ form.mode === 'dropoff' ? 'Where are you sending from?' : 'Where should they pick it up?' }}
-          </p>
-        </div>
-      </div>
-
-      <label v-if="form.mode === 'pickup' && savedPickupAddresses.length" class="block">
-        <span :class="labelClass">Use a saved pickup</span>
-        <select :class="fieldClass" @change="useSavedAddress($event, 'origin')">
-          <option value="">Choose a saved address…</option>
-          <option v-for="address in savedPickupAddresses" :key="address.id" :value="address.id">
-            {{ address.label }}: {{ address.street_address }}, {{ address.city }}
-          </option>
-        </select>
-      </label>
-
-      <SearchLocationPicker
-        v-model="form.origin"
-        :label="form.mode === 'dropoff' ? 'Sending from' : 'Pickup'"
-        :zones="zones"
-        :loading="zonesLoading"
-        :show-pin="false"
-      />
-
-      <p v-if="zoneError" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] font-medium text-amber-800">
-        {{ zoneError }}
-      </p>
-
-      <template v-if="form.origin.zoneId">
-      <div class="flex items-center gap-2 pt-1">
-        <span class="flex size-6 items-center justify-center rounded-md bg-ink-900 text-[11px] font-bold text-white dark:text-ink-950">3</span>
-        <div>
-          <p class="text-[11.5px] font-semibold text-ink-900">Where is it going?</p>
-        </div>
-      </div>
-
-      <label v-if="savedDeliveryAddresses.length" class="block">
-        <span :class="labelClass">Use a saved destination</span>
-        <select
-          :class="fieldClass"
-          :disabled="!form.origin.zoneId"
-          @change="useSavedAddress($event, 'destination')"
-        >
-          <option value="">Choose a saved address…</option>
-          <option v-for="address in savedDeliveryAddresses" :key="address.id" :value="address.id">
-            {{ address.label }}: {{ address.street_address }}, {{ address.city }}
-          </option>
-        </select>
-      </label>
-
-      <SearchLocationPicker
-        v-model="form.destination"
-        label="Destination"
-        :zones="destinationZones"
-        :loading="destinationLoading"
-        :show-pin="false"
-      />
-
-      <p v-if="savedAddresses.length" class="text-[10.5px] leading-relaxed text-ink-900/45">
-        A saved address fills this in for you.
-        <NuxtLink to="/dashboard/customer/addresses" class="font-semibold text-brand-700 hover:text-brand-600">
-          Manage addresses
-        </NuxtLink>
-      </p>
-
-      </template>
-
-      <div v-if="routeReady" class="flex items-center gap-2 pt-1">
-        <span class="flex size-6 items-center justify-center rounded-md bg-ink-900 text-[11px] font-bold text-white dark:text-ink-950">4</span>
-        <div>
-          <p class="text-[11.5px] font-semibold text-ink-900">Tell us about the parcel</p>
-        </div>
-      </div>
-
-      <template v-if="routeReady">
+    <form class="mt-5 space-y-3.5" @submit.prevent="submitManual">
+      <SearchLocationPicker v-model="form.origin" label="Pickup" :zones="zones" :loading="zonesLoading" :show-pin="false" />
+      <SearchLocationPicker v-model="form.destination" label="Delivery" :zones="zones" :loading="zonesLoading" :show-pin="false" />
       <div class="grid grid-cols-2 gap-3">
         <label>
           <span :class="labelClass">How heavy is it?</span>
           <span class="relative block">
-            <input
-              v-model.number="form.weight"
-              :class="fieldClass"
-              type="number"
-              name="weight"
-              min="0.1"
-              max="500"
-              step="0.1"
-              inputmode="decimal"
-              required
-            />
+            <input v-model.number="form.weight" :class="fieldClass" type="number" name="weight" min="0.1" max="500" step="0.1" inputmode="decimal" required />
             <span class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-[11px] text-ink-900/40">kg</span>
           </span>
         </label>
         <label>
           <span :class="labelClass">What’s inside?</span>
           <select v-model="form.category" :class="fieldClass" name="category">
-            <option v-for="category in categories" :key="category.value" :value="category.value">
-              {{ category.label }}
-            </option>
+            <option v-for="category in categories" :key="category.value" :value="category.value">{{ category.label }}</option>
           </select>
         </label>
       </div>
-
       <details class="group">
         <summary class="cursor-pointer list-none text-[11.5px] font-semibold text-ink-900/55 marker:hidden [&::-webkit-details-marker]:hidden">
           Add its size <span class="font-normal text-ink-900/35">(optional)</span>
@@ -592,38 +221,16 @@ function submitSearch() {
         <div class="mt-3 grid grid-cols-3 gap-2">
           <label v-for="dimension in dimensions" :key="dimension.key">
             <span :class="labelClass">{{ dimension.label }} (cm)</span>
-            <input
-              v-model.number="form[dimension.key]"
-              :class="fieldClass"
-              type="number"
-              min="1"
-              max="300"
-              step="1"
-              :name="dimension.key"
-            />
+            <input v-model.number="form[dimension.key]" :class="fieldClass" type="number" min="1" max="300" step="1" :name="dimension.key" />
           </label>
         </div>
       </details>
-      </template>
-
-      <p
-        v-if="savedNotice"
-        class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] font-medium text-amber-800"
-      >
-        {{ savedNotice }}
-      </p>
-
-      <p
-        v-if="error"
-        role="alert"
-        class="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] font-medium text-red-700 dark:border-red-400/25 dark:bg-red-400/10 dark:text-red-200"
-      >
+      <p v-if="error" role="alert" class="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-[12px] font-medium text-red-700">
         {{ error }}
       </p>
-
       <button
         type="submit"
-        :disabled="loading || zonesLoading || !routeReady"
+        :disabled="loading || zonesLoading || !manualReady"
         class="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-accent-500 px-4 py-3.5 text-[15px] font-bold text-ink-950 transition hover:bg-accent-400 active:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-55"
       >
         <BolLoader v-if="loading" :size="16" />
@@ -631,11 +238,9 @@ function submitSearch() {
         {{ loading ? 'Checking companies…' : 'Show me prices' }}
         <ArrowRight :size="15" />
       </button>
-      </template>
     </form>
-
-    <p class="mt-3 text-center text-[10.5px] leading-relaxed text-ink-900/40">
-      No account needed to check prices.
+    <p class="mt-3 text-[10.5px] leading-relaxed text-ink-900/45">
+      Manual area picker is active. The address search resumes when the kill switch is cleared.
     </p>
   </div>
 </template>

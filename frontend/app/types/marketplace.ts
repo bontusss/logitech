@@ -1,7 +1,10 @@
 export interface MarketplaceSearchPayload {
   service_mode?: 'pickup' | 'dropoff'
+  origin_location_token?: string
+  destination_location_token?: string
+  request_id?: string
   origin_zone_id?: string
-  destination_zone_id: string
+  destination_zone_id?: string
   origin_label?: string
   origin_lga?: string
   origin_state?: string
@@ -51,8 +54,9 @@ export interface MarketplaceCoverageProvider {
   pickup_available: boolean
   dropoff_available: boolean
   dropoff_branches: string[]
-  estimated_pickup_hours: number | null
-  estimated_delivery_hours: number | null
+  estimated_pickup_hours?: number | null
+  estimated_delivery_hours?: number | null
+  options?: MarketplaceOption[]
 }
 
 export interface MarketplaceCoverageSuggestion {
@@ -155,6 +159,70 @@ export interface MarketplaceFilters {
   doorDelivery: boolean
 }
 
+export interface AddressSearchConfig {
+  provider: string
+  attribution: string
+  address_input: 'address' | 'manual'
+}
+
+export interface AddressSuggestion {
+  suggestion_id: string
+  primary_text: string
+  secondary_text: string
+}
+
+export interface AddressLocationDisplay {
+  formatted_address: string
+  name: string
+  latitude: number
+  longitude: number
+  label_source?: string
+}
+
+export interface AddressCandidate {
+  zone_id: string
+  kind: 'lga' | 'neighbourhood'
+  label: string
+  reason?: string
+}
+
+export interface AddressResolvedLocation {
+  status: 'resolved' | 'ambiguous' | 'unsupported' | 'unresolved'
+  state_id: string | null
+  lga_id: string | null
+  neighbourhood_zone_id: string | null
+  resolved_zone_ids: string[]
+  confidence: number
+  method: string
+  confirmed: boolean
+  candidates?: AddressCandidate[]
+  flags?: string[]
+  state_name?: string
+  lga_name?: string
+  neighbourhood_name?: string
+}
+
+export interface AddressLocationResponse {
+  request_id: string
+  provider: string
+  session_token: string
+  location_token: string
+  display: AddressLocationDisplay
+  resolved_location: AddressResolvedLocation
+  requires_confirmation: boolean
+  coverage: { checked: boolean; covered: boolean }
+  attribution: string
+  label_source?: string
+  reverse_fallback?: boolean
+}
+
+export interface AddressSearchSideMeta {
+  provider: string
+  side: 'origin' | 'destination'
+  display: AddressLocationDisplay
+  resolved_location: AddressResolvedLocation
+}
+
 export interface MarketplaceSearchMeta {
   providers_considered: number
   providers_quoted: number
@@ -163,10 +231,82 @@ export interface MarketplaceSearchMeta {
   partial: boolean
   sort: string
   expires_at: string
+  request_id?: string
+  search_path?: 'manual' | 'address'
+  unsupported?: boolean
+  location?: {
+    origin?: AddressSearchSideMeta
+    destination?: AddressSearchSideMeta
+  }
+}
+
+export interface MarketplaceDropoffFacility {
+  id: string
+  name: string
+  address: string
+  hours?: string
+}
+
+export interface MarketplaceOption {
+  option_reference: string
+  quote_reference: string
+  provider_id: string
+  provider_name: string
+  provider_slug: string
+  handover_method: 'rider_pickup' | 'hub_dropoff'
+  service_mode: 'pickup' | 'dropoff'
+  service_level: 'standard' | 'same_day' | 'instant'
+  service_label: string
+  service_key: string
+  service_name: string
+  delivery_type?: 'doorstep' | 'collection_point'
+  total_price_minor: number
+  base_price_minor: number
+  additional_charges_minor: number
+  discount_minor: number
+  currency: string
+  breakdown: { name: string; description?: string; amount_minor: number }[]
+  estimated_pickup?: string
+  estimated_delivery?: string
+  estimated_pickup_hours?: number
+  estimated_delivery_hours?: number
+  estimated_duration_days: number
+  price_confirmation_type: 'confirmed' | 'estimated'
+  price_confirmation_note?: string
+  is_multi_leg: boolean
+  legs?: { sequence: number; from: string; to: string }[]
+  facilities?: MarketplaceDropoffFacility[]
+  cutoff_time?: string
+  available: boolean
+  unavailable_reason?: string
+  expires_at: string
+  origin_state: string
+  origin_city: string
+  origin_zone_name?: string
+  destination_state: string
+  destination_city: string
+  destination_zone_name?: string
+  dropoff_branch_name?: string
+  dropoff_branch_address?: string
+  conditions?: string
+}
+
+export interface MarketplaceProviderResult {
+  provider_id: string
+  provider_name: string
+  provider_logo: string
+  provider_slug: string
+  provider_rating: number
+  provider_response_minutes?: number
+  booking_slug?: string
+  is_multi_leg: boolean
+  legs?: { sequence: number; from: string; to: string }[]
+  options: MarketplaceOption[]
 }
 
 export interface MarketplaceSearchResponse {
   search_id: string
+  providers: MarketplaceProviderResult[]
   quotes: MarketplaceQuote[]
   meta: MarketplaceSearchMeta
 }

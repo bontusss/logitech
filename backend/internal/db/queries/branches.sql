@@ -1,10 +1,14 @@
 -- name: CreateBranch :one
 INSERT INTO branches (
   company_id, name, code, address, city, state, country, phone, email,
-  manager_member_id, operating_hours
+  manager_member_id, operating_hours, geo_zone_id
 ) VALUES (
   $1, $2, $3, $4, $5, $6, $7,
-  NULLIF($8::text, ''), NULLIF($9::citext, ''), $10, $11
+  NULLIF($8::text, ''), NULLIF($9::citext, ''), $10, $11,
+  (SELECT g.id FROM geo_zones g
+   WHERE g.parent_id IS NULL AND g.status = 'active'
+     AND lower(g.state) = lower($6::text) AND lower(g.lga) = lower($5::text)
+   LIMIT 1)
 )
 RETURNING *;
 
@@ -28,7 +32,7 @@ WHERE b.company_id = $1 AND bm.member_id = $2 AND b.deleted_at IS NULL
 ORDER BY b.name;
 
 -- name: UpdateBranch :one
-UPDATE branches
+UPDATE branches b
 SET name = $3,
     code = $4,
     address = $5,
@@ -39,8 +43,12 @@ SET name = $3,
     email = NULLIF($10::text, ''),
     manager_member_id = $11,
     operating_hours = $12,
+    geo_zone_id = (SELECT g.id FROM geo_zones g
+      WHERE g.parent_id IS NULL AND g.status = 'active'
+        AND lower(g.state) = lower($7::text) AND lower(g.lga) = lower($6::text)
+      LIMIT 1),
     updated_at = now()
-WHERE id = $1 AND company_id = $2 AND deleted_at IS NULL
+WHERE b.id = $1 AND b.company_id = $2 AND b.deleted_at IS NULL
 RETURNING *;
 
 -- name: SetBranchStatus :one

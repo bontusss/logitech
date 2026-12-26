@@ -190,6 +190,10 @@ const prefill = {
   weightKg: queryString(route.query.weight_kg),
   category: queryString(route.query.category),
   serviceMode: queryString(route.query.service_mode),
+  handoverMethod: queryString(route.query.handover_method),
+  serviceLevel: queryString(route.query.service_level),
+  facilityId: queryString(route.query.facility_id),
+  quoteReference: queryString(route.query.quote_reference),
   senderName: queryString(route.query.sender_name),
   senderPhone: queryString(route.query.sender_phone),
   receiverName: queryString(route.query.receiver_name),
@@ -518,8 +522,8 @@ watch(availableCategoryOptions, (options) => {
 const form = reactive({
   destinationZoneId: '',
   selectedRouteId: '',
-  deliverySpeed: (['instant', 'standard', 'express', 'same_day'].includes(queryString(route.query.speed))
-    ? queryString(route.query.speed)
+  deliverySpeed: (['instant', 'standard', 'express', 'same_day'].includes(prefill.serviceLevel || queryString(route.query.speed))
+    ? (prefill.serviceLevel || queryString(route.query.speed))
     : 'standard') as 'instant' | 'standard' | 'express' | 'same_day',
   pickup: null as BookingLocation | null,
   dropoff: null as BookingLocation | null,
@@ -964,6 +968,10 @@ async function createBooking() {
           service_mode: prefill.serviceMode
             || (routeSelected.value?.pickup_available ? 'pickup' : routeSelected.value ? 'dropoff' : undefined),
           final_delivery_mode: routeSelected.value?.is_multi_leg ? form.finalDeliveryMode : undefined,
+          handover_method: prefill.handoverMethod || undefined,
+          service_level: form.deliverySpeed,
+          facility_id: prefill.facilityId || undefined,
+          quote_reference: prefill.quoteReference || undefined,
         },
       },
     )
@@ -1856,7 +1864,7 @@ const bookingCode = computed(() => bookingReference.value
                 <section v-if="routeSelected" class="rounded-[18px] border border-success-200/60 bg-success-50 p-3.5 dark:border-success-500/20">
                   <p class="text-[9px] font-bold text-success-700/70 dark:text-success-200/70">Service</p>
                   <div class="mt-2 grid gap-2 text-[11px] sm:grid-cols-2">
-                    <p><b>{{ serviceLabels[form.deliverySpeed] }}</b><br /><span class="text-slate-500">{{ selectedServiceOption?.price_minor ? formatCurrency(selectedServiceOption.price_minor, routeSelected.currency) : formatCurrency(routeSelected.price_minor, routeSelected.currency) }} base</span></p>
+                    <p><b>{{ serviceLabels[form.deliverySpeed] }}</b><br /><span class="text-slate-500">{{ formatMoney(selectedServiceOption?.price_minor || routeSelected.price_minor) }} base</span></p>
                     <p><b>Expected delivery</b><br /><span class="text-slate-500">
                       <template v-if="selectedServiceOption?.delivery_hours">{{ hoursLabel(selectedServiceOption.delivery_hours) }} after pickup</template>
                       <template v-else>Confirmed by {{ displayName }}</template>

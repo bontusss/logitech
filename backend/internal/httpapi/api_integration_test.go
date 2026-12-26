@@ -53,6 +53,10 @@ type testEnv struct {
 }
 
 func newTestEnv(t *testing.T) *testEnv {
+	return newTestEnvWith(t, nil)
+}
+
+func newTestEnvWith(t *testing.T, mutate func(*config.Config)) *testEnv {
 	t.Helper()
 
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
@@ -81,6 +85,12 @@ func newTestEnv(t *testing.T) *testEnv {
 		DELETE FROM delivery_legs;
 		DELETE FROM route_legs;
 		DELETE FROM company_partners;
+		DELETE FROM address_search_events;
+		DELETE FROM address_search_guest_locations;
+		DELETE FROM address_search_sessions;
+		DELETE FROM provider_usage_daily;
+		DELETE FROM provider_health_checks;
+		DELETE FROM location_resolution_cache;
 		DELETE FROM marketplace_search_logs;
 		DELETE FROM audit_logs;
 		DELETE FROM branch_members;
@@ -116,6 +126,24 @@ func newTestEnv(t *testing.T) *testEnv {
 		// Delivery code checks need real limits in tests that verify delivery.
 		DeliveryCodeTTL:      7 * 24 * time.Hour,
 		DeliveryCodeAttempts: 5,
+	}
+	if cfg.AddressSearchTokenSecret == "" {
+		cfg.AddressSearchTokenSecret = cfg.JWTSecret
+	}
+	if cfg.AddressSearchProvider == "" {
+		cfg.AddressSearchProvider = "geoapify"
+	}
+	if cfg.GeoapifyDailyCreditCap == 0 {
+		cfg.GeoapifyDailyCreditCap = 2400
+	}
+	if cfg.GeoapifyRPS == 0 {
+		cfg.GeoapifyRPS = 5
+	}
+	if cfg.AddressSearchSessionTTL == 0 {
+		cfg.AddressSearchSessionTTL = 30 * time.Minute
+	}
+	if mutate != nil {
+		mutate(cfg)
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	manager := auth.NewManager(cfg.JWTSecret, cfg.AccessTTL)

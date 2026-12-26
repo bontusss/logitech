@@ -78,6 +78,7 @@ type Branch struct {
 	Phone           *string     `json:"phone"`
 	Email           pgtype.Text `json:"email"`
 	ManagerMemberID *uuid.UUID  `json:"manager_member_id"`
+	GeoZoneID       *uuid.UUID  `json:"geo_zone_id"`
 	OperatingHours  []byte      `json:"operating_hours"`
 	Status          string      `json:"status"`
 	CreatedAt       time.Time   `json:"created_at"`
@@ -674,6 +675,22 @@ type MarketplaceSearchLog struct {
 	CreatedAt        time.Time  `json:"created_at"`
 }
 
+type MarketplaceSearchOption struct {
+	OptionReference  string     `json:"option_reference"`
+	SearchID         uuid.UUID  `json:"search_id"`
+	CompanyID        uuid.UUID  `json:"company_id"`
+	RouteID          *uuid.UUID `json:"route_id"`
+	HandoverMethod   string     `json:"handover_method"`
+	ServiceLevel     string     `json:"service_level"`
+	FacilityID       *uuid.UUID `json:"facility_id"`
+	TotalPriceMinor  int64      `json:"total_price_minor"`
+	QuoteSnapshot    []byte     `json:"quote_snapshot"`
+	PackageSnapshot  []byte     `json:"package_snapshot"`
+	LocationSnapshot []byte     `json:"location_snapshot"`
+	ExpiresAt        time.Time  `json:"expires_at"`
+	CreatedAt        time.Time  `json:"created_at"`
+}
+
 type MarketplaceSetting struct {
 	CompanyID         uuid.UUID  `json:"company_id"`
 	IsListed          bool       `json:"is_listed"`
@@ -703,6 +720,24 @@ type PartnerLegLink struct {
 	CanReport   []string   `json:"can_report"`
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
+type PartnershipEnquiry struct {
+	ID                  uuid.UUID `json:"id"`
+	OrganisationName    string    `json:"organisation_name"`
+	ContactName         string    `json:"contact_name"`
+	BusinessEmail       string    `json:"business_email"`
+	Phone               string    `json:"phone"`
+	OrganisationType    string    `json:"organisation_type"`
+	Website             *string   `json:"website"`
+	PartnershipCategory string    `json:"partnership_category"`
+	Message             string    `json:"message"`
+	Status              string    `json:"status"`
+	AdminNote           string    `json:"admin_note"`
+	Ip                  string    `json:"ip"`
+	UserAgent           string    `json:"user_agent"`
+	CreatedAt           time.Time `json:"created_at"`
+	UpdatedAt           time.Time `json:"updated_at"`
 }
 
 type PasswordReset struct {
@@ -751,14 +786,20 @@ type Permission struct {
 }
 
 type PlatformSetting struct {
-	ID                           bool       `json:"id"`
-	PlatformCommissionBps        int32      `json:"platform_commission_bps"`
-	FoundingPartnerCommissionBps int32      `json:"founding_partner_commission_bps"`
-	FoundingPartnerMonths        int32      `json:"founding_partner_months"`
-	UpdatedAt                    time.Time  `json:"updated_at"`
-	UpdatedBy                    *uuid.UUID `json:"updated_by"`
-	PartnerCarriersEnabled       bool       `json:"partner_carriers_enabled"`
-	PartnerStaleGraceHours       int32      `json:"partner_stale_grace_hours"`
+	ID                             bool       `json:"id"`
+	PlatformCommissionBps          int32      `json:"platform_commission_bps"`
+	FoundingPartnerCommissionBps   int32      `json:"founding_partner_commission_bps"`
+	FoundingPartnerMonths          int32      `json:"founding_partner_months"`
+	UpdatedAt                      time.Time  `json:"updated_at"`
+	UpdatedBy                      *uuid.UUID `json:"updated_by"`
+	PartnerCarriersEnabled         bool       `json:"partner_carriers_enabled"`
+	PartnerStaleGraceHours         int32      `json:"partner_stale_grace_hours"`
+	TurnstileEnabled               bool       `json:"turnstile_enabled"`
+	ProviderLoginOtpEnabled        bool       `json:"provider_login_otp_enabled"`
+	CustomerBookingAccountRequired bool       `json:"customer_booking_account_required"`
+	ShipmentChatGraceHours         int32      `json:"shipment_chat_grace_hours"`
+	ShowFoundingPartners           bool       `json:"show_founding_partners"`
+	ShowTestimonials               bool       `json:"show_testimonials"`
 }
 
 type PricingZoneRate struct {
@@ -949,6 +990,76 @@ type ServiceZone struct {
 	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
+type ShipmentChatAdminEvent struct {
+	ID             uuid.UUID  `json:"id"`
+	DeliveryID     uuid.UUID  `json:"delivery_id"`
+	ConversationID *uuid.UUID `json:"conversation_id"`
+	MessageID      *uuid.UUID `json:"message_id"`
+	FlagID         *uuid.UUID `json:"flag_id"`
+	ActorUserID    *uuid.UUID `json:"actor_user_id"`
+	ActorName      string     `json:"actor_name"`
+	ActorEmail     string     `json:"actor_email"`
+	ActorRole      string     `json:"actor_role"`
+	Action         string     `json:"action"`
+	Note           string     `json:"note"`
+	Metadata       []byte     `json:"metadata"`
+	Ip             string     `json:"ip"`
+	UserAgent      string     `json:"user_agent"`
+	CreatedAt      time.Time  `json:"created_at"`
+}
+
+type ShipmentChatFlag struct {
+	ID             uuid.UUID  `json:"id"`
+	ConversationID uuid.UUID  `json:"conversation_id"`
+	DeliveryID     uuid.UUID  `json:"delivery_id"`
+	MessageID      *uuid.UUID `json:"message_id"`
+	Category       string     `json:"category"`
+	Note           string     `json:"note"`
+	Status         string     `json:"status"`
+	FlaggedBy      *uuid.UUID `json:"flagged_by"`
+	FlaggedByName  string     `json:"flagged_by_name"`
+	FlaggedByRole  string     `json:"flagged_by_role"`
+	ResolvedBy     *uuid.UUID `json:"resolved_by"`
+	ResolvedByName string     `json:"resolved_by_name"`
+	ResolutionNote string     `json:"resolution_note"`
+	ResolvedAt     *time.Time `json:"resolved_at"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+type ShipmentConversation struct {
+	ID         uuid.UUID  `json:"id"`
+	DeliveryID uuid.UUID  `json:"delivery_id"`
+	CompanyID  uuid.UUID  `json:"company_id"`
+	CustomerID *uuid.UUID `json:"customer_id"`
+	Status     string     `json:"status"`
+	ClosedAt   *time.Time `json:"closed_at"`
+	ReadOnlyAt *time.Time `json:"read_only_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+}
+
+type ShipmentMessage struct {
+	ID                    uuid.UUID   `json:"id"`
+	ConversationID        uuid.UUID   `json:"conversation_id"`
+	SenderUserID          *uuid.UUID  `json:"sender_user_id"`
+	SenderDriverID        *uuid.UUID  `json:"sender_driver_id"`
+	SenderRole            string      `json:"sender_role"`
+	Body                  string      `json:"body"`
+	AttachmentUrl         *string     `json:"attachment_url"`
+	AttachmentName        *string     `json:"attachment_name"`
+	AttachmentContentType *string     `json:"attachment_content_type"`
+	AttachmentSizeBytes   pgtype.Int8 `json:"attachment_size_bytes"`
+	CreatedAt             time.Time   `json:"created_at"`
+}
+
+type ShipmentMessageRead struct {
+	MessageID uuid.UUID  `json:"message_id"`
+	UserID    *uuid.UUID `json:"user_id"`
+	DriverID  *uuid.UUID `json:"driver_id"`
+	ReadAt    time.Time  `json:"read_at"`
+}
+
 type ShipmentNotificationLog struct {
 	ID         uuid.UUID `json:"id"`
 	DeliveryID uuid.UUID `json:"delivery_id"`
@@ -978,6 +1089,20 @@ type Terminal struct {
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at"`
+}
+
+type Testimonial struct {
+	ID        uuid.UUID  `json:"id"`
+	Name      string     `json:"name"`
+	UserType  string     `json:"user_type"`
+	Rating    int16      `json:"rating"`
+	Body      string     `json:"body"`
+	Published bool       `json:"published"`
+	SortOrder int32      `json:"sort_order"`
+	CreatedBy *uuid.UUID `json:"created_by"`
+	UpdatedBy *uuid.UUID `json:"updated_by"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
 }
 
 type User struct {

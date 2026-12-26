@@ -127,14 +127,26 @@ docker exec app_postgres createdb -U app appdb_test
 | `NUXT_PUBLIC_APP_DOMAIN` | Frontend copy of the tenant base domain |
 | `NUXT_PUBLIC_DEMO_URL` | Booking CTA destination |
 | `NUXT_PUBLIC_WHATSAPP_URL` | Full `https://wa.me/<number>` chat URL |
-| `GEOAPIFY_API_KEY` | Geoapify key for MapLibre map tiles, address autocomplete, geocoding and routing |
+| `GEOAPIFY_API_KEY` | Geoapify server key for address autocomplete, details, reverse lookup and health checks |
+| `GEOAPIFY_MAP_API_KEY` | Geoapify browser key for MapLibre map tiles and style, restricted to BOL domains; falls back to `GEOAPIFY_API_KEY` when empty |
 | `GEOAPIFY_MAP_STYLE` | Geoapify map style for MapLibre (default `osm-bright`) |
+| `GEOAPIFY_DAILY_CREDIT_CAP` | Daily server-side Geoapify credit guard for search calls (default `2400`) |
+| `GEOAPIFY_RPS` | Requests per second for the server-side Geoapify key (default `5`) |
+| `MARKETPLACE_ADDRESS_INPUT_DISABLED` | Emergency kill switch. When `true`, the manual State / LGA / Area picker becomes the primary marketplace search input (default `false`) |
+| `ADDRESS_SEARCH_PROVIDER` | Active address search provider; `geoapify` at launch (default `geoapify`) |
+| `ADDRESS_SEARCH_TOKEN_SECRET` | Optional HMAC secret for signed address tokens, at least 32 characters; defaults to `JWT_SECRET` |
+| `ADDRESS_SEARCH_SESSION_TTL` | Lifetime of an address search session (default `30m`) |
+| `GOOGLE_PROVIDER_ENABLED` | Enables the Google Places adapter; keep `false` until legal sign-off (default `false`) |
+| `GOOGLE_MAPS_SERVER_KEY` | Google Places server key, used only when `GOOGLE_PROVIDER_ENABLED=true` |
+| `GOOGLE_DAILY_REQUEST_CAP` | Optional daily request cap for the Google adapter; `0` means no local cap |
 | `MAP_PROVIDER` | Browser map provider id (default `geoapify`) |
 
 
 Maps render with MapLibre GL JS and Geoapify vector styles. Public booking pages use Geoapify
 autocomplete/reverse geocoding for verified location pins, and the provider adapter also exposes
-Geoapify routing for distance and route geometry.
+Geoapify routing for distance and route geometry. Marketplace address search uses the server-side
+`GEOAPIFY_API_KEY` only; the browser gets the domain-restricted `GEOAPIFY_MAP_API_KEY` in public
+config. Google Places stays behind `GOOGLE_PROVIDER_ENABLED=false` until legal sign-off.
 Company logos, banners, favicons, company photos and optional booking-page package photos are
 uploaded directly from the browser to Cloudflare R2 using short-lived presigned PUT URLs, then
 confirmed by the API. Public assets are served from `R2_PUBLIC_BASE_URL`; private documents
@@ -382,6 +394,8 @@ the HttpOnly access cookie. Company routes accept `X-Company-Id`.
 | GET | `/public/branding` | host/query resolved public branding |
 | GET | `/public/companies/:subdomain` | public company profile |
 | GET | `/public/marketplace/coverage` | providers and route options for a pickup/drop-off lane; no prices until package details are supplied |
+| POST | `/marketplace/search` | unified search: signed address tokens or legacy zone IDs, returns one entry per provider with handover/service options and representative quotes |
+| POST | `/marketplace/coverage` | address-token coverage preview that returns providers and options before package details |
 | GET | `/public/manifest` | company-branded PWA manifest |
 
 ### Platform administration

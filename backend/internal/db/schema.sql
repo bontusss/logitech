@@ -299,6 +299,7 @@ CREATE TABLE branches (
   phone             text,
   email             citext,
   manager_member_id uuid REFERENCES company_members (id) ON DELETE SET NULL,
+  geo_zone_id       uuid REFERENCES geo_zones (id) ON DELETE SET NULL,
   operating_hours   jsonb NOT NULL DEFAULT '{}'::jsonb,
   status            text NOT NULL DEFAULT 'active'
                     CHECK (status IN ('active', 'inactive')),
@@ -1945,3 +1946,23 @@ CREATE INDEX partnership_enquiries_created_idx ON partnership_enquiries (created
 CREATE TRIGGER partnership_enquiries_set_updated_at
 BEFORE UPDATE ON partnership_enquiries
 FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE marketplace_search_options (
+  option_reference     text PRIMARY KEY,
+  search_id            uuid NOT NULL REFERENCES marketplace_search_logs (id) ON DELETE CASCADE,
+  company_id           uuid NOT NULL REFERENCES companies (id) ON DELETE CASCADE,
+  route_id             uuid REFERENCES pricing_zone_rates (id) ON DELETE SET NULL,
+  handover_method      text NOT NULL CHECK (handover_method IN ('rider_pickup', 'hub_dropoff')),
+  service_level        text NOT NULL CHECK (service_level IN ('standard', 'same_day', 'instant')),
+  facility_id          uuid REFERENCES branches (id) ON DELETE SET NULL,
+  total_price_minor    bigint NOT NULL CHECK (total_price_minor >= 0),
+  quote_snapshot       jsonb NOT NULL,
+  package_snapshot     jsonb NOT NULL,
+  location_snapshot    jsonb NOT NULL DEFAULT '{}'::jsonb,
+  expires_at           timestamptz NOT NULL,
+  created_at           timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX marketplace_search_options_search_idx ON marketplace_search_options (search_id);
+CREATE INDEX marketplace_search_options_expiry_idx ON marketplace_search_options (expires_at);
+CREATE INDEX marketplace_search_options_company_idx ON marketplace_search_options (company_id, created_at DESC);

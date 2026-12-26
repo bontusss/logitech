@@ -12,31 +12,43 @@ import (
 // Config is the runtime configuration for the API. Values come from the
 // environment; cmd/server loads backend/.env in local development.
 type Config struct {
-	Env                        string
-	Port                       string
-	AppURL                     string
-	DatabaseURL                string
-	RedisURL                   string
-	JWTSecret                  string
-	AccessTTL                  time.Duration
-	RefreshTTL                 time.Duration
-	CORSOrigins                []string
-	CookieSecure               bool
-	ExposeDevKeys              bool
-	APIPublicURL               string
-	AppDomain                  string
-	MapProvider                string
-	GeoapifyAPIKey             string
-	GeoapifyMapStyle           string
-	SuperAdminEmail            string
-	SuperAdminPassword         string
-	PlunkSecretKey             string
-	PlunkFromEmail             string
-	PlunkWelcomeFromEmail      string
-	PlunkSupportFromEmail      string
-	PlunkWebhookSecret         string
-	EmailRetryLimit            int
-	EmailFailureAlertThreshold int
+	Env                             string
+	Port                            string
+	AppURL                          string
+	DatabaseURL                     string
+	RedisURL                        string
+	JWTSecret                       string
+	AccessTTL                       time.Duration
+	RefreshTTL                      time.Duration
+	CORSOrigins                     []string
+	CookieSecure                    bool
+	ExposeDevKeys                   bool
+	APIPublicURL                    string
+	AppDomain                       string
+	MapProvider                     string
+	GeoapifyAPIKey                  string
+	GeoapifyBaseURL                 string
+	GeoapifyMapAPIKey               string
+	GeoapifyMapStyle                string
+	GeoapifyDailyCreditCap          int
+	GeoapifyRPS                     int
+	GoogleProviderEnabled           bool
+	GoogleMapsServerKey             string
+	GooglePlacesBaseURL             string
+	GoogleDailyRequestCap           int
+	MarketplaceAddressInputDisabled bool
+	AddressSearchProvider           string
+	AddressSearchTokenSecret        string
+	AddressSearchSessionTTL         time.Duration
+	SuperAdminEmail                 string
+	SuperAdminPassword              string
+	PlunkSecretKey                  string
+	PlunkFromEmail                  string
+	PlunkWelcomeFromEmail           string
+	PlunkSupportFromEmail           string
+	PlunkWebhookSecret              string
+	EmailRetryLimit                 int
+	EmailFailureAlertThreshold      int
 	// WhatsApp notifications. Provider selects meta or waha; the remaining
 	// fields are provider-specific and read from the environment.
 	WhatsAppProvider          string
@@ -120,72 +132,84 @@ func Load() (*Config, error) {
 	env := getenv("APP_ENV", "development")
 
 	cfg := &Config{
-		Env:                        env,
-		Port:                       getenv("PORT", "8080"),
-		AppURL:                     getenv("APP_URL", "http://localhost:3000"),
-		DatabaseURL:                getenv("DATABASE_URL", "postgres://app:app@localhost:5432/appdb?sslmode=disable"),
-		RedisURL:                   getenv("REDIS_URL", "redis://localhost:6380/0"),
-		JWTSecret:                  os.Getenv("JWT_SECRET"),
-		AccessTTL:                  durationEnv("ACCESS_TOKEN_TTL", 15*time.Minute),
-		RefreshTTL:                 durationEnv("REFRESH_TOKEN_TTL", 30*24*time.Hour),
-		APIPublicURL:               getenv("API_PUBLIC_URL", "http://localhost:8080"),
-		R2AccountID:                strings.TrimSpace(os.Getenv("R2_ACCOUNT_ID")),
-		R2AccessKeyID:              strings.TrimSpace(os.Getenv("R2_ACCESS_KEY_ID")),
-		R2SecretAccessKey:          strings.TrimSpace(os.Getenv("R2_SECRET_ACCESS_KEY")),
-		R2Bucket:                   strings.TrimSpace(os.Getenv("R2_BUCKET")),
-		R2Endpoint:                 strings.TrimRight(strings.TrimSpace(os.Getenv("R2_ENDPOINT")), "/"),
-		R2PublicBaseURL:            strings.TrimRight(strings.TrimSpace(os.Getenv("R2_PUBLIC_BASE_URL")), "/"),
-		R2PresignTTL:               durationEnv("R2_PRESIGN_TTL", 15*time.Minute),
-		AppDomain:                  getenv("APP_DOMAIN", "localhost"),
-		MapProvider:                getenv("MAP_PROVIDER", "geoapify"),
-		GeoapifyAPIKey:             strings.TrimSpace(os.Getenv("GEOAPIFY_API_KEY")),
-		GeoapifyMapStyle:           getenv("GEOAPIFY_MAP_STYLE", "osm-bright"),
-		SuperAdminEmail:            os.Getenv("SUPER_ADMIN_EMAIL"),
-		SuperAdminPassword:         os.Getenv("SUPER_ADMIN_PASSWORD"),
-		PlunkSecretKey:             os.Getenv("PLUNK_SECRET_KEY"),
-		PlunkFromEmail:             os.Getenv("PLUNK_FROM_EMAIL"),
-		PlunkWelcomeFromEmail:      getenv("PLUNK_WELCOME_FROM_EMAIL", "nnana@bolapp.ng"),
-		PlunkSupportFromEmail:      getenv("PLUNK_SUPPORT_FROM_EMAIL", "support@bolapp.ng"),
-		PlunkWebhookSecret:         strings.TrimSpace(os.Getenv("PLUNK_WEBHOOK_SECRET")),
-		EmailRetryLimit:            intEnv("EMAIL_RETRY_LIMIT", 5, 20),
-		EmailFailureAlertThreshold: intEnv("EMAIL_FAILURE_ALERT_THRESHOLD", 5, 100000),
-		WhatsAppProvider:           strings.ToLower(getenv("WHATSAPP_PROVIDER", "meta")),
-		WhatsAppRetryLimit:         intEnv("WHATSAPP_RETRY_LIMIT", 2, 10),
-		WhatsAppRetryBaseDelay:     durationEnv("WHATSAPP_RETRY_BASE_DELAY", time.Second),
-		WhatsAppBookingTemplate:    strings.TrimSpace(os.Getenv("WHATSAPP_TEMPLATE_BOOKING")),
-		WhatsAppDeliveryTemplate:   strings.TrimSpace(os.Getenv("WHATSAPP_TEMPLATE_DELIVERY")),
-		WhatsAppAccessToken:        strings.TrimSpace(os.Getenv("WHATSAPP_ACCESS_TOKEN")),
-		WhatsAppPhoneNumberID:      strings.TrimSpace(os.Getenv("WHATSAPP_PHONE_NUMBER_ID")),
-		WhatsAppGraphAPIVersion:    getenv("WHATSAPP_GRAPH_API_VERSION", "v23.0"),
-		WhatsAppOTPTemplate:        getenv("WHATSAPP_OTP_TEMPLATE", "bol_phone_verification"),
-		WhatsAppTemplateLanguage:   getenv("WHATSAPP_TEMPLATE_LANGUAGE", "en_US"),
-		WhatsAppMetaAppSecret:      strings.TrimSpace(os.Getenv("WHATSAPP_META_APP_SECRET")),
-		WhatsAppMetaVerifyToken:    strings.TrimSpace(os.Getenv("WHATSAPP_META_VERIFY_TOKEN")),
-		WhatsAppWAHABaseURL:        strings.TrimRight(strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_BASE_URL")), "/"),
-		WhatsAppWAHAAPIKey:         strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_API_KEY")),
-		WhatsAppWAHASession:        getenv("WHATSAPP_WAHA_SESSION", "default"),
-		WhatsAppWAHAWebhookSecret:  strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_WEBHOOK_SECRET")),
-		GoogleClientID:             strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
-		GoogleClientSecret:         strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
-		GoogleRedirectURI:          strings.TrimSpace(os.Getenv("GOOGLE_REDIRECT_URI")),
-		TurnstileSecret:            strings.TrimSpace(os.Getenv("TURNSTILE_SECRET")),
-		TurnstileHostnames:         splitAndTrim(os.Getenv("TURNSTILE_HOSTNAMES")),
-		VAPIDPublicKey:             strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY")),
-		VAPIDPrivateKey:            strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY")),
-		VAPIDSubject:               getenv("VAPID_SUBJECT", "mailto:support@bolapp.ng"),
-		PaystackSecretKey:          strings.TrimSpace(os.Getenv("PAYSTACK_SECRET_KEY")),
-		PaystackBaseURL:            strings.TrimRight(getenv("PAYSTACK_BASE_URL", "https://api.paystack.co"), "/"),
-		PaystackWebhookSecret:      strings.TrimSpace(os.Getenv("PAYSTACK_WEBHOOK_SECRET")),
-		PaystackCallbackURL:        strings.TrimSpace(os.Getenv("PAYSTACK_CALLBACK_URL")),
-		PlatformCommissionBPS:      intEnv("PLATFORM_COMMISSION_BPS", 0, 10000),
-		ProviderResponseTTL:        durationEnv("BOOKING_PROVIDER_RESPONSE_TIMEOUT", 15*time.Minute),
-		QuoteAcceptanceTTL:         durationEnv("BOOKING_QUOTE_ACCEPTANCE_TIMEOUT", 24*time.Hour),
-		PaymentTTL:                 durationEnv("BOOKING_PAYMENT_TIMEOUT", 24*time.Hour),
-		DeliveryCodeTTL:            durationEnv("DELIVERY_CODE_TTL", 7*24*time.Hour),
-		DeliveryCodeAttempts:       intEnv("DELIVERY_CODE_MAX_ATTEMPTS", 5, 20),
-		BusinessTimezone:           getenv("BUSINESS_TIMEZONE", "Africa/Lagos"),
-		PayoutRunTime:              getenv("PAYOUT_RUN_TIME", "18:00"),
-		PayoutsEnabled:             boolEnv("PAYOUTS_ENABLED", false),
+		Env:                             env,
+		Port:                            getenv("PORT", "8080"),
+		AppURL:                          getenv("APP_URL", "http://localhost:3000"),
+		DatabaseURL:                     getenv("DATABASE_URL", "postgres://app:app@localhost:5432/appdb?sslmode=disable"),
+		RedisURL:                        getenv("REDIS_URL", "redis://localhost:6380/0"),
+		JWTSecret:                       os.Getenv("JWT_SECRET"),
+		AccessTTL:                       durationEnv("ACCESS_TOKEN_TTL", 15*time.Minute),
+		RefreshTTL:                      durationEnv("REFRESH_TOKEN_TTL", 30*24*time.Hour),
+		APIPublicURL:                    getenv("API_PUBLIC_URL", "http://localhost:8080"),
+		R2AccountID:                     strings.TrimSpace(os.Getenv("R2_ACCOUNT_ID")),
+		R2AccessKeyID:                   strings.TrimSpace(os.Getenv("R2_ACCESS_KEY_ID")),
+		R2SecretAccessKey:               strings.TrimSpace(os.Getenv("R2_SECRET_ACCESS_KEY")),
+		R2Bucket:                        strings.TrimSpace(os.Getenv("R2_BUCKET")),
+		R2Endpoint:                      strings.TrimRight(strings.TrimSpace(os.Getenv("R2_ENDPOINT")), "/"),
+		R2PublicBaseURL:                 strings.TrimRight(strings.TrimSpace(os.Getenv("R2_PUBLIC_BASE_URL")), "/"),
+		R2PresignTTL:                    durationEnv("R2_PRESIGN_TTL", 15*time.Minute),
+		AppDomain:                       getenv("APP_DOMAIN", "localhost"),
+		MapProvider:                     getenv("MAP_PROVIDER", "geoapify"),
+		GeoapifyAPIKey:                  strings.TrimSpace(os.Getenv("GEOAPIFY_API_KEY")),
+		GeoapifyBaseURL:                 strings.TrimSpace(os.Getenv("GEOAPIFY_BASE_URL")),
+		GeoapifyMapAPIKey:               strings.TrimSpace(os.Getenv("GEOAPIFY_MAP_API_KEY")),
+		GeoapifyMapStyle:                getenv("GEOAPIFY_MAP_STYLE", "osm-bright"),
+		GeoapifyDailyCreditCap:          intEnv("GEOAPIFY_DAILY_CREDIT_CAP", 2400, 1000000),
+		GeoapifyRPS:                     intEnv("GEOAPIFY_RPS", 5, 100),
+		GoogleProviderEnabled:           boolEnv("GOOGLE_PROVIDER_ENABLED", false),
+		GoogleMapsServerKey:             strings.TrimSpace(os.Getenv("GOOGLE_MAPS_SERVER_KEY")),
+		GooglePlacesBaseURL:             strings.TrimSpace(os.Getenv("GOOGLE_PLACES_BASE_URL")),
+		GoogleDailyRequestCap:           intEnv("GOOGLE_DAILY_REQUEST_CAP", 0, 1000000),
+		MarketplaceAddressInputDisabled: boolEnv("MARKETPLACE_ADDRESS_INPUT_DISABLED", false),
+		AddressSearchProvider:           strings.ToLower(getenv("ADDRESS_SEARCH_PROVIDER", "geoapify")),
+		AddressSearchTokenSecret:        strings.TrimSpace(os.Getenv("ADDRESS_SEARCH_TOKEN_SECRET")),
+		AddressSearchSessionTTL:         durationEnv("ADDRESS_SEARCH_SESSION_TTL", 30*time.Minute),
+		SuperAdminEmail:                 os.Getenv("SUPER_ADMIN_EMAIL"),
+		SuperAdminPassword:              os.Getenv("SUPER_ADMIN_PASSWORD"),
+		PlunkSecretKey:                  os.Getenv("PLUNK_SECRET_KEY"),
+		PlunkFromEmail:                  os.Getenv("PLUNK_FROM_EMAIL"),
+		PlunkWelcomeFromEmail:           getenv("PLUNK_WELCOME_FROM_EMAIL", "nnana@bolapp.ng"),
+		PlunkSupportFromEmail:           getenv("PLUNK_SUPPORT_FROM_EMAIL", "support@bolapp.ng"),
+		PlunkWebhookSecret:              strings.TrimSpace(os.Getenv("PLUNK_WEBHOOK_SECRET")),
+		EmailRetryLimit:                 intEnv("EMAIL_RETRY_LIMIT", 5, 20),
+		EmailFailureAlertThreshold:      intEnv("EMAIL_FAILURE_ALERT_THRESHOLD", 5, 100000),
+		WhatsAppProvider:                strings.ToLower(getenv("WHATSAPP_PROVIDER", "meta")),
+		WhatsAppRetryLimit:              intEnv("WHATSAPP_RETRY_LIMIT", 2, 10),
+		WhatsAppRetryBaseDelay:          durationEnv("WHATSAPP_RETRY_BASE_DELAY", time.Second),
+		WhatsAppBookingTemplate:         strings.TrimSpace(os.Getenv("WHATSAPP_TEMPLATE_BOOKING")),
+		WhatsAppDeliveryTemplate:        strings.TrimSpace(os.Getenv("WHATSAPP_TEMPLATE_DELIVERY")),
+		WhatsAppAccessToken:             strings.TrimSpace(os.Getenv("WHATSAPP_ACCESS_TOKEN")),
+		WhatsAppPhoneNumberID:           strings.TrimSpace(os.Getenv("WHATSAPP_PHONE_NUMBER_ID")),
+		WhatsAppGraphAPIVersion:         getenv("WHATSAPP_GRAPH_API_VERSION", "v23.0"),
+		WhatsAppOTPTemplate:             getenv("WHATSAPP_OTP_TEMPLATE", "bol_phone_verification"),
+		WhatsAppTemplateLanguage:        getenv("WHATSAPP_TEMPLATE_LANGUAGE", "en_US"),
+		WhatsAppMetaAppSecret:           strings.TrimSpace(os.Getenv("WHATSAPP_META_APP_SECRET")),
+		WhatsAppMetaVerifyToken:         strings.TrimSpace(os.Getenv("WHATSAPP_META_VERIFY_TOKEN")),
+		WhatsAppWAHABaseURL:             strings.TrimRight(strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_BASE_URL")), "/"),
+		WhatsAppWAHAAPIKey:              strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_API_KEY")),
+		WhatsAppWAHASession:             getenv("WHATSAPP_WAHA_SESSION", "default"),
+		WhatsAppWAHAWebhookSecret:       strings.TrimSpace(os.Getenv("WHATSAPP_WAHA_WEBHOOK_SECRET")),
+		GoogleClientID:                  strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
+		GoogleClientSecret:              strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_SECRET")),
+		GoogleRedirectURI:               strings.TrimSpace(os.Getenv("GOOGLE_REDIRECT_URI")),
+		TurnstileSecret:                 strings.TrimSpace(os.Getenv("TURNSTILE_SECRET")),
+		TurnstileHostnames:              splitAndTrim(os.Getenv("TURNSTILE_HOSTNAMES")),
+		VAPIDPublicKey:                  strings.TrimSpace(os.Getenv("VAPID_PUBLIC_KEY")),
+		VAPIDPrivateKey:                 strings.TrimSpace(os.Getenv("VAPID_PRIVATE_KEY")),
+		VAPIDSubject:                    getenv("VAPID_SUBJECT", "mailto:support@bolapp.ng"),
+		PaystackSecretKey:               strings.TrimSpace(os.Getenv("PAYSTACK_SECRET_KEY")),
+		PaystackBaseURL:                 strings.TrimRight(getenv("PAYSTACK_BASE_URL", "https://api.paystack.co"), "/"),
+		PaystackWebhookSecret:           strings.TrimSpace(os.Getenv("PAYSTACK_WEBHOOK_SECRET")),
+		PaystackCallbackURL:             strings.TrimSpace(os.Getenv("PAYSTACK_CALLBACK_URL")),
+		PlatformCommissionBPS:           intEnv("PLATFORM_COMMISSION_BPS", 0, 10000),
+		ProviderResponseTTL:             durationEnv("BOOKING_PROVIDER_RESPONSE_TIMEOUT", 15*time.Minute),
+		QuoteAcceptanceTTL:              durationEnv("BOOKING_QUOTE_ACCEPTANCE_TIMEOUT", 24*time.Hour),
+		PaymentTTL:                      durationEnv("BOOKING_PAYMENT_TIMEOUT", 24*time.Hour),
+		DeliveryCodeTTL:                 durationEnv("DELIVERY_CODE_TTL", 7*24*time.Hour),
+		DeliveryCodeAttempts:            intEnv("DELIVERY_CODE_MAX_ATTEMPTS", 5, 20),
+		BusinessTimezone:                getenv("BUSINESS_TIMEZONE", "Africa/Lagos"),
+		PayoutRunTime:                   getenv("PAYOUT_RUN_TIME", "18:00"),
+		PayoutsEnabled:                  boolEnv("PAYOUTS_ENABLED", false),
 	}
 
 	// Fall back to APP_URL's host and the tenant domain so enabling Turnstile
@@ -232,6 +256,18 @@ func Load() (*Config, error) {
 	}
 	if len(cfg.JWTSecret) < 32 {
 		return nil, fmt.Errorf("JWT_SECRET must be at least 32 characters")
+	}
+	if cfg.AddressSearchTokenSecret == "" {
+		cfg.AddressSearchTokenSecret = cfg.JWTSecret
+	}
+	if len(cfg.AddressSearchTokenSecret) < 32 {
+		return nil, fmt.Errorf("ADDRESS_SEARCH_TOKEN_SECRET must be at least 32 characters")
+	}
+	if cfg.AddressSearchProvider != "geoapify" && cfg.AddressSearchProvider != "google" {
+		return nil, fmt.Errorf("ADDRESS_SEARCH_PROVIDER must be geoapify or google")
+	}
+	if cfg.AddressSearchProvider == "google" && !cfg.GoogleProviderEnabled {
+		return nil, fmt.Errorf("ADDRESS_SEARCH_PROVIDER=google requires GOOGLE_PROVIDER_ENABLED=true")
 	}
 	if cfg.DatabaseURL == "" {
 		return nil, fmt.Errorf("DATABASE_URL is required")

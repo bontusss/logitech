@@ -58,12 +58,16 @@ func (q *Queries) CountCompanyBranches(ctx context.Context, companyID uuid.UUID)
 const createBranch = `-- name: CreateBranch :one
 INSERT INTO branches (
   company_id, name, code, address, city, state, country, phone, email,
-  manager_member_id, operating_hours
+  manager_member_id, operating_hours, geo_zone_id
 ) VALUES (
   $1, $2, $3, $4, $5, $6, $7,
-  NULLIF($8::text, ''), NULLIF($9::citext, ''), $10, $11
+  NULLIF($8::text, ''), NULLIF($9::citext, ''), $10, $11,
+  (SELECT g.id FROM geo_zones g
+   WHERE g.parent_id IS NULL AND g.status = 'active'
+     AND lower(g.state) = lower($6::text) AND lower(g.lga) = lower($5::text)
+   LIMIT 1)
 )
-RETURNING id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, operating_hours, status, created_at, updated_at, deleted_at
+RETURNING id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, geo_zone_id, operating_hours, status, created_at, updated_at, deleted_at
 `
 
 type CreateBranchParams struct {
@@ -107,6 +111,7 @@ func (q *Queries) CreateBranch(ctx context.Context, arg CreateBranchParams) (Bra
 		&i.Phone,
 		&i.Email,
 		&i.ManagerMemberID,
+		&i.GeoZoneID,
 		&i.OperatingHours,
 		&i.Status,
 		&i.CreatedAt,
@@ -135,7 +140,7 @@ func (q *Queries) DeleteMemberBranches(ctx context.Context, memberID uuid.UUID) 
 }
 
 const getBranch = `-- name: GetBranch :one
-SELECT id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, operating_hours, status, created_at, updated_at, deleted_at FROM branches
+SELECT id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, geo_zone_id, operating_hours, status, created_at, updated_at, deleted_at FROM branches
 WHERE id = $1 AND company_id = $2 AND deleted_at IS NULL
 `
 
@@ -159,6 +164,7 @@ func (q *Queries) GetBranch(ctx context.Context, arg GetBranchParams) (Branch, e
 		&i.Phone,
 		&i.Email,
 		&i.ManagerMemberID,
+		&i.GeoZoneID,
 		&i.OperatingHours,
 		&i.Status,
 		&i.CreatedAt,
@@ -237,7 +243,7 @@ func (q *Queries) ListBranchStaff(ctx context.Context, arg ListBranchStaffParams
 }
 
 const listBranches = `-- name: ListBranches :many
-SELECT id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, operating_hours, status, created_at, updated_at, deleted_at FROM branches
+SELECT id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, geo_zone_id, operating_hours, status, created_at, updated_at, deleted_at FROM branches
 WHERE company_id = $1 AND deleted_at IS NULL
   AND ($2::text = '' OR name ILIKE '%' || $2 || '%' OR code::text ILIKE '%' || $2 || '%' OR city ILIKE '%' || $2 || '%')
   AND ($3::text = '' OR status = $3)
@@ -271,6 +277,7 @@ func (q *Queries) ListBranches(ctx context.Context, arg ListBranchesParams) ([]B
 			&i.Phone,
 			&i.Email,
 			&i.ManagerMemberID,
+			&i.GeoZoneID,
 			&i.OperatingHours,
 			&i.Status,
 			&i.CreatedAt,
@@ -288,7 +295,7 @@ func (q *Queries) ListBranches(ctx context.Context, arg ListBranchesParams) ([]B
 }
 
 const listBranchesForMember = `-- name: ListBranchesForMember :many
-SELECT b.id, b.company_id, b.name, b.code, b.address, b.city, b.state, b.country, b.phone, b.email, b.manager_member_id, b.operating_hours, b.status, b.created_at, b.updated_at, b.deleted_at FROM branches b
+SELECT b.id, b.company_id, b.name, b.code, b.address, b.city, b.state, b.country, b.phone, b.email, b.manager_member_id, b.geo_zone_id, b.operating_hours, b.status, b.created_at, b.updated_at, b.deleted_at FROM branches b
 JOIN branch_members bm ON bm.branch_id = b.id
 WHERE b.company_id = $1 AND bm.member_id = $2 AND b.deleted_at IS NULL
   AND ($3::text = '' OR b.name ILIKE '%' || $3 || '%' OR b.code::text ILIKE '%' || $3 || '%' OR b.city ILIKE '%' || $3 || '%')
@@ -329,6 +336,7 @@ func (q *Queries) ListBranchesForMember(ctx context.Context, arg ListBranchesFor
 			&i.Phone,
 			&i.Email,
 			&i.ManagerMemberID,
+			&i.GeoZoneID,
 			&i.OperatingHours,
 			&i.Status,
 			&i.CreatedAt,
@@ -450,7 +458,7 @@ const setBranchStatus = `-- name: SetBranchStatus :one
 UPDATE branches
 SET status = $3, updated_at = now()
 WHERE id = $1 AND company_id = $2 AND deleted_at IS NULL
-RETURNING id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, operating_hours, status, created_at, updated_at, deleted_at
+RETURNING id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, geo_zone_id, operating_hours, status, created_at, updated_at, deleted_at
 `
 
 type SetBranchStatusParams struct {
@@ -474,6 +482,7 @@ func (q *Queries) SetBranchStatus(ctx context.Context, arg SetBranchStatusParams
 		&i.Phone,
 		&i.Email,
 		&i.ManagerMemberID,
+		&i.GeoZoneID,
 		&i.OperatingHours,
 		&i.Status,
 		&i.CreatedAt,
@@ -484,7 +493,7 @@ func (q *Queries) SetBranchStatus(ctx context.Context, arg SetBranchStatusParams
 }
 
 const updateBranch = `-- name: UpdateBranch :one
-UPDATE branches
+UPDATE branches b
 SET name = $3,
     code = $4,
     address = $5,
@@ -495,9 +504,13 @@ SET name = $3,
     email = NULLIF($10::text, ''),
     manager_member_id = $11,
     operating_hours = $12,
+    geo_zone_id = (SELECT g.id FROM geo_zones g
+      WHERE g.parent_id IS NULL AND g.status = 'active'
+        AND lower(g.state) = lower($7::text) AND lower(g.lga) = lower($6::text)
+      LIMIT 1),
     updated_at = now()
-WHERE id = $1 AND company_id = $2 AND deleted_at IS NULL
-RETURNING id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, operating_hours, status, created_at, updated_at, deleted_at
+WHERE b.id = $1 AND b.company_id = $2 AND b.deleted_at IS NULL
+RETURNING id, company_id, name, code, address, city, state, country, phone, email, manager_member_id, geo_zone_id, operating_hours, status, created_at, updated_at, deleted_at
 `
 
 type UpdateBranchParams struct {
@@ -543,6 +556,7 @@ func (q *Queries) UpdateBranch(ctx context.Context, arg UpdateBranchParams) (Bra
 		&i.Phone,
 		&i.Email,
 		&i.ManagerMemberID,
+		&i.GeoZoneID,
 		&i.OperatingHours,
 		&i.Status,
 		&i.CreatedAt,

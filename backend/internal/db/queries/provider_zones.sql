@@ -384,13 +384,14 @@ SELECT
   r.dropoff_available,
   r.estimated_pickup_hours,
   r.estimated_delivery_hours,
-    r.dropoff_branch_id, hub.name AS dropoff_branch_name,
+  r.dropoff_branch_id, hub.name AS dropoff_branch_name,
   hub.address AS dropoff_branch_address,
   r.pickup_fee_minor, r.hub_dropoff_discount_minor, r.size_tiers,
   r.volumetric_weight_enabled, r.distance_km,
   r.pickup_window_unit, r.delivery_window_unit,
   r.cod_fee_type, r.cod_fee_minor, r.cod_fee_percent,
   r.return_fee_minor, r.effective_from,
+  r.capacity_per_day,
   CASE
     WHEN fz.geo_zone_id = sqlc.arg(origin_zone_id) THEN 3
     WHEN fg.parent_id IS NOT NULL THEN 2
@@ -403,12 +404,18 @@ SELECT
   END::int AS destination_specificity,
   fz.id AS from_zone_id,
   fz.name AS from_zone_name,
+  fz.geo_zone_id AS from_geo_zone_id,
   fg.state AS from_state,
   fg.lga AS from_lga,
   tz.id AS to_zone_id,
   tz.name AS to_zone_name,
+  tz.geo_zone_id AS to_geo_zone_id,
   tg.state AS to_state,
   tg.lga AS to_lga,
+  (r.pickup_available AND fz.geo_zone_id IN (SELECT id FROM origin_ancestors))::boolean AS pickup_eligible,
+  (r.dropoff_available AND fz.geo_zone_id IN (
+    SELECT id FROM origin_ancestors UNION SELECT id FROM origin_descendants
+  ))::boolean AS dropoff_eligible,
   c.accepted_item_categories,
   c.prohibited_item_categories,
   COALESCE((
@@ -435,21 +442,34 @@ JOIN geo_zones tg ON tg.id = tz.geo_zone_id
 LEFT JOIN marketplace_settings ms ON ms.company_id = c.id
 LEFT JOIN company_branding b ON b.company_id = c.id
 LEFT JOIN booking_pages bp ON bp.company_id = c.id AND bp.is_published
-LEFT JOIN branches hub ON hub.id = r.dropoff_branch_id AND hub.company_id = c.id AND hub.deleted_at IS NULL
+LEFT JOIN branches hub ON hub.id = r.dropoff_branch_id AND hub.company_id = c.id
+  AND hub.deleted_at IS NULL AND hub.status = 'active'
 WHERE r.status = 'active'
-  AND (
-    (sqlc.arg(service_mode)::text = 'dropoff' AND r.dropoff_available)
-    OR (sqlc.arg(service_mode)::text <> 'dropoff' AND r.pickup_available)
-  )
   AND (ms.company_id IS NULL OR (ms.is_listed AND ms.visibility_status = 'listed'))
-  AND fz.geo_zone_id IN (
-    SELECT id FROM origin_ancestors
-    UNION
-    SELECT id FROM origin_descendants WHERE sqlc.arg(service_mode)::text = 'dropoff'
-  )
   AND tz.geo_zone_id IN (SELECT id FROM destination_ancestors)
+  AND (
+    (r.pickup_available AND fz.geo_zone_id IN (SELECT id FROM origin_ancestors))
+    OR (r.dropoff_available AND fz.geo_zone_id IN (
+      SELECT id FROM origin_ancestors UNION SELECT id FROM origin_descendants
+    ))
+  )
 ORDER BY c.name;
 
+-- name: ListProviderFacilitiesForZone :many
+WITH RECURSIVE origin_ancestors AS (
+  SELECT gz.id FROM geo_zones gz WHERE gz.id = sqlc.arg(origin_zone_id)
+  UNION ALL
+  SELECT g.parent_id FROM geo_zones g
+  JOIN origin_ancestors a ON g.id = a.id
+  WHERE g.parent_id IS NOT NULL
+)
+SELECT b.id, b.company_id, b.name, b.address, b.city, b.state, b.operating_hours, b.geo_zone_id
+FROM branches b
+WHERE b.company_id = sqlc.arg(company_id)
+  AND b.status = 'active'
+  AND b.deleted_at IS NULL
+  AND b.geo_zone_id IN (SELECT id FROM origin_ancestors)
+ORDER BY b.name;
 
 -- name: ListMarketplaceZoneCoverageSuggestions :many
 WITH RECURSIVE origin_ancestors AS (
